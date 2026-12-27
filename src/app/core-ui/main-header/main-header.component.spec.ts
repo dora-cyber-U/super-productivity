@@ -320,9 +320,10 @@ describe('MainHeaderComponent layout', () => {
     }
   });
 
-  it('drops the window-controls reserve while the right panel is open', () => {
-    // Setup inside the `try`: these body classes gate real CSS, so leaking them
-    // on a throw would silently apply a 140px reserve to every later fixture.
+  it('does not reserve window-controls space in the header', () => {
+    // Caption buttons live in the dedicated title bar above the three columns,
+    // so the header must not keep a 140px right pad (that used to collide with
+    // the calendar view switcher).
     const panel = document.createElement('right-panel');
     try {
       document.body.appendChild(panel);
@@ -332,11 +333,10 @@ describe('MainHeaderComponent layout', () => {
       fixture.detectChanges();
       const host = fixture.nativeElement as HTMLElement;
 
-      // Panel closed: the controls are above the header, so the reserve stands.
-      expect(parseFloat(getComputedStyle(host).paddingRight)).toBeGreaterThan(0);
+      expect(parseFloat(getComputedStyle(host).paddingRight) || 0).toBe(0);
 
       panel.classList.add('isOpen');
-      expect(parseFloat(getComputedStyle(host).paddingRight)).toBe(0);
+      expect(parseFloat(getComputedStyle(host).paddingRight) || 0).toBe(0);
     } finally {
       document.body.classList.remove(...WINDOW_CONTROL_BODY_CLASSES);
       panel.remove();

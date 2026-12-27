@@ -6,12 +6,44 @@
   height: 100%;
 }
 
+// Hidden on web, native title bars, and fullscreen. Shown only when Electron
+// draws a custom title bar, so the OS min/max/close buttons sit in this strip
+// instead of overlapping the calendar view switcher.
+.window-title-bar {
+  display: none;
+}
+
+:host-context(.isElectron.isObsidianStyleHeader:not(.isFullScreen)) {
+  .window-title-bar {
+    display: block;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    height: env(titlebar-area-height, var(--wco-height));
+    background: var(--bg-darker);
+    border-bottom: 1px solid var(--separator-color);
+    -webkit-app-region: drag;
+    cursor: grab;
+    // Keep the native caption buttons clickable: pad whichever side they occupy.
+    padding-left: env(titlebar-area-x, 0px);
+    padding-right: calc(
+      100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px))
+    );
+  }
+}
+
+:host-context(.isMac.isElectron.isObsidianStyleHeader:not(.isFullScreen)) {
+  .window-title-bar {
+    // Traffic lights sit on the left; titlebar-area-* is a Win/Linux WCO API.
+    padding-left: 78px;
+    padding-right: 0;
+  }
+}
+
 .app-container {
   display: flex;
-  height: 100vh;
-  min-height: 100vh;
-  // mobile viewport bug fix
-  min-height: -webkit-fill-available;
+  flex: 1;
+  min-height: 0;
+  height: auto;
 }
 
 // Vertical action bar (opt-in via misc.isVerticalActionBar): reserve a

@@ -40,6 +40,8 @@ export enum LS {
   IS_CALENDAR_PANEL_EXPANDED = 'SUP_IS_CALENDAR_PANEL_EXPANDED',
   // Крок шкали дня в хвилинах (локальне, не синхронізується)
   CALENDAR_PANEL_TIME_STEP = 'SUP_CALENDAR_PANEL_TIME_STEP',
+  // Ширина розгорнутої колонки календаря в px (локальне, не синхронізується)
+  CALENDAR_PANEL_WIDTH = 'SUP_CALENDAR_PANEL_WIDTH',
 
   LAST_NOTE_BANNER_DAY = 'SUP_LAST_NOTE_BANNER_DAY',
 

@@ -54,53 +54,53 @@ test.describe('Quick-add Alt+Enter subtasks', () => {
     await workViewPage.waitForTaskList();
     await openQuickAdd(page);
 
-    await expect(page.locator('input.e2e-quick-add-input')).toBeVisible({
+    await expect(page.locator('textarea.e2e-quick-add-input')).toBeVisible({
       timeout: 10000,
     });
-    await page.locator('input.e2e-quick-add-input').fill('Дзвінок клієнту');
+    await page.locator('textarea.e2e-quick-add-input').fill('Дзвінок клієнту');
     await page.keyboard.press('Alt+Enter');
 
-    const subInput = page.locator('input.e2e-quick-add-subtask');
+    const subInput = page.locator('textarea.e2e-quick-add-subtask');
     await expect(subInput).toBeVisible({ timeout: 10000 });
 
     const parent = page.locator('task').filter({ hasText: 'Дзвінок клієнту' }).first();
     // Поки підзадач ще немає, .sub-tasks не рендериться — рядок у слоті під батьком
-    await expect(parent.locator('input.e2e-quick-add-subtask')).toBeVisible();
+    await expect(parent.locator('textarea.e2e-quick-add-subtask')).toBeVisible();
 
     await subInput.fill('Підготувати порядок денний');
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Enter');
     await expect(
       parent.locator('.sub-tasks task-title').filter({
         hasText: 'Підготувати порядок денний',
       }),
     ).toBeVisible();
-    await expect(page.locator('input.e2e-quick-add-subtask')).toBeVisible();
-    await expect(page.locator('input.e2e-quick-add-subtask')).toHaveValue('');
+    await expect(page.locator('textarea.e2e-quick-add-subtask')).toBeVisible();
+    await expect(page.locator('textarea.e2e-quick-add-subtask')).toHaveValue('');
 
-    await page.locator('input.e2e-quick-add-subtask').fill('Надіслати запрошення');
-    await page.keyboard.press('Enter');
+    await page.locator('textarea.e2e-quick-add-subtask').fill('Надіслати запрошення');
+    await page.keyboard.press('Shift+Enter');
     await expect(
       parent.locator('.sub-tasks task-title').filter({ hasText: 'Надіслати запрошення' }),
     ).toBeVisible();
 
     // Alt+Enter на 2-му рівні не створює онука — лише сусіда
-    await page.locator('input.e2e-quick-add-subtask').fill('Зарезервувати залу');
+    await page.locator('textarea.e2e-quick-add-subtask').fill('Зарезервувати залу');
     await page.keyboard.press('Alt+Enter');
     await expect(
       parent.locator('.sub-tasks task-title').filter({ hasText: 'Зарезервувати залу' }),
     ).toBeVisible();
     await expect(parent.locator('.sub-tasks task .sub-tasks')).toHaveCount(0);
-    await expect(page.locator('input.e2e-quick-add-subtask')).toBeVisible();
+    await expect(page.locator('textarea.e2e-quick-add-subtask')).toBeVisible();
 
     // Порожній Esc піднімає на верхній рівень
-    await page.locator('input.e2e-quick-add-subtask').fill('');
+    await page.locator('textarea.e2e-quick-add-subtask').fill('');
     await page.keyboard.press('Escape');
-    await expect(page.locator('input.e2e-quick-add-subtask')).toHaveCount(0);
-    await expect(page.locator('input.e2e-quick-add-input')).toBeVisible();
+    await expect(page.locator('textarea.e2e-quick-add-subtask')).toHaveCount(0);
+    await expect(page.locator('textarea.e2e-quick-add-input')).toBeVisible();
 
     // Повернути рядок підзадачі для скріна: Alt+Enter на порожньому верхньому рядку
     await page.keyboard.press('Alt+Enter');
-    await expect(page.locator('input.e2e-quick-add-subtask')).toBeVisible();
+    await expect(page.locator('textarea.e2e-quick-add-subtask')).toBeVisible();
     // dev-банер e2e («data will not be persisted») ховаємо зі скріна
     await page.addStyleTag({
       content:

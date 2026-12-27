@@ -22,6 +22,26 @@ $rail-width: 36px;
   width: $panel-width;
 }
 
+:host(.is-resizing) {
+  user-select: none;
+}
+
+.resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  z-index: 2;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &:hover,
+  &:active {
+    background: color-mix(in srgb, var(--c-primary) 35%, transparent);
+  }
+}
+
 // Смуга-мітка: завжди в межах колонки, на межі з центром
 .rail {
   display: flex;

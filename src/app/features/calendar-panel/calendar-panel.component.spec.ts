@@ -79,6 +79,7 @@ describe('CalendarPanelComponent', () => {
 
   beforeEach(async () => {
     localStorage.removeItem(LS.IS_CALENDAR_PANEL_EXPANDED);
+    localStorage.removeItem(LS.CALENDAR_PANEL_WIDTH);
     await TestBed.configureTestingModule({
       imports: [LayoutHostComponent, TranslateModule.forRoot(), NoopAnimationsModule],
       providers: [
@@ -123,11 +124,15 @@ describe('CalendarPanelComponent', () => {
     await render();
   });
 
-  afterEach(() => localStorage.removeItem(LS.IS_CALENDAR_PANEL_EXPANDED));
+  afterEach(() => {
+    localStorage.removeItem(LS.IS_CALENDAR_PANEL_EXPANDED);
+    localStorage.removeItem(LS.CALENDAR_PANEL_WIDTH);
+  });
 
   it('docked: header with three labelled view modes and today progress', () => {
     expect(panel().dataset['mode']).toBe('docked');
     expect(panel().getBoundingClientRect().width).toBe(340);
+    expect(panel().querySelector('.resize-handle')).not.toBeNull();
     const modes = panel().querySelectorAll('mat-button-toggle button');
     expect(modes.length).toBe(3);
     // F4: aria-label через input mat-button-toggle — на самій кнопці
@@ -153,6 +158,7 @@ describe('CalendarPanelComponent', () => {
     expect(panel().dataset['mode']).toBe('strip');
     expect(panel().getBoundingClientRect().width).toBe(36);
     expect(panel().querySelector('.panel')).toBeNull();
+    expect(panel().querySelector('.resize-handle')).toBeNull();
     expect(panel().querySelector('.mini-status')?.textContent).toBe('3/8');
     expect(localStorage.getItem(LS.IS_CALENDAR_PANEL_EXPANDED)).toBe('false');
 

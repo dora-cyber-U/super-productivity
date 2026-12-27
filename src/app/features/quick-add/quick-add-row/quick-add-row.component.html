@@ -4,21 +4,22 @@
     [class.is-armed]="isArmed()"
     [class.is-subtask]="!!forParentId()"
   >
-    <input
+    <textarea
       #inputEl
       class="quick-add-input e2e-quick-add-input"
       [class.e2e-quick-add-subtask]="!!forParentId()"
       [placeholder]="placeholderKey() | translate"
       [attr.aria-label]="placeholderKey() | translate"
+      rows="1"
       (input)="onInput()"
       (compositionstart)="onInput()"
       (keydown)="onKeydown($event)"
       (blur)="onBlur()"
       autocomplete="off"
       spellcheck="false"
-    />
+    ></textarea>
     <!-- mousedown.preventDefault: клік не забирає фокус з поля до збереження;
-         tabindex=-1: з клавіатури зберігають через Enter -->
+         tabindex=-1: з клавіатури зберігають через Shift+Enter -->
     <button
       type="button"
       mat-icon-button

@@ -312,6 +312,7 @@
       "PREV_PERIOD": "Previous period",
       "REMINDER_REMOVED": "Reminder removed — this task no longer has a specific time.",
       "RESIZE": "Change duration",
+      "RESIZE_PANEL": "Resize calendar panel",
       "TIME_STEP": "Time step",
       "TIME_STEP_MIN": "{{minutes}} min",
       "TITLE": "Calendar",

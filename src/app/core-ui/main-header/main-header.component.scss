@@ -68,46 +68,13 @@
   }
 }
 
-:host-context(.isMac.isElectron) {
-  padding-top: calc(var(--mac-title-bar-padding) - 8px);
-}
-
+// Window controls live in the dedicated `.window-title-bar` above the three
+// columns, so the header no longer reserves caption-button space. Keep overflow
+// clipping on narrow Electron windows.
 :host-context(.isNoMac.isObsidianStyleHeader.isElectron) {
-  // Keep header content inside the Window Controls Overlay safe area:
-  // env(titlebar-area-x) = left inset, env(titlebar-area-width) = safe width.
-  // Since Electron 43, Linux WCO follows the native button layout, so controls
-  // can sit left, right, or on both sides — pad both edges instead of assuming
-  // right-side controls. Fallbacks (0 left / 140px right) preserve the old
-  // behavior when the env vars are unavailable.
-  // Only on non-Mac: macOS uses hiddenInset traffic lights, handled above.
-  padding-left: env(titlebar-area-x, 0px);
-  padding-right: calc(
-    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px))
-  );
-
-  // Prevent header content from overflowing into the window controls area
-  // when the window is resized to a narrow width (fixes #6365).
-  // Uses clip instead of hidden to avoid affecting vertical overflow (dropdowns).
   .wrapper {
     overflow-x: clip;
   }
-}
-
-// ...but the controls sit in the top-right corner of the WINDOW, and with the
-// right panel open that corner belongs to the panel, not the header. Reserving
-// room for them here then costs the action row ~140px it does not owe — enough,
-// measured, to squeeze the whole row down to a few pixels and take every header
-// action with it, overflow trigger included.
-//
-// The panel is normally far wider than the overlay band, so the header does not
-// reach the controls while it is open. Two edges this does not cover, both
-// transient or cosmetic rather than trapping: the band is briefly uncovered
-// while the panel animates open, and `.side` is additionally capped at 50% of
-// the content area, so a very narrow window can render it under the band.
-:host-context(.isNoMac.isObsidianStyleHeader.isElectron):host-context(
-  right-panel.isOpen
-) {
-  padding-right: 0;
 }
 
 :host-context(.isMac.isElectron),
