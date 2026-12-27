@@ -35,6 +35,7 @@ describe('CalendarPanelStateService', () => {
   beforeEach(async () => {
     localStorage.removeItem(LS.IS_CALENDAR_PANEL_EXPANDED);
     localStorage.removeItem(LS.CALENDAR_PANEL_TIME_STEP);
+    localStorage.removeItem(LS.CALENDAR_PANEL_WIDTH);
     await deleteDB('SUP_UI_PREFS');
     isWide = true;
     mqlListener = null;
@@ -52,6 +53,7 @@ describe('CalendarPanelStateService', () => {
   afterEach(async () => {
     localStorage.removeItem(LS.IS_CALENDAR_PANEL_EXPANDED);
     localStorage.removeItem(LS.CALENDAR_PANEL_TIME_STEP);
+    localStorage.removeItem(LS.CALENDAR_PANEL_WIDTH);
     TestBed.resetTestingModule();
     await deleteDB('SUP_UI_PREFS');
   });
@@ -224,5 +226,22 @@ describe('CalendarPanelStateService', () => {
     const restarted = await create();
     expect(restarted.timeStep()).toBe(60);
     expect(localStorage.getItem(LS.CALENDAR_PANEL_TIME_STEP)).toBe('60');
+  });
+
+  it('keeps the chosen column width across sessions', async () => {
+    const state = await create();
+    expect(state.widthPx()).toBe(340);
+    expect(localStorage.getItem(LS.CALENDAR_PANEL_WIDTH)).toBeNull();
+
+    state.setWidthPx(420);
+    expect(state.widthPx()).toBe(420);
+    expect(localStorage.getItem(LS.CALENDAR_PANEL_WIDTH)).toBe('420');
+
+    expect((await create()).widthPx()).toBe(420);
+  });
+
+  it('clamps a stored width that would hide the column', async () => {
+    localStorage.setItem(LS.CALENDAR_PANEL_WIDTH, '40');
+    expect((await create()).widthPx()).toBe(240);
   });
 });

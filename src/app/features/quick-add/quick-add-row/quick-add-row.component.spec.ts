@@ -60,16 +60,16 @@ describe('QuickAddRowComponent', () => {
     await subFixture.whenStable();
   };
 
-  const subInput = (): HTMLInputElement | null =>
-    subFixture?.nativeElement.querySelector('input.quick-add-input') ?? null;
+  const subInput = (): HTMLTextAreaElement | null =>
+    subFixture?.nativeElement.querySelector('textarea.quick-add-input') ?? null;
 
-  const typeIn = (el: HTMLInputElement, value: string): void => {
+  const typeIn = (el: HTMLTextAreaElement, value: string): void => {
     el.value = value;
     el.dispatchEvent(new Event('input'));
   };
 
   const keydownIn = (
-    el: HTMLInputElement,
+    el: HTMLTextAreaElement,
     key: string,
     init: KeyboardEventInit = {},
   ): KeyboardEvent => {
@@ -83,11 +83,11 @@ describe('QuickAddRowComponent', () => {
     return ev;
   };
 
-  const input = (): HTMLInputElement | null =>
-    fixture.nativeElement.querySelector('input.quick-add-input');
+  const input = (): HTMLTextAreaElement | null =>
+    fixture.nativeElement.querySelector('textarea.quick-add-input');
 
   const type = (value: string): void => {
-    const el = input() as HTMLInputElement;
+    const el = input() as HTMLTextAreaElement;
     el.value = value;
     el.dispatchEvent(new Event('input'));
   };
@@ -99,7 +99,7 @@ describe('QuickAddRowComponent', () => {
       cancelable: true,
       ...init,
     });
-    (input() as HTMLInputElement).dispatchEvent(ev);
+    (input() as HTMLTextAreaElement).dispatchEvent(ev);
     return ev;
   };
 
@@ -203,12 +203,12 @@ describe('QuickAddRowComponent', () => {
     expect(document.activeElement).toBe(input());
   });
 
-  it('Enter creates the task and keeps an empty focused row for the next one', async () => {
+  it('Shift+Enter creates the task and keeps an empty focused row for the next one', async () => {
     draft.open('UNDONE');
     await render();
     type('Buy milk');
 
-    const ev = keydown('Enter');
+    const ev = keydown('Enter', { shiftKey: true });
     await render();
 
     expect(ev.defaultPrevented).toBeTrue();
@@ -218,23 +218,36 @@ describe('QuickAddRowComponent', () => {
     expect(document.activeElement).toBe(input());
   });
 
-  it('chains several tasks with Enter', async () => {
+  it('Enter inserts a newline and does not create a task', async () => {
+    draft.open('UNDONE');
+    await render();
+    type('Buy milk');
+
+    const ev = keydown('Enter');
+    await render();
+
+    expect(ev.defaultPrevented).toBeFalse();
+    expect(createdTitles()).toEqual([]);
+    expect(draft.state()).toBe('editing');
+  });
+
+  it('chains several tasks with Shift+Enter', async () => {
     draft.open('UNDONE');
     await render();
     for (const title of ['One', 'Two', 'Three']) {
       type(title);
-      keydown('Enter');
+      keydown('Enter', { shiftKey: true });
       await render();
     }
 
     expect(createdTitles()).toEqual(['One', 'Two', 'Three']);
   });
 
-  it('Enter on an empty row closes it without creating anything', async () => {
+  it('Shift+Enter on an empty row closes it without creating anything', async () => {
     draft.open('UNDONE');
     await render();
 
-    keydown('Enter');
+    keydown('Enter', { shiftKey: true });
     await render();
 
     expect(createdTitles()).toEqual([]);
@@ -292,7 +305,7 @@ describe('QuickAddRowComponent', () => {
     expect(input()).toBeNull();
   });
 
-  it('the submit button saves and continues like Enter', async () => {
+  it('the submit button saves and continues like Shift+Enter', async () => {
     draft.open('UNDONE');
     await render();
     type('Via button');
@@ -328,7 +341,7 @@ describe('QuickAddRowComponent', () => {
     expect(draftStore.draft?.title).toBe('Half typed');
   });
 
-  it('typing creates no task until Enter', async () => {
+  it('typing creates no task until Shift+Enter', async () => {
     draft.open('UNDONE');
     await render();
     type('Slow');
@@ -395,7 +408,7 @@ describe('QuickAddRowComponent', () => {
       await render();
       // Так поводиться Chromium з прихованим полем при insertText (диктування,
       // емодзі-панель): символ вставлено, а каретка лишилась на 0
-      const el = input() as HTMLInputElement;
+      const el = input() as HTMLTextAreaElement;
       el.value = 'К';
       el.setSelectionRange(0, 0);
       el.dispatchEvent(new Event('input'));
@@ -425,12 +438,12 @@ describe('QuickAddRowComponent', () => {
       expect(draft.state()).toBe('editing');
     });
 
-    it('then Enter creates exactly one task', async () => {
+    it('then Shift+Enter creates exactly one task', async () => {
       draft.arm('UNDONE');
       await render();
       type('Перевірити креслення');
 
-      keydown('Enter');
+      keydown('Enter', { shiftKey: true });
       await render();
 
       expect(createdTitles()).toEqual(['Перевірити креслення']);
@@ -519,7 +532,7 @@ describe('QuickAddRowComponent', () => {
       expect(createdTitles()).toEqual(['Via Ctrl', 'Via Cmd']);
     });
 
-    it('Enter on a subtask row creates a sibling at the same level', async () => {
+    it('Shift+Enter on a subtask row creates a sibling at the same level', async () => {
       draft.open('UNDONE');
       await render();
       type('Parent task');
@@ -532,10 +545,10 @@ describe('QuickAddRowComponent', () => {
       store.refreshState();
       await openSubRow(parentId);
 
-      const el = subInput() as HTMLInputElement;
+      const el = subInput() as HTMLTextAreaElement;
       expect(el).not.toBeNull();
       typeIn(el, 'Step one');
-      keydownIn(el, 'Enter');
+      keydownIn(el, 'Enter', { shiftKey: true });
       subFixture?.detectChanges();
       await subFixture?.whenStable();
       // Після commit рядок знову відкритий під тим самим батьком
@@ -555,7 +568,7 @@ describe('QuickAddRowComponent', () => {
       await openSubRow(draft.parentId() as string);
 
       expect(subInput()).not.toBeNull();
-      keydownIn(subInput() as HTMLInputElement, 'Escape');
+      keydownIn(subInput() as HTMLTextAreaElement, 'Escape');
       subFixture?.detectChanges();
       await render();
 
@@ -573,7 +586,7 @@ describe('QuickAddRowComponent', () => {
       await render();
       await openSubRow(draft.parentId() as string);
 
-      const ev = keydownIn(subInput() as HTMLInputElement, 'Tab', { shiftKey: true });
+      const ev = keydownIn(subInput() as HTMLTextAreaElement, 'Tab', { shiftKey: true });
       subFixture?.detectChanges();
       await render();
 

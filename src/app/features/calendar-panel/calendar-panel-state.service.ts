@@ -14,6 +14,9 @@ import { LS } from '../../core/persistence/storage-keys.const';
 import {
   CALENDAR_DEFAULT_TIME_STEP,
   CALENDAR_PANEL_DEFAULT_EXPANDED_MEDIA,
+  CALENDAR_PANEL_MAX_WIDTH_PX,
+  CALENDAR_PANEL_WIDTH_PX,
+  clampCalendarPanelWidth,
 } from './calendar-panel.const';
 import { CalendarTimeStep, CalendarViewMode } from './calendar-panel.model';
 import { isCalendarTimeStep, shiftDayStr } from './calendar-day.util';
@@ -22,6 +25,7 @@ import { UiPrefDurableStore } from './ui-pref-durable-store';
 
 const PREF_KEY = LS.IS_CALENDAR_PANEL_EXPANDED;
 const STEP_KEY = LS.CALENDAR_PANEL_TIME_STEP;
+const WIDTH_KEY = LS.CALENDAR_PANEL_WIDTH;
 
 /**
  * Стан правої панелі-календаря.
@@ -52,8 +56,10 @@ export class CalendarPanelStateService {
   /** Останнє «сьогодні», за яким стежили, щоб перевести панель лише якщо користувач був на сьогодні. */
   private _followedToday: string | null = null;
   private readonly _timeStep = signal<CalendarTimeStep>(readLsStep());
+  private readonly _widthPx = signal<number>(readLsWidth());
   private _isChangedThisSession = false;
   private _isStepChangedThisSession = false;
+  private _isWidthChangedThisSession = false;
 
   /** Бажаний стан: вибір користувача або типовий за шириною вікна. */
   readonly isExpanded = computed(() => this._userChoice() ?? this._isWideViewport());
@@ -64,6 +70,8 @@ export class CalendarPanelStateService {
   readonly todayStr = computed(() => this._storeTodayStr() || this._date.todayStr());
   /** Крок шкали дня; зберігається як і стан розгортання. */
   readonly timeStep = this._timeStep.asReadonly();
+  /** Бажана ширина розгорнутої колонки, px. */
+  readonly widthPx = this._widthPx.asReadonly();
   /** Завершилось звіряння з IndexedDB (для тестів і діагностики). */
   readonly restored: Promise<void>;
 
@@ -145,11 +153,20 @@ export class CalendarPanelStateService {
     void this._durable.set(STEP_KEY, String(step));
   }
 
+  setWidthPx(width: number, maxWidth: number = CALENDAR_PANEL_MAX_WIDTH_PX): void {
+    const next = clampCalendarPanelWidth(width, maxWidth);
+    this._isWidthChangedThisSession = true;
+    this._widthPx.set(next);
+    writeLsWidth(next);
+    void this._durable.set(WIDTH_KEY, String(next));
+  }
+
   /** Після kill localStorage міг не встигнути на диск — віримо IndexedDB. */
   private async _restoreDurable(): Promise<void> {
-    const [stored, storedStep] = await Promise.all([
+    const [stored, storedStep, storedWidth] = await Promise.all([
       this._durable.get(PREF_KEY),
       this._durable.get(STEP_KEY),
+      this._durable.get(WIDTH_KEY),
     ]);
     if (!this._isChangedThisSession && (stored === 'true' || stored === 'false')) {
       const choice = stored === 'true';
@@ -166,6 +183,17 @@ export class CalendarPanelStateService {
     ) {
       this._timeStep.set(step);
       writeLsStep(step);
+    }
+    const width =
+      storedWidth === undefined || storedWidth === '' ? NaN : Number(storedWidth);
+    if (
+      !this._isWidthChangedThisSession &&
+      Number.isFinite(width) &&
+      clampCalendarPanelWidth(width) !== this._widthPx()
+    ) {
+      const next = clampCalendarPanelWidth(width);
+      this._widthPx.set(next);
+      writeLsWidth(next);
     }
   }
 }
@@ -199,6 +227,29 @@ const readLsStep = (): CalendarTimeStep => {
 const writeLsStep = (step: CalendarTimeStep): void => {
   try {
     localStorage.setItem(STEP_KEY, String(step));
+  } catch {
+    // localStorage недоступний — лишається копія в IndexedDB
+  }
+};
+
+const readLsWidth = (): number => {
+  try {
+    const raw = localStorage.getItem(WIDTH_KEY);
+    if (raw === null || raw === '') {
+      return CALENDAR_PANEL_WIDTH_PX;
+    }
+    const parsed = Number(raw);
+    return Number.isFinite(parsed)
+      ? clampCalendarPanelWidth(parsed)
+      : CALENDAR_PANEL_WIDTH_PX;
+  } catch {
+    return CALENDAR_PANEL_WIDTH_PX;
+  }
+};
+
+const writeLsWidth = (width: number): void => {
+  try {
+    localStorage.setItem(WIDTH_KEY, String(width));
   } catch {
     // localStorage недоступний — лишається копія в IndexedDB
   }

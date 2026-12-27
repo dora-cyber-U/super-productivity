@@ -25,10 +25,14 @@ import { CalendarMonthViewComponent } from './calendar-month-view.component';
 import { CalendarPanelStateService } from './calendar-panel-state.service';
 import { GlobalConfigService } from '../config/global-config.service';
 import {
+  CALENDAR_PANEL_MAX_WIDTH_PX,
   CALENDAR_PANEL_MIN_CENTRE_PX,
-  CALENDAR_PANEL_WIDTH_PX,
+  CALENDAR_PANEL_MIN_WIDTH_PX,
+  CALENDAR_PANEL_RAIL_WIDTH_PX,
   CALENDAR_TIME_STEPS,
+  clampCalendarPanelWidth,
 } from './calendar-panel.const';
+import { LayoutService } from '../../core-ui/layout/layout.service';
 import {
   CalendarPanelMode,
   CalendarTimeStep,
@@ -85,6 +89,10 @@ import {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     '[attr.data-mode]': 'mode()',
     // eslint-disable-next-line @typescript-eslint/naming-convention
+    '[style.width.px]': 'hostWidth()',
+    // eslint-disable-next-line @typescript-eslint/naming-convention
+    '[class.is-resizing]': 'isResizing()',
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     '(keydown.escape)': 'closeOverlay()',
     // eslint-disable-next-line @typescript-eslint/naming-convention
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
@@ -104,6 +112,7 @@ export class CalendarPanelComponent {
   private readonly _store = inject(Store);
   private readonly _dt = inject(DateTimeFormatService);
   private readonly _config = inject(GlobalConfigService, { optional: true });
+  private readonly _layout = inject(LayoutService);
 
   readonly T = T;
   readonly contentId = 'calendar-panel-content';
@@ -130,6 +139,23 @@ export class CalendarPanelComponent {
     return this._state.isExpanded() ? 'docked' : 'strip';
   });
   readonly isOpen = computed(() => this.mode() !== 'strip');
+  readonly isResizing = signal(false);
+  /** Бажана ширина колонки; під час drag — живе значення. */
+  readonly panelWidth = computed(() =>
+    clampCalendarPanelWidth(this._dragWidth() ?? this._state.widthPx()),
+  );
+  readonly hostWidth = computed(() =>
+    this.mode() === 'docked' ? this.panelWidth() : CALENDAR_PANEL_RAIL_WIDTH_PX,
+  );
+  readonly overlayPanelWidth = computed(
+    () => this.panelWidth() - CALENDAR_PANEL_RAIL_WIDTH_PX,
+  );
+  private readonly _dragWidth = signal<number | null>(null);
+  private _resizeStartX = 0;
+  private _resizeStartWidth = 0;
+  private _resizePointerId: number | null = null;
+  private readonly _onResizeMove = (ev: PointerEvent): void => this._handleResizeMove(ev);
+  private readonly _onResizeEnd = (ev: PointerEvent): void => this._handleResizeEnd(ev);
 
   /** Одна підписка на мемоізований селектор: перемальовується лише при зміні чисел. */
   readonly status = this._store.selectSignal(selectCalendarTodayStatus);
@@ -222,7 +248,10 @@ export class CalendarPanelComponent {
   });
 
   constructor() {
-    this._destroyRef.onDestroy(() => this._clearSwallowOutsideClick());
+    this._destroyRef.onDestroy(() => {
+      this._clearSwallowOutsideClick();
+      this._detachResizeListeners();
+    });
     afterNextRender(() => {
       const centre = this._host.nativeElement.parentElement?.querySelector<HTMLElement>(
         ':scope > .main-content',
@@ -403,6 +432,81 @@ export class CalendarPanelComponent {
     this._state.setTimeStep(step);
   }
 
+  onResizePointerDown(event: PointerEvent): void {
+    if (this.mode() !== 'docked' || this.isResizing()) {
+      return;
+    }
+    this.isResizing.set(true);
+    this._layout.isPanelResizing.set(true);
+    this._resizePointerId = event.pointerId;
+    this._resizeStartX = event.clientX;
+    this._resizeStartWidth = this.panelWidth();
+    this._dragWidth.set(this._resizeStartWidth);
+    const targetEl = event.target as Element | null;
+    try {
+      targetEl?.setPointerCapture(event.pointerId);
+    } catch {
+      // ignore capture errors
+    }
+    document.addEventListener('pointermove', this._onResizeMove);
+    document.addEventListener('pointerup', this._onResizeEnd);
+    document.addEventListener('pointercancel', this._onResizeEnd);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    event.preventDefault();
+  }
+
+  private _handleResizeMove(event: PointerEvent): void {
+    if (!this.isResizing()) {
+      return;
+    }
+    if (this._resizePointerId !== null && event.pointerId !== this._resizePointerId) {
+      return;
+    }
+    const delta = this._resizeStartX - event.clientX;
+    this._dragWidth.set(
+      clampCalendarPanelWidth(this._resizeStartWidth + delta, this._maxWidth()),
+    );
+    event.preventDefault();
+  }
+
+  private _handleResizeEnd(event: PointerEvent): void {
+    if (!this.isResizing()) {
+      return;
+    }
+    if (this._resizePointerId !== null && event.pointerId !== this._resizePointerId) {
+      return;
+    }
+    const next = this.panelWidth();
+    this._state.setWidthPx(next, this._maxWidth());
+    this._dragWidth.set(null);
+    this.isResizing.set(false);
+    this._layout.isPanelResizing.set(false);
+    this._resizePointerId = null;
+    this._detachResizeListeners();
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  }
+
+  private _detachResizeListeners(): void {
+    document.removeEventListener('pointermove', this._onResizeMove);
+    document.removeEventListener('pointerup', this._onResizeEnd);
+    document.removeEventListener('pointercancel', this._onResizeEnd);
+  }
+
+  private _maxWidth(): number {
+    const parent = this._host.nativeElement.parentElement;
+    const centre = parent?.querySelector<HTMLElement>(':scope > .main-content');
+    const shared =
+      (centre?.getBoundingClientRect().width ?? 0) +
+      this._host.nativeElement.getBoundingClientRect().width;
+    const room = shared - CALENDAR_PANEL_MIN_CENTRE_PX;
+    return Math.min(
+      CALENDAR_PANEL_MAX_WIDTH_PX,
+      Math.max(CALENDAR_PANEL_MIN_WIDTH_PX, room),
+    );
+  }
+
   /**
    * Місце, яке ділять список і календар: ширина самого списку (без панелі
    * деталей) + сама колонка. Коли колонка розгорнута, панель деталей може лише
@@ -413,7 +517,7 @@ export class CalendarPanelComponent {
     const shared =
       list.getBoundingClientRect().width +
       this._host.nativeElement.getBoundingClientRect().width;
-    const isRoom = shared - CALENDAR_PANEL_WIDTH_PX >= CALENDAR_PANEL_MIN_CENTRE_PX;
+    const isRoom = shared - this.panelWidth() >= CALENDAR_PANEL_MIN_CENTRE_PX;
     this._isRoomForColumn.set(isRoom);
     if (isRoom) {
       this._isOverlayOpen.set(false);

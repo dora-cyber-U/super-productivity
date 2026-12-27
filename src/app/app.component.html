@@ -46,6 +46,12 @@
     <focus-mode-overlay @warp></focus-mode-overlay>
   }
 } @else {
+  <!-- Electron custom chrome: visible drag strip above the three columns so
+       Windows/Linux window controls never cover calendar view buttons. -->
+  <div
+    class="window-title-bar"
+    aria-hidden="true"
+  ></div>
   <div
     class="app-container"
     [style.height]="iosShellHeight()"

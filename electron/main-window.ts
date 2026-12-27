@@ -18,7 +18,7 @@ import { isLocalFileUrl, openLocalPath } from './open-url';
 import { getApiUserAgent, isGitLabApiUrl } from './api-user-agent';
 import { readFileSync, watch } from 'fs';
 import { error, log } from 'electron-log/main';
-import { IS_MAC, IS_LINUX, IS_GNOME_WAYLAND } from './common.const';
+import { IS_MAC, IS_GNOME_WAYLAND } from './common.const';
 import {
   destroyTaskWidget,
   getIsTaskWidgetAlwaysShow,
@@ -68,18 +68,13 @@ let mainWin: BrowserWindow;
 // are wired, so the guard never sees `undefined` at runtime.
 let appLoadedUrl: string | undefined;
 
-// Compact WCO band on Win/Linux. Native button width is OS-controlled
-// (~138px total on Windows); only height is configurable. Lower values may
-// be clamped to the OS minimum (~24–28px on Win11) — Electron silently
-// floors instead of rejecting.
-// Since Electron 44, Linux draws theme-styled round buttons (24px circles
-// for Adwaita, 18px for Breeze) centered in the band and capped at its
-// height, so a 24px band makes the Adwaita circles touch the window's top
-// edge. 32px is Electron's own default band for them: 4px above and below
-// a 24px circle. Not taller: the strip behind the buttons is a native drag
-// region for the full band height, and with the right panel open it covers
-// the panel's top-right corner, swallowing clicks on the controls there.
-const WCO_HEIGHT = IS_LINUX ? 32 : 24;
+// WCO band on Win/Linux. Native button width is OS-controlled (~138px total
+// on Windows); only height is configurable. 32px is Electron's default band:
+// tall enough to grab as a title bar, and high enough that Linux Adwaita
+// circles (24px) do not touch the window's top edge. The Angular shell draws
+// a matching full-width drag strip above the three columns, so this band no
+// longer covers the calendar panel's Day/Week/Month switcher.
+const WCO_HEIGHT = 32;
 
 /**
  * Returns theme-aware background color for titlebar overlay.

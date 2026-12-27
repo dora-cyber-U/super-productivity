@@ -75,7 +75,7 @@ export class QuickAddRowComponent implements OnInit {
   /** Рядок видно і йде набір. */
   readonly isOpen = computed(() => this.isActive() && this._draft.state() === 'editing');
 
-  private readonly _inputEl = viewChild<ElementRef<HTMLInputElement>>('inputEl');
+  private readonly _inputEl = viewChild<ElementRef<HTMLTextAreaElement>>('inputEl');
 
   constructor() {
     effect(() => {
@@ -97,6 +97,7 @@ export class QuickAddRowComponent implements OnInit {
         if (!isArmed) {
           el.scrollIntoView({ block: 'nearest' });
         }
+        this._resizeInput();
       });
     });
   }
@@ -137,6 +138,7 @@ export class QuickAddRowComponent implements OnInit {
     if (wasArmed) {
       this._moveCaretToEnd();
     }
+    this._resizeInput();
   }
 
   onKeydown(ev: KeyboardEvent): void {
@@ -181,7 +183,8 @@ export class QuickAddRowComponent implements OnInit {
       this._clearInput();
       return;
     }
-    if (ev.key === 'Enter' && !ev.shiftKey) {
+    // Shift+Enter створює задачу. Звичайний Enter лишає новий рядок у полі.
+    if (ev.key === 'Enter' && ev.shiftKey && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
       ev.preventDefault();
       this.commitAndContinue(true);
     }
@@ -252,6 +255,17 @@ export class QuickAddRowComponent implements OnInit {
     const el = this._inputEl()?.nativeElement;
     if (el) {
       el.value = '';
+      this._resizeInput();
     }
+  }
+
+  /** Поле росте разом із текстом, доки не впреться в max-height. */
+  private _resizeInput(): void {
+    const el = this._inputEl()?.nativeElement;
+    if (!el) {
+      return;
+    }
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
   }
 }

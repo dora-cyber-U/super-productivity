@@ -4,10 +4,26 @@ import { CalendarTimeStep } from './calendar-panel.model';
 
 /** Ширина розгорнутої панелі разом зі смугою-міткою, px. */
 export const CALENDAR_PANEL_WIDTH_PX = 340;
+/** Найвужча розгорнута колонка календаря, px. */
+export const CALENDAR_PANEL_MIN_WIDTH_PX = 240;
+/** Найширша колонка календаря, px. */
+export const CALENDAR_PANEL_MAX_WIDTH_PX = 720;
 /** Ширина згорнутої смуги-мітки, px. */
 export const CALENDAR_PANEL_RAIL_WIDTH_PX = 36;
 /** Вужчим за це центр (список задач) не стає: інакше календар лише поверх списку. */
 export const CALENDAR_PANEL_MIN_CENTRE_PX = 480;
+
+/** Обмежує ширину календаря так, щоб колонка не зникала і не з'їдала список. */
+export const clampCalendarPanelWidth = (
+  width: number,
+  maxWidth: number = CALENDAR_PANEL_MAX_WIDTH_PX,
+): number => {
+  const max = Math.max(CALENDAR_PANEL_MIN_WIDTH_PX, Math.round(maxWidth));
+  if (!Number.isFinite(width)) {
+    return CALENDAR_PANEL_WIDTH_PX;
+  }
+  return Math.min(max, Math.max(CALENDAR_PANEL_MIN_WIDTH_PX, Math.round(width)));
+};
 /** Без вибору користувача панель розгорнута лише на широкому вікні. */
 export const CALENDAR_PANEL_DEFAULT_EXPANDED_MEDIA = '(min-width: 1280px)';
 

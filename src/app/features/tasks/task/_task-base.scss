@@ -160,27 +160,15 @@
   ::ng-deep .box {
     box-shadow: var(--task-shadow-sub-task);
     border-color: var(--sub-task-border-color);
-    border-radius: 0;
-    top: -1px;
-    // Overlap neighbours by 1px so adjacent subtask borders collapse to a single
-    // hairline. Was light-only (dark relied on a shadow); dark now uses a border
-    // too, so it needs the collapse as well.
-    bottom: 0;
+    border-radius: var(--task-border-radius);
 
     @include darkTheme {
       background: var(--sub-task-c-bg);
     }
   }
 
-  // No hairline on the first subtask (the block flows out of the parent's
-  // first line) and none below the last (the parent's own bottom line or the
-  // next task's top line closes it).
-  ::ng-deep task:first-of-type {
-    border-top: none;
-  }
-
-  ::ng-deep task:last-of-type {
-    border-bottom: none;
+  ::ng-deep task:not(:last-of-type) {
+    margin-bottom: var(--task-list-row-gap);
   }
 
   // The temporary search highlight uses a descendant selector, which leaks

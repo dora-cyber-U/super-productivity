@@ -1,3 +1,14 @@
+@if (mode() === 'docked') {
+  <div
+    class="resize-handle"
+    role="separator"
+    aria-orientation="vertical"
+    [attr.aria-label]="T.F.CALENDAR_PANEL.RESIZE_PANEL | translate"
+    [attr.aria-valuenow]="panelWidth()"
+    (pointerdown)="onResizePointerDown($event)"
+  ></div>
+}
+
 <!-- Смуга-мітка на межі з центром: завжди на місці, одна кнопка-перемикач -->
 <div class="rail">
   <button
@@ -41,6 +52,7 @@
     class="panel"
     [id]="contentId"
     [attr.aria-label]="T.F.CALENDAR_PANEL.TITLE | translate"
+    [style.width.px]="mode() === 'overlay' ? overlayPanelWidth() : null"
   >
     <header class="panel-header">
       <mat-icon
