@@ -267,6 +267,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     if (this.checklistProgress() && this.toggleButtonIcon() === 'chat') {
       return false;
     }
+    // Колонка «Коментар» уже показує одну іконку; не дублюємо її кнопкою chat.
+    if (this.hasComment() && this.toggleButtonIcon() === 'chat') {
+      return false;
+    }
     // iCal and Plainspace mirror all their issue data into native task fields, so
     // their detail panel only repeats what's already on the task. Don't surface the
     // button just because they carry an issueId — only for real notes, a remote

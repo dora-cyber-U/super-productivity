@@ -149,7 +149,7 @@
 }
 
 .sub-tasks {
-  margin: var(--s) var(--s) var(--s) var(--s3);
+  margin: var(--s-half) 0 var(--s-half) var(--s3);
   position: relative;
   border-left: 1px solid var(--task-border-color);
   padding-left: var(--s2);
