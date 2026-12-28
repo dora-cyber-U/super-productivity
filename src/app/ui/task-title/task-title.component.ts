@@ -54,6 +54,8 @@ export class TaskTitleComponent implements OnDestroy {
 
   private readonly _isMentionListShown = signal(false);
   readonly readonly = input<boolean>(false); // When true, disables editing and only displays the value
+  // First click on an unselected row should select the task, not open the editor.
+  readonly isClickToEdit = input<boolean>(true);
 
   // Reset value only if user is not currently editing (prevents overwriting edits during sync)
   @Input() set resetToLastExternalValueTrigger(value: unknown) {
@@ -142,6 +144,10 @@ export class TaskTitleComponent implements OnDestroy {
 
     // Don't enter edit mode if readonly or clicking the textarea (already editing)
     if (this.readonly() || target?.tagName === 'TEXTAREA') {
+      return;
+    }
+
+    if (!this.isClickToEdit()) {
       return;
     }
 

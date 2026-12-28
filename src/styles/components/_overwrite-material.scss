@@ -529,6 +529,13 @@ body .mat-mdc-button-base .mat-icon {
   white-space: nowrap;
 }
 
+/* Project nav drop targets are not task lists: hide the transferred task row
+   so only the icon preview follows the pointer. */
+.project-task-drop .cdk-drag-placeholder,
+.project-task-drop > task {
+  display: none !important;
+}
+
 .cdk-drag-placeholder {
   cursor: grabbing;
   opacity: 0.1;

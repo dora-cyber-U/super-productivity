@@ -46,12 +46,46 @@
     <focus-mode-overlay @warp></focus-mode-overlay>
   }
 } @else {
-  <!-- Electron custom chrome: visible drag strip above the three columns so
-       Windows/Linux window controls never cover calendar view buttons. -->
-  <div
-    class="window-title-bar"
-    aria-hidden="true"
-  ></div>
+  <!-- Desktop title bar: app menu badge, drag strip, and window-control space. -->
+  @if (!layoutService.isXs()) {
+    <div class="window-title-bar">
+      <button
+        type="button"
+        class="app-menu-badge"
+        [matMenuTriggerFor]="appTitleMenu"
+        [attr.aria-label]="T.APP.TITLE_BAR.MENU | translate"
+      >
+        <span>{{ T.APP.TITLE_BAR.APP_NAME | translate }}</span>
+        <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+      </button>
+      <div
+        class="window-title-drag"
+        aria-hidden="true"
+      ></div>
+      @if (isShowCaptionPreview()) {
+        <div
+          class="window-caption-controls"
+          aria-hidden="true"
+        >
+          <span>−</span>
+          <span>□</span>
+          <span>×</span>
+        </div>
+      }
+    </div>
+    <mat-menu #appTitleMenu="matMenu">
+      <ng-template matMenuContent>
+        <button
+          mat-menu-item
+          type="button"
+          (click)="openAppSettings()"
+        >
+          <mat-icon>settings</mat-icon>
+          <span>{{ T.MH.SETTINGS | translate }}</span>
+        </button>
+      </ng-template>
+    </mat-menu>
+  }
   <div
     class="app-container"
     [style.height]="iosShellHeight()"
@@ -68,41 +102,49 @@
     >
     </magic-side-nav>
 
-    <main
-      #mainContent
-      class="main-content"
-    >
-      <right-panel>
-        <header
-          [class.isNotScrolled]="!layoutService.isWorkViewScrolled()"
-          class="header-wrapper"
+    <div class="workspace">
+      <div class="workspace-main">
+        <main
+          #mainContent
+          class="main-content"
         >
-          <main-header></main-header>
+          <right-panel>
+            <header
+              [class.isNotScrolled]="!layoutService.isWorkViewScrolled()"
+              class="header-wrapper"
+            >
+              <main-header></main-header>
 
-          <banner></banner>
-          <global-progress-bar></global-progress-bar>
-        </header>
+              <banner></banner>
+              <global-progress-bar></global-progress-bar>
+            </header>
 
-        <!-- Pages render only with their data (not every route has a guard that
-             waits for it); the entrance animates the first one in. -->
+            <!-- Pages render only with their data (not every route has a guard that
+                 waits for it); the entrance animates the first one in. -->
+            @if (isDataLoaded()) {
+              <div
+                #routeWrapper
+                [@warpRoute]="getPage(o)"
+                [@.disabled]="isAppEntrance()"
+                class="route-wrapper"
+              >
+                <router-outlet #o="outlet"></router-outlet>
+              </div>
+            }
+          </right-panel>
+          <task-multi-select-bar></task-multi-select-bar>
+        </main>
+
+        <!-- Права колонка: календар (згортається міткою на межі з центром) -->
         @if (isDataLoaded()) {
-          <div
-            #routeWrapper
-            [@warpRoute]="getPage(o)"
-            [@.disabled]="isAppEntrance()"
-            class="route-wrapper"
-          >
-            <router-outlet #o="outlet"></router-outlet>
-          </div>
+          <calendar-panel></calendar-panel>
         }
-      </right-panel>
-      <task-multi-select-bar></task-multi-select-bar>
-    </main>
+      </div>
 
-    <!-- Права колонка: календар (згортається міткою на межі з центром) -->
-    @if (isDataLoaded()) {
-      <calendar-panel></calendar-panel>
-    }
+      @if (isDataLoaded()) {
+        <task-body-window></task-body-window>
+      }
+    </div>
 
     <!-- Mobile Bottom Navigation -->
     @if (isShowMobileButtonNav()) {

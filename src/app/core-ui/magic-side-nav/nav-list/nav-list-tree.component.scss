@@ -4,6 +4,19 @@
   display: contents;
 }
 
+.project-task-drop.cdk-drop-list-receiving,
+.project-task-drop.cdk-drop-list-dragging {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+  border-radius: var(--task-border-radius);
+  background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+}
+
+.project-task-drop .cdk-drag-placeholder,
+.project-task-drop > task {
+  display: none;
+}
+
 :host * {
   -webkit-user-drag: none; /* Safari/Chrome */
 }

@@ -245,6 +245,8 @@
 :host.isSelected > swipe-block ::ng-deep > .inner-wrapper > .inner-wrapper > .box {
   // Override theme resting surfaces, including nested task surfaces.
   background: var(--task-c-selected-bg) !important;
+  border-color: var(--task-selected-border-color);
+  box-shadow: inset 0 0 0 1px var(--task-selected-border-color);
 }
 
 // Multi-selection stays on the owning row, across SwipeBlock's projection wrapper.

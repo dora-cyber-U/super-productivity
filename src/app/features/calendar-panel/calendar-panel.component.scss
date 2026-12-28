@@ -1,7 +1,7 @@
 @use '../../../styles/_globals.scss' as *;
 
 // Мають збігатися з calendar-panel.const.ts
-$panel-width: 340px;
+$panel-width: 460px;
 $rail-width: 36px;
 
 :host {
@@ -53,7 +53,7 @@ $rail-width: 36px;
   width: $rail-width;
   padding-top: 8px;
   // Межа центр / календар
-  border-left: 1px solid var(--extra-border-color);
+  border-left: 1px solid var(--column-header-border);
 }
 
 :host .rail .panel-toggle {
@@ -91,7 +91,7 @@ $rail-width: 36px;
   flex-direction: column;
   flex-grow: 1;
   min-width: 0;
-  border-left: 1px solid var(--extra-border-color);
+  border-left: 1px solid var(--column-header-border);
   background: var(--bg);
 }
 
@@ -110,8 +110,9 @@ $rail-width: 36px;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--bar-height);
   padding: 8px 12px;
-  border-bottom: 1px solid var(--extra-border-color);
+  border-bottom: 1px solid var(--column-header-border);
 }
 
 .title-icon {
@@ -160,6 +161,10 @@ $rail-width: 36px;
   gap: 2px;
   padding: 2px 4px 2px 8px;
   border-bottom: 1px solid var(--extra-border-color);
+}
+
+.period-bar.is-today {
+  background: var(--calendar-today-header-bg);
 }
 
 .today-btn {

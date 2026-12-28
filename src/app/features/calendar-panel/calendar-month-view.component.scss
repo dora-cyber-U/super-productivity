@@ -60,11 +60,13 @@
 }
 
 .month-cell.is-today {
-  background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+  background: var(--calendar-today-header-bg);
+  box-shadow: inset 0 0 0 2px var(--calendar-task-selected-border);
 }
 
 .month-cell.is-outside {
-  opacity: 0.45;
+  background: var(--calendar-outside-bg);
+  color: var(--text-color-muted);
 }
 
 .month-cell.is-drop-target {
@@ -94,16 +96,21 @@
   gap: 2px;
   width: 100%;
   margin: 1px 0 0;
-  padding: 0 2px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--bg-lighter);
+  padding: 1px 3px;
+  border: 1px solid var(--calendar-task-border);
+  border-radius: var(--task-border-radius);
+  background: var(--calendar-task-bg);
   color: inherit;
   font-size: 10px;
   line-height: 1.25;
   text-align: left;
   touch-action: pan-y;
   cursor: grab;
+}
+
+.month-task.is-selected {
+  border-color: var(--calendar-task-selected-border);
+  box-shadow: inset 0 0 0 1px var(--calendar-task-selected-border);
 }
 
 .month-task.is-all-day {

@@ -16,6 +16,7 @@ import { markOverlappingIds } from './calendar-day-drag.util';
 import { isSameMonth } from './calendar-period.util';
 import { CalendarPeriodDrag, bindCalendarItemFocusRestore } from './calendar-period-drag';
 import { CalendarScheduleService } from './calendar-schedule.service';
+import { TaskService } from '../tasks/task.service';
 import { shiftDayStr } from './calendar-day.util';
 
 const MONTH_VISIBLE_ITEMS = 2;
@@ -41,6 +42,8 @@ export class CalendarMonthViewComponent {
   private readonly _dt = inject(DateTimeFormatService);
   private readonly _translate = inject(TranslateService);
   private readonly _schedule = inject(CalendarScheduleService);
+  private readonly _tasks = inject(TaskService);
+  readonly selectedTaskId = this._tasks.selectedTaskId;
   private readonly _host = inject(ElementRef<HTMLElement>);
   private readonly _drag = new CalendarPeriodDrag(this._host, (item, from, to) =>
     this._schedule.moveItemToDay(
@@ -144,6 +147,7 @@ export class CalendarMonthViewComponent {
 
   onItemPointerDown(ev: PointerEvent, item: CalendarDayItem, day: string): void {
     ev.stopPropagation();
+    this._tasks.setSelectedId(item.id, undefined, true);
     this._drag.onPointerDown(ev, item, day);
   }
 

@@ -6,23 +6,77 @@
   height: 100%;
 }
 
-// Hidden on web, native title bars, and fullscreen. Shown only when Electron
-// draws a custom title bar, so the OS min/max/close buttons sit in this strip
-// instead of overlapping the calendar view switcher.
 .window-title-bar {
-  display: none;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--window-title-bar-height);
+  padding: 0 var(--s-half);
+  background: linear-gradient(
+    to bottom,
+    var(--window-title-bar-bg-top),
+    var(--window-title-bar-bg-bottom)
+  );
+  border-bottom: 1px solid var(--window-title-bar-border);
+  -webkit-app-region: drag;
+  cursor: grab;
+}
+
+.app-menu-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  margin-right: var(--s);
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--window-title-badge-bg);
+  color: var(--window-title-badge-fg);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 24px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.window-title-drag {
+  flex: 1;
+  min-width: 24px;
+  height: 100%;
+}
+
+.window-caption-controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  height: 100%;
+  margin-left: var(--s);
+  color: var(--text-color);
+  -webkit-app-region: no-drag;
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    font-size: 14px;
+    line-height: 1;
+  }
 }
 
 :host-context(.isElectron.isObsidianStyleHeader:not(.isFullScreen)) {
   .window-title-bar {
-    display: block;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    height: env(titlebar-area-height, var(--wco-height));
-    background: var(--bg-darker);
-    border-bottom: 1px solid var(--separator-color);
-    -webkit-app-region: drag;
-    cursor: grab;
+    height: env(titlebar-area-height, var(--window-title-bar-height));
     // Keep the native caption buttons clickable: pad whichever side they occupy.
     padding-left: env(titlebar-area-x, 0px);
     padding-right: calc(
@@ -39,11 +93,32 @@
   }
 }
 
+:host-context(.isFullScreen) {
+  .window-title-bar {
+    display: none;
+  }
+}
+
 .app-container {
   display: flex;
   flex: 1;
   min-height: 0;
   height: auto;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.workspace-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 // Vertical action bar (opt-in via misc.isVerticalActionBar): reserve a
@@ -121,6 +196,8 @@
   }
 
   magic-side-nav {
+    border-right: 1px solid var(--column-header-border);
+
     ::ng-deep .nav-sidenav {
       position: relative !important;
       top: auto !important;
@@ -137,12 +214,7 @@
   z-index: var(--z-main-header-wrapper);
   display: block;
   transition: var(--transition-enter);
-  border-bottom: 1px solid transparent;
-  border-color: var(--extra-border-color);
-
-  &.isNotScrolled {
-    border-color: transparent !important;
-  }
+  border-bottom: 1px solid var(--column-header-border);
 }
 
 .route-wrapper {

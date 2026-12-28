@@ -4,6 +4,7 @@ import { DateTimeFormatService } from '../../core/date-time-format/date-time-for
 import { CalendarDayView } from './calendar-panel.model';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { CalendarWeekViewComponent } from './calendar-week-view.component';
+import { TaskService } from '../tasks/task.service';
 import { logicalDayStartMs } from './calendar-day.util';
 import { CALENDAR_DAY_TOUCH_LONG_PRESS_MS } from './calendar-panel.const';
 import { weekDays } from './calendar-period.util';
@@ -68,6 +69,13 @@ describe('CalendarWeekViewComponent', () => {
       imports: [CalendarWeekViewComponent, TranslateModule.forRoot()],
       providers: [
         { provide: CalendarScheduleService, useValue: { moveItemToDay } },
+        {
+          provide: TaskService,
+          useValue: {
+            selectedTaskId: () => null,
+            setSelectedId: jasmine.createSpy('setSelectedId'),
+          },
+        },
         {
           provide: DateTimeFormatService,
           useValue: {

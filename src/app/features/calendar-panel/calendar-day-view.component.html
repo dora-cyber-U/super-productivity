@@ -1,4 +1,11 @@
 <div
+  class="day-name-header"
+  [class.is-today]="isToday()"
+>
+  {{ weekdayLabel() }}
+</div>
+
+<div
   class="all-day"
   [class.is-drop-target]="isAllDayDropTarget()"
   [attr.aria-label]="T.F.CALENDAR_PANEL.ALL_DAY | translate"
@@ -13,6 +20,7 @@
         role="button"
         tabindex="0"
         [class.is-done]="item.isDone"
+        [class.is-selected]="selectedTaskId() === item.id"
         [class.is-dragging]="isSourceItem(item.id)"
         [class.is-drag-ready]="isDragReady(item.id)"
         [attr.aria-label]="item.title"
@@ -50,6 +58,7 @@
       role="button"
       tabindex="0"
       [class.is-done]="block.item.isDone"
+      [class.is-selected]="selectedTaskId() === block.item.id"
       [class.is-dragging]="isSourceItem(block.item.id)"
       [class.is-drag-ready]="isDragReady(block.item.id)"
       [class.is-band]="block.isBand"

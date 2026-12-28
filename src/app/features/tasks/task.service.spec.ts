@@ -200,6 +200,7 @@ describe('TaskService', () => {
         setSelectedTask({
           id: 'task-1',
           taskDetailTargetPanel: TaskDetailTargetPanel.Default,
+          isSkipToggle: false,
         }),
       );
     });
@@ -211,6 +212,7 @@ describe('TaskService', () => {
         setSelectedTask({
           id: 'task-1',
           taskDetailTargetPanel: TaskDetailTargetPanel.Attachments,
+          isSkipToggle: false,
         }),
       );
     });
@@ -222,6 +224,7 @@ describe('TaskService', () => {
         setSelectedTask({
           id: null,
           taskDetailTargetPanel: TaskDetailTargetPanel.Default,
+          isSkipToggle: false,
         }),
       );
     });

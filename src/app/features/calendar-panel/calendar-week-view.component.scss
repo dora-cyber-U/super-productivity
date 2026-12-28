@@ -21,7 +21,7 @@
 }
 
 .week-day.is-today {
-  background: color-mix(in srgb, var(--c-primary) 8%, transparent);
+  background: var(--calendar-today-header-bg);
 }
 
 .week-day.is-drop-target {
@@ -67,11 +67,17 @@
   gap: 6px;
   margin-top: 3px;
   padding: 3px 6px;
-  border-radius: 4px;
+  border: 1px solid var(--calendar-task-border);
+  border-radius: var(--task-border-radius);
   font-size: 12px;
-  background: var(--bg-lighter);
+  background: var(--calendar-task-bg);
   touch-action: pan-y;
   cursor: grab;
+}
+
+.week-task.is-selected {
+  border-color: var(--calendar-task-selected-border);
+  box-shadow: inset 0 0 0 1px var(--calendar-task-selected-border);
 }
 
 .week-task.is-drag-ready,

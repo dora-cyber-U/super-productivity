@@ -22,6 +22,10 @@
       "MSG": "You've been using Super Productivity for a while. Set up sync to back up your data and keep it safe across devices.",
       "SETUP": "Set up sync"
     },
+    "TITLE_BAR": {
+      "APP_NAME": "Super Productivity",
+      "MENU": "Application menu"
+    },
     "B_UPDATE_AVAILABLE": {
       "DOWNLOAD": "Download",
       "MSG": "A new version of Super Productivity is available ({{version}})."
@@ -1937,6 +1941,20 @@
         "TIME": "Duration",
         "TITLE_PLACEHOLDER": "Enter a title",
         "OPEN_IN_FULLSCREEN": "Open in fullscreen"
+      },
+      "BODY_WINDOW": {
+        "CLEAR_SCHEDULE": "Clear schedule",
+        "CLOSE": "Close task body",
+        "COLLAPSE": "Collapse task body",
+        "DELETE": "Delete task",
+        "EXPAND": "Expand task body",
+        "MARK_DONE": "Mark as done",
+        "MARK_UNDONE": "Mark as not done",
+        "NEAREST_SUBTASK": "Nearest subtask",
+        "NO_PROJECT": "No project",
+        "NOTES_PLACEHOLDER": "Write task notes…",
+        "PROJECT": "Project",
+        "RESIZE": "Resize task body"
       },
       "B": {
         "ADD_ALL_TO_TODAY": "Add all to today",
