@@ -764,26 +764,75 @@ describe('QuickAddDraftService', () => {
       expect(service.parentId()).toBe(parentId);
     });
 
-    it('does not nest a third level: opens a sibling and shows a tooltip', () => {
+    it('дозволяє створювати 3-й і 4-й рівні підзадач через Alt+Enter', () => {
       service.open('UNDONE');
-      typeChars('Parent');
+      typeChars('Корпус');
       service.startSubtaskRow('UNDONE');
-      const parentId = lastAddTask().task.id;
+      const lvl1Id = lastAddTask().task.id;
+
       store.overrideSelector(selectTaskEntities, {
         parent1: { id: 'parent1' } as Task,
-        [parentId]: { id: parentId } as Task,
+        [lvl1Id]: { id: lvl1Id } as Task,
       });
       store.refreshState();
-      typeChars('Step');
-
+      typeChars('Креслення');
       service.startSubtaskRow('UNDONE');
+      const lvl2Id = lastSubTask().task.id;
+      expect(lastSubTask().parentId).toBe(lvl1Id);
+      expect(service.parentId()).toBe(lvl2Id);
 
-      expect(createActions().length).toBe(2);
-      expect(lastSubTask().parentId).toBe(parentId);
-      expect(service.parentId()).toBe(parentId);
-      expect(snackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({ msg: 'F.QUICK_ADD.DEPTH_LIMITED' }),
-      );
+      store.overrideSelector(selectTaskEntities, {
+        parent1: { id: 'parent1' } as Task,
+        [lvl1Id]: { id: lvl1Id } as Task,
+        [lvl2Id]: { id: lvl2Id, parentId: lvl1Id } as Task,
+      });
+      store.refreshState();
+      typeChars('Фрезерування');
+      service.startSubtaskRow('UNDONE');
+      const lvl3Id = lastSubTask().task.id;
+      expect(lastSubTask().parentId).toBe(lvl2Id);
+      expect(service.parentId()).toBe(lvl3Id);
+
+      store.overrideSelector(selectTaskEntities, {
+        parent1: { id: 'parent1' } as Task,
+        [lvl1Id]: { id: lvl1Id } as Task,
+        [lvl2Id]: { id: lvl2Id, parentId: lvl1Id } as Task,
+        [lvl3Id]: { id: lvl3Id, parentId: lvl2Id } as Task,
+      });
+      store.refreshState();
+      typeChars('Контроль');
+      service.commit('enter');
+      expect(lastSubTask().parentId).toBe(lvl3Id);
+      expect(lastSubTask().task.title).toBe('Контроль');
+    });
+
+    it('type-anywhere наслідує рівень виділеної підзадачі і не змінює назву', () => {
+      store.overrideSelector(selectTaskEntities, {
+        root: { id: 'root' } as Task,
+        sub2: { id: 'sub2', parentId: 'root' } as Task,
+        sub3: { id: 'sub3', parentId: 'sub2' } as Task,
+      });
+      store.refreshState();
+
+      service.openTypeAnywhere('UNDONE', 'П', 'sub3');
+      expect(service.parentId()).toBe('sub2');
+      expect(service.currentTitle()).toBe('П');
+
+      service.setTitle('Підготовка');
+      service.commit('enter');
+      expect(lastSubTask().parentId).toBe('sub2');
+      expect(lastSubTask().task.title).toBe('Підготовка');
+    });
+
+    it('type-anywhere на верхньому рівні без контексту кладе задачу у Вхідні', () => {
+      workContext.activeWorkContextId = undefined;
+      workContext.activeWorkContextType = undefined;
+      service.openTypeAnywhere('UNDONE', 'Н', null);
+      service.setTitle('Нова задача');
+      service.commit('enter');
+
+      expect(lastAddTask().workContextId).toBe(INBOX_PROJECT.id);
+      expect(lastAddTask().task.title).toBe('Нова задача');
     });
 
     it('empty Alt+Enter opens a subtask under the last created top-level task', () => {

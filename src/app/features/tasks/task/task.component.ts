@@ -43,7 +43,12 @@ import {
   ChecklistProgress,
   getChecklistProgress,
 } from '../../markdown-checklist/get-checklist-progress';
-import { getSubTaskProgress } from '../util/get-sub-task-progress';
+import { countNestedSubTasks } from '../util/count-nested-sub-tasks';
+import {
+  getTaskProgressBarState,
+  isTaskInProgress,
+  TaskProgressBarState,
+} from '../util/task-progress-bar.util';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { DoneToggleComponent } from '../../../ui/done-toggle/done-toggle.component';
 import { SwipeBlockComponent } from '../../../ui/swipe-block/swipe-block.component';
@@ -368,6 +373,27 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     return (t.timeEstimate && (t.timeSpent / t.timeEstimate) * 100) || 0;
   });
 
+  /** Статус «В роботі» (▶): активний таймер або вже є витрачений час на невиконаній задачі. */
+  isInProgress = computed<boolean>(() => isTaskInProgress(this.task(), this.isCurrent()));
+
+  /** Чи має задача текстовий коментар / нотатки для колонки «Коментар». */
+  hasComment = computed<boolean>(() => !!this.task().notes?.trim());
+
+  /** Кольорова смужка прогресу: зелена (норма), жовта (< 24 год без старту), червона (прострочена). */
+  progressBarState = computed<TaskProgressBarState>(() => {
+    void this.globalTrackingIntervalService.todayDateStr();
+    return getTaskProgressBarState(this.task(), this.isCurrent(), Date.now());
+  });
+
+  /** Кількість схованих вкладених підзадач, коли батька згорнуто. */
+  collapsedSubTaskCount = computed<number>(() => {
+    const t = this.task();
+    if (t._hideSubTasksMode !== HideSubTasksMode.HideAll) {
+      return 0;
+    }
+    return countNestedSubTasks(t.subTasks);
+  });
+
   // Derived from the pair rather than rounded on its own — see the helper's doc. #9190
   subTaskTimeLeft = computed<number>(() =>
     getSubTaskTimeLeftForDisplay(this.task().subTasks),
@@ -377,14 +403,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   checklistProgress = computed<ChecklistProgress | null>(() =>
     getChecklistProgress(this.task().notes),
   );
-
-  // Done/total badge on the toggle while sub tasks are collapsed (null = not shown). #7057
-  subTaskProgress = computed<ChecklistProgress | null>(() => {
-    const t = this.task();
-    return t._hideSubTasksMode === HideSubTasksMode.HideAll
-      ? getSubTaskProgress(t.subTasks)
-      : null;
-  });
 
   isShowRemoveFromToday = computed(() => {
     return (

@@ -45,6 +45,38 @@
           ></done-toggle>
         }
 
+        @if (isInProgress()) {
+          <span
+            class="in-progress-indicator"
+            [matTooltip]="T.F.TASK_TABLE.IN_PROGRESS | translate"
+            [attr.aria-label]="T.F.TASK_TABLE.IN_PROGRESS | translate"
+          >
+            <mat-icon>play_arrow</mat-icon>
+          </span>
+        }
+
+        @if (collapsedSubTaskCount(); as hiddenCount) {
+          <button
+            (click)="toggleSubTaskMode(); $event.stopPropagation()"
+            [title]="T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }"
+            [attr.aria-label]="
+              T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }
+            "
+            class="toggle-sub-tasks-btn is-row-toggle ico-btn"
+            color=""
+            mat-mini-fab
+          >
+            <mat-icon>add</mat-icon>
+          </button>
+          <span
+            class="collapsed-subtask-count-badge"
+            [attr.aria-label]="
+              T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }
+            "
+            >{{ hiddenCount }}</span
+          >
+        }
+
         <div class="title-and-tags-wrapper">
           @if (!isInSubTaskList() && t.parentId) {
             <div class="parent-title">
@@ -285,6 +317,18 @@
             </button>
           }
 
+          @if (hasComment()) {
+            <button
+              (click)="openNotesPanel()"
+              [matTooltip]="T.F.TASK_TABLE.HAS_COMMENT | translate"
+              [attr.aria-label]="T.F.TASK_TABLE.HAS_COMMENT | translate"
+              class="ico-btn task-comment-indicator-btn"
+              mat-icon-button
+            >
+              <mat-icon>comment</mat-icon>
+            </button>
+          }
+
           <div>
             @if (isShowToggleButton()) {
               <button
@@ -314,49 +358,53 @@
       </div>
     </div>
 
-    @if (isCurrent()) {
+    @let pb = progressBarState();
+    @if (pb.visible) {
+      <div
+        class="task-progress-strip"
+        [attr.data-progress-tone]="pb.tone"
+        [matTooltip]="
+          pb.tone === 'red'
+            ? (T.F.TASK_TABLE.PROGRESS_OVERDUE | translate)
+            : pb.tone === 'yellow'
+              ? (T.F.TASK_TABLE.PROGRESS_AT_RISK | translate)
+              : ''
+        "
+        role="progressbar"
+        [attr.aria-valuenow]="pb.percent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div
+          class="task-progress-strip-fill"
+          [style.width.%]="pb.percent"
+        ></div>
+      </div>
+    }
+    @if (isCurrent() && !pb.visible) {
       <progress-bar
         [cssClass]="'bg-accent'"
         [progress]="progress()"
       ></progress-bar>
     }
-    @if (t.subTasks?.length || isAddSubtaskInputVisible()) {
+    @if (
+      (t.subTasks?.length && t._hideSubTasksMode !== ShowSubTasksMode.HideAll) ||
+      isAddSubtaskInputVisible()
+    ) {
       <div class="sub-tasks">
-        @if (t.subTasks?.length) {
-          @let sp = subTaskProgress();
+        @if (t.subTasks?.length && t._hideSubTasksMode !== ShowSubTasksMode.HideAll) {
           <button
             (click)="toggleSubTaskMode()"
-            [title]="
-              sp
-                ? (T.F.TASK.CMP.SUB_TASK_PROGRESS
-                  | translate: { done: sp.done, total: sp.total })
-                : (T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate)
-            "
-            [attr.aria-label]="
-              sp
-                ? (T.F.TASK.CMP.SUB_TASK_PROGRESS
-                  | translate: { done: sp.done, total: sp.total })
-                : null
-            "
+            [title]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
+            [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
             class="toggle-sub-tasks-btn ico-btn mat-elevation-z2"
             color=""
             mat-mini-fab
           >
-            @if (t._hideSubTasksMode === ShowSubTasksMode.HideAll) {
-              <mat-icon>add</mat-icon>
-              @if (sp) {
-                <div class="progress-badge sub-task-progress-badge">
-                  {{ sp.done }}/{{ sp.total }}
-                </div>
-              }
-            } @else {
-              <mat-icon
-                [class.isHideDoneTasks]="
-                  t._hideSubTasksMode === ShowSubTasksMode.HideDone
-                "
-                >remove
-              </mat-icon>
-            }
+            <mat-icon
+              [class.isHideDoneTasks]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
+              >remove
+            </mat-icon>
           </button>
           <task-list
             [@expandInOnly]

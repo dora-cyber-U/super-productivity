@@ -214,7 +214,8 @@
   z-index: var(--z-main-header-wrapper);
   display: block;
   transition: var(--transition-enter);
-  border-bottom: 1px solid var(--column-header-border);
+  background: var(--main-header-bg);
+  border-bottom: 2px solid var(--column-header-border);
 }
 
 .route-wrapper {

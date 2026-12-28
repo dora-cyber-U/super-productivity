@@ -328,25 +328,6 @@
                 [isIconBefore]="true"
                 [isGroup]="true"
               >
-                <div class="overdue-btn-wrapper">
-                  <button
-                    mat-stroked-button
-                    color="primary"
-                    (click)="addAllOverdueToMyDay()"
-                  >
-                    <mat-icon>wb_sunny</mat-icon>
-                    {{ T.F.TASK.CMP.ADD_TO_MY_DAY | translate }}
-                  </button>
-                  <!--                <button-->
-                  <!--                  mat-stroked-button-->
-                  <!--                  color="primary"-->
-                  <!--                  tabindex="1"-->
-                  <!--                >-->
-                  <!--                  <mat-icon>edit_calendar</mat-icon>-->
-                  <!--                  {{ T.F.PLANNER.D.ADD_PLANNED.RE_PLAN_ALL | translate }}-->
-                  <!--                </button>-->
-                </div>
-
                 <div>
                   <task-list
                     [tasks]="overdueTasks()"

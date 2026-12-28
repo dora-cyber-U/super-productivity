@@ -97,7 +97,6 @@ import { CollapsibleComponent } from '../../ui/collapsible/collapsible.component
 import { SnackService } from '../../core/snack/snack.service';
 import { GlobalConfigService } from '../config/global-config.service';
 import { Store } from '@ngrx/store';
-import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { TODAY_TAG } from '../tag/tag.const';
 import { getEmptyStateHint } from './get-empty-state-hint';
 import { LS } from '../../core/persistence/storage-keys.const';
@@ -720,17 +719,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       actionStr: T.MH.HISTORY,
       actionFn: () => this._router.navigate(['/active/history']),
     });
-  }
-
-  addAllOverdueToMyDay(): void {
-    const overdueTasks = this.overdueTasks();
-    this._store.dispatch(
-      TaskSharedActions.planTasksForToday({
-        taskIds: overdueTasks.map((t) => t.id),
-        today: this._dateService.todayStr(),
-        startOfNextDayDiffMs: this._dateService.getStartOfNextDayDiffMs(),
-      }),
-    );
   }
 
   // Reject task drags into the section-reorder list (cdkDropListGroup

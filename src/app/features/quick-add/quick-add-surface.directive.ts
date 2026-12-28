@@ -2,8 +2,10 @@ import { DOCUMENT } from '@angular/common';
 import { Directive, inject, input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TaskMultiSelectService } from '../tasks/task-multi-select.service';
+import { TaskService } from '../tasks/task.service';
 import { QuickAddDraftService } from './quick-add-draft.service';
 import { isEmptySurfaceClick } from './is-empty-surface-click';
+import { isTypeAnywhereKey } from './is-type-anywhere-key';
 
 /**
  * Робить контейнер «поверхнею» швидкого додавання в списку `quickAddSurface`:
@@ -11,7 +13,9 @@ import { isEmptySurfaceClick } from './is-empty-surface-click';
  *   але з'являється лише з першим надрукованим символом;
  * - подвійний клік одразу відкриває рядок з курсором;
  * - на сенсорному екрані одразу відкриває один тап (без видимого поля
- *   не з'явиться клавіатура).
+ *   не з'явиться клавіатура);
+ * - друк без кліку (LeaderTask): початок набору будь-якого друкованого символу
+ *   відкриває рядок із цим символом на тому самому рівні вкладеності, що й виділена задача.
  *
  * Директива лише розпізнає жест; стан і створення задач — у QuickAddDraftService.
  */
@@ -22,12 +26,14 @@ import { isEmptySurfaceClick } from './is-empty-surface-click';
     '(pointerdown)': 'onPointerDown($event)',
     '(click)': 'onClick($event)',
     '(dblclick)': 'onDblClick($event)',
+    '(document:keydown)': 'onDocumentKeydown($event)',
   },
   /* eslint-enable @typescript-eslint/naming-convention */
 })
 export class QuickAddSurfaceDirective {
   private readonly _draft = inject(QuickAddDraftService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
+  private readonly _taskService = inject(TaskService, { optional: true });
   private readonly _matDialog = inject(MatDialog);
   private readonly _document = inject(DOCUMENT);
 
@@ -62,6 +68,66 @@ export class QuickAddSurfaceDirective {
     // Подвійний клік міг виділити слово поруч — прибираємо, щоб не заважало
     this._document.getSelection()?.removeAllRanges();
     this._open();
+  }
+
+  onDocumentKeydown(ev: KeyboardEvent): void {
+    const listKey = this.quickAddSurface();
+    const state = this._draft.state();
+    if (!this._draft.hasRow(listKey)) {
+      return;
+    }
+    // Якщо рядок щойно відкрився через друк без кліку, але <input> ще не встиг
+    // змонтуватись і взяти фокус — підхоплюємо наступні символи в чернетку
+    if (state === 'editing') {
+      const active = this._document.activeElement;
+      const isInputFocused =
+        active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+      if (
+        !isInputFocused &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey &&
+        !ev.isComposing &&
+        ev.key.length === 1
+      ) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this._draft.appendPendingChar(ev.key);
+      }
+      return;
+    }
+    if (state !== 'idle') {
+      return;
+    }
+    const allowed = isTypeAnywhereKey(ev, {
+      hasOpenDialog: this._matDialog.openDialogs.length > 0,
+      isMultiSelectActive: this._multiSelect.isActive(),
+      isDragging: !!this._document.querySelector('.cdk-drag-preview'),
+      hasOpenMenu: !!this._document.querySelector('.mat-mdc-menu-panel'),
+    });
+    if (!allowed) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    const selectedTaskId = this._resolveSelectedTaskId();
+    this._draft.openTypeAnywhere(listKey, ev.key, selectedTaskId);
+  }
+
+  private _resolveSelectedTaskId(): string | null {
+    const fromStore = this._taskService?.selectedTaskId() ?? null;
+    if (fromStore) {
+      return fromStore;
+    }
+    const activeEl = this._document.activeElement;
+    if (activeEl instanceof Element) {
+      const taskHost = activeEl.closest('[data-task-id]');
+      const id = taskHost?.getAttribute('data-task-id');
+      if (id) {
+        return id;
+      }
+    }
+    return null;
   }
 
   private _open(): void {

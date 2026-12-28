@@ -1,4 +1,34 @@
-@if (isHideDone() || isHideAll()) {
+@if (isShowTableHeader()) {
+  <div
+    class="task-table-header"
+    role="row"
+  >
+    <span
+      class="task-table-col-status"
+      aria-hidden="true"
+    ></span>
+    <span
+      class="task-table-col-title"
+      role="columnheader"
+    >
+      {{ T.F.TASK_TABLE.COL_TITLE | translate }}
+    </span>
+    <span
+      class="task-table-col-due"
+      role="columnheader"
+    >
+      {{ T.F.TASK_TABLE.COL_DUE | translate }}
+    </span>
+    <span
+      class="task-table-col-comment"
+      role="columnheader"
+    >
+      {{ T.F.TASK_TABLE.COL_COMMENT | translate }}
+    </span>
+  </div>
+}
+
+@if ((isHideDone() || isHideAll()) && !(isSubTaskList() && isHideAll())) {
   <div
     @expandFadeFast
     class="done-task-box"

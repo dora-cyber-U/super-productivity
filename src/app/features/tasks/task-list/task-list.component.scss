@@ -169,3 +169,46 @@
   color: var(--c-accent);
   font-size: var(--font-size-sm);
 }
+
+// Компактний заголовок таблиці задач у стилі LeaderTask
+.task-table-header {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+  padding: 3px var(--s);
+  border-bottom: 1px solid var(--column-header-border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-color-muted);
+  user-select: none;
+
+  .task-table-col-status {
+    width: 34px;
+    flex-shrink: 0;
+  }
+
+  .task-table-col-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .task-table-col-due {
+    width: 96px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .task-table-col-comment {
+    width: 68px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    .task-table-col-due,
+    .task-table-col-comment {
+      display: none;
+    }
+  }
+}

@@ -49,15 +49,36 @@ export class QuickAddSubtaskOutletComponent {
         this._home ??= el.parentNode;
         if (!parentId) {
           if (this._home && el.parentNode !== this._home) {
-            this._home.appendChild(el);
+            this._draft.runWhileReparenting(() => {
+              this._home!.appendChild(el);
+            });
           }
           return;
         }
-        const host = el.ownerDocument.querySelector(
-          `[data-quick-add-parent="${CSS.escape(parentId)}"]`,
-        );
-        if (host && el.parentNode !== host) {
-          host.appendChild(el);
+        const attachToHost = (): boolean => {
+          const host = el.ownerDocument.querySelector(
+            `[data-quick-add-parent="${CSS.escape(parentId)}"]`,
+          );
+          if (host && el.parentNode !== host) {
+            this._draft.runWhileReparenting(() => {
+              host.appendChild(el);
+            });
+            // Після переміщення DOM-вузла повертаємо фокус у поле вводу
+            const input = el.querySelector('input');
+            if (input instanceof HTMLInputElement) {
+              input.focus();
+            }
+            return true;
+          }
+          return !!host;
+        };
+        if (!attachToHost()) {
+          // Нова підзадача 2/3/4 рівня може змонтуватись на наступному кадрі
+          requestAnimationFrame(() => {
+            if (this.parentId() === parentId) {
+              attachToHost();
+            }
+          });
         }
       });
     });

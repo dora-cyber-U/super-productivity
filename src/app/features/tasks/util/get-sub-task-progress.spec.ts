@@ -1,4 +1,4 @@
-import { getSubTaskProgress } from './get-sub-task-progress';
+import { countBranchSubTaskProgress, getSubTaskProgress } from './get-sub-task-progress';
 
 describe('getSubTaskProgress', () => {
   const sub = (isDone: boolean): { isDone: boolean } => ({ isDone });
@@ -22,5 +22,21 @@ describe('getSubTaskProgress', () => {
 
   it('should count all done sub tasks', () => {
     expect(getSubTaskProgress([sub(true), sub(true)])).toEqual({ done: 2, total: 2 });
+  });
+
+  it('countBranchSubTaskProgress рахує вкладені рівні рекурсивно', () => {
+    expect(
+      countBranchSubTaskProgress([
+        {
+          id: 's1',
+          isDone: true,
+          subTasks: [
+            { id: 's1a', isDone: true },
+            { id: 's1b', isDone: false },
+          ],
+        },
+        { id: 's2', isDone: false, subTasks: [] },
+      ]),
+    ).toEqual({ done: 2, total: 4 });
   });
 });

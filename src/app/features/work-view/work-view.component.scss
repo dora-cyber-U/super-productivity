@@ -30,10 +30,10 @@ h2 {
 
 .work-view-header {
   // Share the task column's responsive width and horizontal gutters.
-  padding-top: var(--s);
-  padding-bottom: var(--s);
+  padding-top: 2px;
+  padding-bottom: 2px;
   position: relative;
-  min-height: var(--bar-height-small);
+  min-height: 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -66,10 +66,11 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--s) var(--s3);
-  padding: var(--s-half) 0;
-  font-size: var(--font-size-sm);
+  flex-wrap: nowrap;
+  gap: var(--s-half) var(--s2);
+  padding: 0;
+  font-size: 11px;
+  line-height: 18px;
   user-select: none;
 
   .item {
@@ -101,14 +102,14 @@ h2 {
   }
 
   .time-val {
-    font-size: var(--font-size-md);
+    font-size: 11px;
     font-weight: var(--font-weight-medium);
   }
 
   .no-wrap > mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
     color: var(--text-color-muted);
   }
 }
@@ -259,15 +260,6 @@ finish-day-btn,
 
 .overdue-tasks {
   margin-top: var(--s2);
-}
-
-.overdue-btn-wrapper {
-  display: flex;
-  gap: var(--s2);
-  justify-content: center;
-  align-items: center;
-  padding-bottom: var(--s);
-  padding-top: var(--s);
 }
 
 .repeat-cfg-list {

@@ -1764,6 +1764,16 @@
       "ADD_SUBFOLDER": "Додати підпапку",
       "ADD_TAG": "Додати тег"
     },
+    "TASK_TABLE": {
+      "COL_TITLE": "Найменування",
+      "COL_DUE": "Строк",
+      "COL_COMMENT": "Коментар",
+      "IN_PROGRESS": "В роботі",
+      "HAS_COMMENT": "Є коментар",
+      "PROGRESS_OVERDUE": "Прострочено",
+      "PROGRESS_AT_RISK": "Строк менш ніж за 24 години, задачу ще не розпочато",
+      "COLLAPSED_SUBTASKS": "Приховано підзадач: {{nr}}"
+    },
     "TASK": {
       "ADD_TASK_BAR": {
         "ADD_EXISTING_TASK": "Додати існуюче завдання \"{{taskTitle}}\"",

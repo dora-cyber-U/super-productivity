@@ -401,6 +401,15 @@ done-toggle {
   }
 }
 
+// Згорнутий батько: + і бейдж стоять у рядку зліва, а не поверх назви
+.toggle-sub-tasks-btn.toggle-sub-tasks-btn.is-row-toggle {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  margin: 0 2px 0 6px !important;
+}
+
 .attachment-btn,
 .show-additional-info-btn {
   mat-icon {

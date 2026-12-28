@@ -20,13 +20,7 @@
        stays here in the header, as it always has. -->
   <div class="pill-slot">
     @if (isDataLoaded()) {
-      <tracked-task-pill
-        [currentTask]="currentTask()"
-        [currentTaskContext]="currentTaskContext()"
-      ></tracked-task-pill>
-      <!-- Ambient presence chip: what ANOTHER device is tracking. Only when
-           this device is not tracking itself — one tracking surface at a
-           time, and the takeover rule guarantees a single active session. -->
+      <!-- Назву активної задачі не виносимо в шапку: вона лишається в списку. -->
       @if (isRemoteTrackingShown()) {
         <remote-tracking-pill></remote-tracking-pill>
       }

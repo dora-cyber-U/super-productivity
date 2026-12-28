@@ -170,6 +170,15 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   noTasksMsg = input<string | undefined>(undefined);
   isBacklog = input(false);
   isSubTaskList = input(false);
+  /** Показуємо компактний заголовок таблиці LeaderTask для основного верхнього списку. */
+  isShowTableHeader = computed(
+    () =>
+      !this.isSubTaskList() &&
+      this.allTasksLength() > 0 &&
+      (this.listModelId() === 'UNDONE' ||
+        this.listModelId() === 'DONE' ||
+        this.listModelId() === 'OVERDUE'),
+  );
 
   currentTaskId = toSignal(this._taskService.currentTaskId$);
   dropModelDataForList = computed<DropModelDataForList>(() => {

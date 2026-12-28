@@ -1875,6 +1875,16 @@
       "ADD_SUBFOLDER": "Add subfolder",
       "ADD_TAG": "Add tag"
     },
+    "TASK_TABLE": {
+      "COL_TITLE": "Name",
+      "COL_DUE": "Due",
+      "COL_COMMENT": "Comment",
+      "IN_PROGRESS": "In progress",
+      "HAS_COMMENT": "Has a comment",
+      "PROGRESS_OVERDUE": "Overdue",
+      "PROGRESS_AT_RISK": "Due within 24 hours and not started",
+      "COLLAPSED_SUBTASKS": "{{nr}} hidden subtasks"
+    },
     "TASK": {
       "ADD_TASK_BAR": {
         "ADD_BACK_VIEW_VALUES": "Add back",
