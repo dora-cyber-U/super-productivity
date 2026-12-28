@@ -18,6 +18,14 @@
       (mouseleave)="isFirstLineHover = false"
       class="first-line"
     >
+      @if (isLeaderTaskTable()) {
+        <span
+          class="lt-assignee"
+          aria-hidden="true"
+        >
+          <mat-icon>person</mat-icon>
+        </span>
+      }
       <div
         class="title-and-left-btns-wrapper"
         (click)="titleBarClick($event)"
@@ -55,19 +63,17 @@
           </span>
         }
 
-        @if (collapsedSubTaskCount(); as hiddenCount) {
+        @if (t.subTasks?.length) {
           <button
+            type="button"
+            class="lt-tree-toggle"
             (click)="toggleSubTaskMode(); $event.stopPropagation()"
-            [title]="T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }"
-            [attr.aria-label]="
-              T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }
-            "
-            class="toggle-sub-tasks-btn is-row-toggle ico-btn"
-            color=""
-            mat-mini-fab
+            [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
           >
-            <mat-icon>add</mat-icon>
+            {{ t._hideSubTasksMode === ShowSubTasksMode.HideAll ? '▸' : '▾' }}
           </button>
+        }
+        @if (collapsedSubTaskCount(); as hiddenCount) {
           <span
             class="collapsed-subtask-count-badge"
             [attr.aria-label]="
@@ -95,6 +101,21 @@
             [value]="t.title"
             class="task-title"
           ></task-title>
+          @if (isLeaderTaskTable() && progressBarState().visible) {
+            <div
+              class="task-progress-strip is-inline"
+              [attr.data-progress-tone]="progressBarState().tone"
+              role="progressbar"
+              [attr.aria-valuenow]="progressBarState().percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div
+                class="task-progress-strip-fill"
+                [style.width.%]="progressBarState().percent"
+              ></div>
+            </div>
+          }
 
           @if (t.tagIds?.length || t.projectId || t.repeatCfgId || t.issueId) {
             <!-- In a view, chips follow the view (like its cards), not the
@@ -317,7 +338,7 @@
             </button>
           }
 
-          @if (hasComment()) {
+          @if (hasComment() && !isLeaderTaskTable()) {
             <button
               (click)="openNotesPanel()"
               [matTooltip]="T.F.TASK_TABLE.HAS_COMMENT | translate"
@@ -356,10 +377,34 @@
           <task-priority-indicator [priority]="p"></task-priority-indicator>
         }
       </div>
+      @if (isLeaderTaskTable()) {
+        <button
+          type="button"
+          class="lt-due"
+          (click)="scheduleTask()"
+        >
+          @if (dueLabel()) {
+            <mat-icon>event</mat-icon>
+            <span>{{ dueLabel() }}</span>
+          }
+        </button>
+        <span class="lt-comment-slot">
+          @if (hasComment()) {
+            <button
+              type="button"
+              class="task-comment-indicator-btn"
+              (click)="openNotesPanel()"
+              [attr.aria-label]="T.F.TASK_TABLE.HAS_COMMENT | translate"
+            >
+              <mat-icon>comment</mat-icon>
+            </button>
+          }
+        </span>
+      }
     </div>
 
     @let pb = progressBarState();
-    @if (pb.visible) {
+    @if (pb.visible && !isLeaderTaskTable()) {
       <div
         class="task-progress-strip"
         [attr.data-progress-tone]="pb.tone"
@@ -396,11 +441,15 @@
   </div>
   <!-- Підзадачі стоять під рядком батька, а не всередині його рамки. -->
   @if (
-    (t.subTasks?.length && t._hideSubTasksMode !== ShowSubTasksMode.HideAll) ||
+    (t.subTasks?.length &&
+      (t._hideSubTasksMode !== ShowSubTasksMode.HideAll || table.hasActiveFilters())) ||
     isAddSubtaskInputVisible()
   ) {
     <div class="sub-tasks">
-      @if (t.subTasks?.length && t._hideSubTasksMode !== ShowSubTasksMode.HideAll) {
+      @if (
+        t.subTasks?.length &&
+        (t._hideSubTasksMode !== ShowSubTasksMode.HideAll || table.hasActiveFilters())
+      ) {
         <button
           (click)="toggleSubTaskMode()"
           [title]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
@@ -416,9 +465,10 @@
         </button>
         <task-list
           [@expandInOnly]
-          [isHideAll]="!!t._hideSubTasksMode"
+          [isHideAll]="!!t._hideSubTasksMode && !table.hasActiveFilters()"
           [isHideDone]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
           [isSubTaskList]="true"
+          [nestingLevel]="nestingLevel() + 1"
           [listModelId]="t.id"
           [parentId]="t.id"
           [tasks]="t.subTasks"

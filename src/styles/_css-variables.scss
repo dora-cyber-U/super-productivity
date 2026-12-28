@@ -569,7 +569,11 @@ body.isDarkTheme {
   // never cancel each other out on the same element.
   --task-row-edge: var(--task-border);
   --task-selected-edge: 3px solid color-mix(in srgb, var(--text-color) 65%, transparent);
-  --task-list-row-gap: var(--s-half);
+  --task-list-row-gap: 0px;
+  --lt-grid-line: color-mix(in srgb, var(--text-color) 28%, transparent);
+  --lt-zebra-bg: color-mix(in srgb, var(--c-primary) 7%, var(--card-bg));
+  --lt-selected-bg: color-mix(in srgb, var(--c-primary) 16%, var(--card-bg));
+  --lt-selected-border: var(--c-primary);
 
   // Task shadows (Cat A — same in both modes)
   --task-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;

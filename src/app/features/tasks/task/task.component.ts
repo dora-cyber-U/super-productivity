@@ -22,6 +22,7 @@ import { VIEW_TASK_LIST } from '../view-task-list.token';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { TaskNestDropService } from '../task-nest-drop.service';
 import { TaskNestService } from '../task-nest.service';
+import { LeaderTaskTableService } from '../leader-task-table.service';
 import { TaskMoveToProjectService } from '../task-move-to-project.service';
 import { isMultiSelectModifierEvent } from '../../../util/is-multi-select-modifier-event';
 import { Subscription } from 'rxjs';
@@ -175,6 +176,9 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '[class.hasNoSubTasks]': 'task().subTaskIds.length === 0',
     '[class.isDragReady]': 'isDragReady()',
     '[class.isOverdue]': 'isOverdue()',
+    '[class.isLeaderTaskTable]': 'isLeaderTaskTable()',
+    '[class.isZebraOdd]': 'isZebraOdd()',
+    '[style.--lt-nest]': 'nestingLevel()',
     '(contextmenu)': 'onHostContextMenu($event)',
     '(mousedown)': 'onHostMouseDown($event)',
     '(click)': 'onHostClick($event)',
@@ -230,6 +234,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _multiSelect = inject(TaskMultiSelectService);
   private readonly _nestDrop = inject(TaskNestDropService);
   private readonly _nest = inject(TaskNestService);
+  readonly table = inject(LeaderTaskTableService);
   private readonly _taskMoveToProjectService = inject(TaskMoveToProjectService);
   private readonly _issueSyncState = inject(IssueSyncStateService);
 
@@ -240,6 +245,9 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   task = input.required<TaskWithSubTasks>();
   isBacklog = input<boolean>(false);
   isInSubTaskList = input<boolean>(false);
+  isLeaderTaskTable = input(false);
+  nestingLevel = input(0);
+  isZebraOdd = input(false);
   showDoneAnimation = signal(false);
   showUndoneAnimation = signal(false);
 
@@ -382,6 +390,31 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   /** Чи має задача текстовий коментар / нотатки для колонки «Коментар». */
   hasComment = computed<boolean>(() => !!this.task().notes?.trim());
+
+  /** Короткий підпис строку для колонки «Строк». */
+  dueLabel = computed<string>(() => {
+    const t = this.task();
+    const today = this.globalTrackingIntervalService.todayDateStr();
+    if (typeof t.dueWithTime === 'number' && t.dueWithTime > 0) {
+      const d = new Date(t.dueWithTime);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const day = this._dateService.todayStr(t.dueWithTime);
+      const dayLabel =
+        day === today
+          ? this._translateService.instant(T.F.TASK_TABLE.DATE_TODAY)
+          : `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+      return `${dayLabel}, ${hh}:${mm}`;
+    }
+    if (t.dueDay) {
+      if (t.dueDay === today) {
+        return this._translateService.instant(T.F.TASK_TABLE.DATE_TODAY);
+      }
+      const [y, m, d] = t.dueDay.split('-');
+      return y && m && d ? `${d}.${m}` : t.dueDay;
+    }
+    return '';
+  });
 
   /** Кольорова смужка прогресу: зелена (норма), жовта (< 24 год без старту), червона (прострочена). */
   progressBarState = computed<TaskProgressBarState>(() => {

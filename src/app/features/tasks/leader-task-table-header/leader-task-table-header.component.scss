@@ -1,0 +1,134 @@
+:host {
+  display: block;
+  background: var(--main-header-bg);
+  border-bottom: 1px solid var(--column-header-border);
+}
+
+.lt-view-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 6px;
+  border-bottom: 1px dotted var(--lt-grid-line);
+}
+
+.lt-add-btn,
+.lt-collapse-btn,
+.lt-col,
+.lt-col-title-btn,
+.lt-search-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+  font: inherit;
+}
+
+.lt-add-btn {
+  font-size: 12px;
+  padding: 2px 6px;
+}
+
+.lt-view-title {
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.lt-collapse-btn {
+  display: inline-flex;
+  padding: 0;
+}
+
+.lt-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 28px;
+  padding: 0 4px;
+  border-bottom: 1px dotted var(--lt-grid-line);
+  overflow-x: auto;
+
+  .mat-mdc-icon-button {
+    width: 28px;
+    height: 28px;
+    padding: 2px;
+  }
+
+  .is-active {
+    color: var(--c-primary);
+  }
+}
+
+.lt-col-header {
+  display: grid;
+  grid-template-columns: 28px 36px minmax(0, 1fr) 118px 32px;
+  align-items: center;
+  min-height: 26px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lt-col {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 26px;
+  border-right: 1px dotted var(--lt-grid-line);
+  color: var(--text-color-muted);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.lt-col-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 6px;
+  border-right: 1px dotted var(--lt-grid-line);
+}
+
+.lt-col-title-btn {
+  flex: 1 1 auto;
+  text-align: left;
+  color: var(--text-color);
+}
+
+.lt-title-search {
+  width: 120px;
+  height: 20px;
+  margin-right: 4px;
+  border: 1px solid var(--column-header-border);
+  background: var(--card-bg);
+  color: var(--text-color);
+  font-size: 12px;
+}
+
+.lt-search-toggle {
+  display: inline-flex;
+  padding: 0;
+  color: var(--text-color-muted);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.lt-col-due {
+  justify-content: flex-start;
+  padding-left: 6px;
+  color: var(--text-color);
+}
+
+.lt-sort-ind {
+  font-size: 10px;
+}

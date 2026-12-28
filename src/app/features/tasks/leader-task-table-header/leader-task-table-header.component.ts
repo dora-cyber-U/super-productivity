@@ -1,0 +1,89 @@
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
+import { TranslatePipe } from '@ngx-translate/core';
+import { T } from '../../../t.const';
+import { ProjectService } from '../../project/project.service';
+import { TagService } from '../../tag/tag.service';
+import { WorkContextService } from '../../work-context/work-context.service';
+import { QuickAddDraftService } from '../../quick-add/quick-add-draft.service';
+import { LeaderTaskTableService } from '../leader-task-table.service';
+import {
+  LeaderTaskCompletionFilter,
+  LeaderTaskDateFilter,
+} from '../util/leader-task-table.util';
+
+/**
+ * Три компактні шапки таблиці LeaderTask:
+ * назва виду + Додати, панель фільтрів, заголовки колонок із пошуком і сортуванням.
+ */
+@Component({
+  selector: 'leader-task-table-header',
+  templateUrl: './leader-task-table-header.component.html',
+  styleUrl: './leader-task-table-header.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    MatIcon,
+    MatIconButton,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatTooltip,
+    TranslatePipe,
+  ],
+})
+export class LeaderTaskTableHeaderComponent {
+  readonly table = inject(LeaderTaskTableService);
+  private readonly _workContext = inject(WorkContextService);
+  private readonly _projects = inject(ProjectService);
+  private readonly _tags = inject(TagService);
+  private readonly _quickAdd = inject(QuickAddDraftService);
+
+  readonly T = T;
+  readonly viewTitle = toSignal(this._workContext.activeWorkContextTitle$, {
+    initialValue: '',
+  });
+  readonly projects = this._projects.list;
+  readonly tags = this._tags.tags;
+  private readonly _titleSearchEl =
+    viewChild<ElementRef<HTMLInputElement>>('titleSearchEl');
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.table.isTitleSearchOpen()) {
+        this._titleSearchEl()?.nativeElement.focus();
+      }
+    });
+  }
+
+  openQuickAdd(): void {
+    if (this._quickAdd.hasRow('UNDONE')) {
+      this._quickAdd.open('UNDONE');
+    }
+  }
+
+  setCompletion(value: LeaderTaskCompletionFilter): void {
+    this.table.setCompletion(value);
+  }
+
+  setDate(value: LeaderTaskDateFilter): void {
+    this.table.setDate(value);
+  }
+
+  onTitleSearchInput(ev: Event): void {
+    const target = ev.target;
+    if (target instanceof HTMLInputElement) {
+      this.table.setTitleQuery(target.value);
+    }
+  }
+}

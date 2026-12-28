@@ -119,6 +119,7 @@ import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 import { QuickAddSurfaceDirective } from '../quick-add/quick-add-surface.directive';
 import { QuickAddRowComponent } from '../quick-add/quick-add-row/quick-add-row.component';
 import { QuickAddSubtaskOutletComponent } from '../quick-add/quick-add-subtask-outlet.component';
+import { LeaderTaskTableHeaderComponent } from '../tasks/leader-task-table-header/leader-task-table-header.component';
 
 // Stable reference used as the toSignal initial value below so the deselect
 // effect can tell "the customized list hasn't emitted yet" apart from a
@@ -166,6 +167,7 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     QuickAddSurfaceDirective,
     QuickAddRowComponent,
     QuickAddSubtaskOutletComponent,
+    LeaderTaskTableHeaderComponent,
   ],
 })
 export class WorkViewComponent implements OnInit, OnDestroy {

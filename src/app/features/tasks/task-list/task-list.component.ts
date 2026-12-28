@@ -11,7 +11,13 @@ import {
   OnDestroy,
   viewChild,
 } from '@angular/core';
-import { DropListModelSource, Task, TaskCopy, TaskWithSubTasks } from '../task.model';
+import {
+  DropListModelSource,
+  HideSubTasksMode,
+  Task,
+  TaskCopy,
+  TaskWithSubTasks,
+} from '../task.model';
 import { TaskService } from '../task.service';
 import { isWontDoTask } from '../util/is-wont-do-task';
 import { expandFadeFastAnimation } from '../../../ui/animations/expand.ani';
@@ -65,6 +71,11 @@ import { TaskNestDropService } from '../task-nest-drop.service';
 import { CalendarExternalDropService } from '../../calendar-panel/calendar-external-drop.service';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { TaskMultiSelectService } from '../task-multi-select.service';
+import { LeaderTaskTableService } from '../leader-task-table.service';
+import {
+  applyLeaderTaskTableView,
+  buildLeaderTaskStripeMap,
+} from '../util/leader-task-table.util';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
 
 export type TaskListId = 'PARENT' | 'SUB';
@@ -125,6 +136,7 @@ export interface DropModelDataForList {
 })
 export class TaskListComponent implements OnDestroy, AfterViewInit {
   readonly multiDrag = inject(TaskMultiDragService);
+  readonly table = inject(LeaderTaskTableService);
   private _taskService = inject(TaskService);
   private _workContextService = inject(WorkContextService);
   private _store = inject(Store);
@@ -170,22 +182,14 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   noTasksMsg = input<string | undefined>(undefined);
   isBacklog = input(false);
   isSubTaskList = input(false);
-  /** Показуємо компактний заголовок таблиці LeaderTask для основного верхнього списку. */
-  isShowTableHeader = computed(
-    () =>
-      !this.isSubTaskList() &&
-      this.allTasksLength() > 0 &&
-      (this.listModelId() === 'UNDONE' ||
-        this.listModelId() === 'DONE' ||
-        this.listModelId() === 'OVERDUE'),
-  );
+  nestingLevel = input(0);
 
   currentTaskId = toSignal(this._taskService.currentTaskId$);
   dropModelDataForList = computed<DropModelDataForList>(() => {
     return {
       listId: this.listId(),
       listModelId: this.listModelId(),
-      filteredTasks: this.filteredTasks(),
+      filteredTasks: this.displayTasks(),
       groupTagId: this.groupTagId(),
     };
   });
@@ -200,6 +204,26 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     const currentId = this.currentTaskId() || null;
     return filterDoneTasks(tasks, currentId, isHideDone, isHideAll);
   });
+
+  /** Видимий список після пошуку, фільтрів і сортування колонок. Дерево зберігається. */
+  displayTasks = computed<TaskWithSubTasks[]>(() =>
+    applyLeaderTaskTableView(
+      this.filteredTasks(),
+      this.table.filters(),
+      this.table.sortColumn(),
+      this.table.sortDir(),
+      this._dateService.todayStr(),
+      Date.now(),
+      this.currentTaskId() || null,
+    ),
+  );
+
+  stripeMap = computed(() =>
+    buildLeaderTaskStripeMap(
+      this.displayTasks(),
+      (task) => task._hideSubTasksMode !== HideSubTasksMode.HideAll,
+    ),
+  );
 
   doneTasksLength = computed(() => {
     return this.tasks()?.filter((task) => task.isDone).length ?? 0;
