@@ -13,7 +13,11 @@
   box-sizing: border-box;
   height: var(--window-title-bar-height);
   padding: 0 var(--s-half);
-  background: var(--window-title-bar-bg);
+  background: linear-gradient(
+    to bottom,
+    var(--window-title-bar-bg-top),
+    var(--window-title-bar-bg-bottom)
+  );
   border-bottom: 1px solid var(--window-title-bar-border);
   -webkit-app-region: drag;
   cursor: grab;

@@ -421,6 +421,13 @@ body {
   // modern themes can override this token directly.
   --system-surface: var(--bg, #f8f8f7);
 
+  // Desktop title bar: half a tone darker than the sidebar so the drag strip
+  // reads as its own band. Gradient stops stay close to the base fill.
+  --window-title-bar-bg: #d4d9e2;
+  --window-title-bar-bg-top: #dce0e8;
+  --window-title-bar-bg-bottom: #cfd5df;
+  --window-title-bar-border: #9ea6b4;
+
   // Input fields
   --input-bg: rgba(var(--ink-on-channel), 0.04);
   --input-bg-hover: rgba(var(--ink-on-channel), 0.07);
@@ -447,6 +454,12 @@ body.isDarkTheme {
   --brand: var(--palette-primary-400);
   --focus-ring: var(--brand);
   --system-surface: var(--bg, #131314);
+
+  // Slightly lighter than the black sidebar so the title bar stays separated.
+  --window-title-bar-bg: #1c2026;
+  --window-title-bar-bg-top: #232830;
+  --window-title-bar-bg-bottom: #181c22;
+  --window-title-bar-border: #5c6574;
 
   // Input fields
   --input-bg: rgba(var(--ink-on-channel), 0.06);
@@ -476,8 +489,6 @@ body.isDarkTheme {
   // Navigation & panel (Cat A)
   --sidenav-bg: var(--surface-0);
   --sidenav-bg-mobile: var(--bg);
-  --window-title-bar-bg: var(--surface-0);
-  --window-title-bar-border: color-mix(in srgb, var(--text-color) 55%, transparent);
   --window-title-badge-bg: var(--c-primary);
   --window-title-badge-fg: var(--c-contrast);
   --column-header-border: color-mix(in srgb, var(--text-color) 36%, transparent);
