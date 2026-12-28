@@ -101,6 +101,12 @@ export class CalendarDayViewComponent {
   readonly allDay = input<readonly CalendarDayItem[]>([]);
   readonly timed = input<readonly CalendarDayItem[]>([]);
   readonly isToday = input(false);
+  readonly selectedTaskId = this._tasks.selectedTaskId;
+  readonly weekdayLabel = computed(() =>
+    new Intl.DateTimeFormat(this._dt.textLocale(), { weekday: 'long' }).format(
+      new Date(`${this.day()}T12:00:00`),
+    ),
+  );
 
   readonly dayStartMs = computed(() =>
     logicalDayStartMs(this.day(), this.startOfNextDayDiffMs()),
@@ -381,6 +387,7 @@ export class CalendarDayViewComponent {
       return;
     }
     ev.stopPropagation();
+    this._tasks.setSelectedId(item.id, undefined, true);
     this._beginPointer(ev, item, mode);
   }
 
@@ -389,6 +396,7 @@ export class CalendarDayViewComponent {
       return;
     }
     ev.stopPropagation();
+    this._tasks.setSelectedId(item.id, undefined, true);
     this._beginPointer(ev, item, 'fromAllDay');
   }
 

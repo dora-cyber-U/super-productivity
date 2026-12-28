@@ -1,0 +1,184 @@
+@if (isOpen() && selectedTask(); as task) {
+  <div
+    class="resize-handle"
+    role="separator"
+    aria-orientation="horizontal"
+    [attr.aria-label]="T.F.TASK.BODY_WINDOW.RESIZE | translate"
+    [attr.aria-valuenow]="hostHeight()"
+    (pointerdown)="onResizePointerDown($event)"
+  ></div>
+
+  <header class="toolbar">
+    <button
+      mat-icon-button
+      type="button"
+      class="done-btn"
+      (click)="toggleDone()"
+      [matTooltip]="
+        (task.isDone ? T.F.TASK.BODY_WINDOW.MARK_UNDONE : T.F.TASK.BODY_WINDOW.MARK_DONE)
+          | translate
+      "
+      [attr.aria-label]="
+        (task.isDone ? T.F.TASK.BODY_WINDOW.MARK_UNDONE : T.F.TASK.BODY_WINDOW.MARK_DONE)
+          | translate
+      "
+    >
+      <mat-icon>{{ task.isDone ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+    </button>
+
+    <div class="title-block">
+      <div
+        class="task-title"
+        [class.is-done]="task.isDone"
+      >
+        {{ task.title }}
+      </div>
+      @if (!isCollapsed()) {
+        <div class="meta-row">
+          <button
+            type="button"
+            class="meta-chip"
+            [matMenuTriggerFor]="projectMenu"
+            [disabled]="!!task.parentId"
+            [matTooltip]="T.F.TASK.BODY_WINDOW.PROJECT | translate"
+          >
+            <mat-icon>folder</mat-icon>
+            <span>{{
+              projectTitle() || (T.F.TASK.BODY_WINDOW.NO_PROJECT | translate)
+            }}</span>
+          </button>
+          <mat-menu #projectMenu="matMenu">
+            @for (project of projects(); track project.id) {
+              <button
+                mat-menu-item
+                type="button"
+                (click)="changeProject(project.id)"
+              >
+                {{ project.title }}
+              </button>
+            }
+          </mat-menu>
+
+          @if (parentTask(); as parent) {
+            <button
+              type="button"
+              class="meta-chip"
+              (click)="selectParent()"
+              [matTooltip]="T.F.TASK.ADDITIONAL_INFO.PARENT | translate"
+            >
+              <mat-icon>subdirectory_arrow_right</mat-icon>
+              <span>{{ parent.title }}</span>
+            </button>
+          }
+
+          @if (nearestSubTask(); as sub) {
+            <button
+              type="button"
+              class="meta-chip"
+              (click)="selectSubTask()"
+              [matTooltip]="T.F.TASK.BODY_WINDOW.NEAREST_SUBTASK | translate"
+            >
+              <mat-icon>subdirectory_arrow_left</mat-icon>
+              <span>{{ sub.title }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <button
+      mat-icon-button
+      type="button"
+      (click)="scheduleTask()"
+      [matTooltip]="T.F.TASK.ADDITIONAL_INFO.SCHEDULE_TASK | translate"
+      [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.SCHEDULE_TASK | translate"
+    >
+      <mat-icon>today</mat-icon>
+    </button>
+    @if (scheduleLabel()) {
+      <span class="schedule-label">{{ scheduleLabel() }}</span>
+      <button
+        mat-icon-button
+        type="button"
+        (click)="clearSchedule()"
+        [matTooltip]="T.F.TASK.BODY_WINDOW.CLEAR_SCHEDULE | translate"
+        [attr.aria-label]="T.F.TASK.BODY_WINDOW.CLEAR_SCHEDULE | translate"
+      >
+        <mat-icon>event_busy</mat-icon>
+      </button>
+    }
+
+    <button
+      mat-icon-button
+      type="button"
+      (click)="addSubTask()"
+      [matTooltip]="T.F.TASK.ADDITIONAL_INFO.ADD_SUB_TASK | translate"
+      [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.ADD_SUB_TASK | translate"
+    >
+      <mat-icon>playlist_add</mat-icon>
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      (click)="addAttachment()"
+      [matTooltip]="T.F.TASK.ADDITIONAL_INFO.ADD_ATTACHMENT | translate"
+      [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.ADD_ATTACHMENT | translate"
+    >
+      <mat-icon>attach_file</mat-icon>
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      (click)="deleteTask()"
+      [matTooltip]="T.F.TASK.BODY_WINDOW.DELETE | translate"
+      [attr.aria-label]="T.F.TASK.BODY_WINDOW.DELETE | translate"
+    >
+      <mat-icon>delete</mat-icon>
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      (click)="toggleCollapsed()"
+      [matTooltip]="
+        (isCollapsed() ? T.F.TASK.BODY_WINDOW.EXPAND : T.F.TASK.BODY_WINDOW.COLLAPSE)
+          | translate
+      "
+      [attr.aria-label]="
+        (isCollapsed() ? T.F.TASK.BODY_WINDOW.EXPAND : T.F.TASK.BODY_WINDOW.COLLAPSE)
+          | translate
+      "
+    >
+      <mat-icon>{{ isCollapsed() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      (click)="close()"
+      [matTooltip]="T.F.TASK.BODY_WINDOW.CLOSE | translate"
+      [attr.aria-label]="T.F.TASK.BODY_WINDOW.CLOSE | translate"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  @if (!isCollapsed()) {
+    @if (task.attachments?.length) {
+      <div class="attachments-row">
+        <task-attachment-list
+          [attachments]="task.attachments"
+          [taskId]="task.id"
+        ></task-attachment-list>
+      </div>
+    }
+    <div class="notes-body">
+      <textarea
+        class="notes-editor"
+        [ngModel]="notesDraft()"
+        (ngModelChange)="onNotesInput($event)"
+        (blur)="saveNotes()"
+        [attr.placeholder]="T.F.TASK.BODY_WINDOW.NOTES_PLACEHOLDER | translate"
+        [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.NOTES | translate"
+      ></textarea>
+    </div>
+  }
+}

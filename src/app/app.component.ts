@@ -1,4 +1,5 @@
 import { CalendarPanelComponent } from './features/calendar-panel/calendar-panel.component';
+import { TaskBodyWindowComponent } from './features/tasks/task-body-window/task-body-window.component';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -145,6 +146,7 @@ interface BeforeInstallPromptEvent extends Event {
     OnboardingHintComponent,
     TaskMultiSelectBarComponent,
     CalendarPanelComponent,
+    TaskBodyWindowComponent,
   ],
 })
 export class AppComponent implements OnDestroy, AfterViewInit {

@@ -4,6 +4,7 @@ import { DateTimeFormatService } from '../../core/date-time-format/date-time-for
 import { CalendarDayView } from './calendar-panel.model';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { CalendarMonthViewComponent } from './calendar-month-view.component';
+import { TaskService } from '../tasks/task.service';
 import { logicalDayStartMs } from './calendar-day.util';
 import { monthGridDays } from './calendar-period.util';
 
@@ -64,6 +65,13 @@ describe('CalendarMonthViewComponent', () => {
       imports: [CalendarMonthViewComponent, TranslateModule.forRoot()],
       providers: [
         { provide: CalendarScheduleService, useValue: { moveItemToDay } },
+        {
+          provide: TaskService,
+          useValue: {
+            selectedTaskId: () => null,
+            setSelectedId: jasmine.createSpy('setSelectedId'),
+          },
+        },
         {
           provide: DateTimeFormatService,
           useValue: {

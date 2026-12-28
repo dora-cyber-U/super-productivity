@@ -89,6 +89,8 @@ describe('CalendarPanelComponent', () => {
             add: () => 'id',
             update: () => undefined,
             getByIdOnce$: () => ({ subscribe: () => undefined }),
+            selectedTaskId: () => null,
+            setSelectedId: () => undefined,
           },
         },
         {
@@ -131,7 +133,7 @@ describe('CalendarPanelComponent', () => {
 
   it('docked: header with three labelled view modes and today progress', () => {
     expect(panel().dataset['mode']).toBe('docked');
-    expect(panel().getBoundingClientRect().width).toBe(340);
+    expect(panel().getBoundingClientRect().width).toBe(460);
     expect(panel().querySelector('.resize-handle')).not.toBeNull();
     const modes = panel().querySelectorAll('mat-button-toggle button');
     expect(modes.length).toBe(3);
@@ -171,7 +173,7 @@ describe('CalendarPanelComponent', () => {
 
   describe('F1: narrow centre', () => {
     beforeEach(async () => {
-      // 800 − 340 = 460 < 480: колонці поруч зі списком місця немає
+      // 800 − 460 = 340 < 480: колонці поруч зі списком місця немає
       fixture.componentInstance.width.set(800);
       await render();
     });
@@ -369,7 +371,7 @@ describe('CalendarPanelComponent', () => {
     await render();
     expect(panel().dataset['mode']).toBe('docked');
 
-    // 1200 − 340 − 400 (деталі) = 460 < 480: сам список був би завузьким
+    // 1200 − 460 − 400 (деталі) = 340 < 480: сам список був би завузьким
     fixture.componentInstance.isDetailsOpen.set(true);
     await render();
     expect(panel().dataset['mode']).toBe('strip');

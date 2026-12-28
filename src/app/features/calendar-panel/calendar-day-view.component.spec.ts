@@ -45,7 +45,13 @@ describe('CalendarDayViewComponent', () => {
       providers: [
         {
           provide: TaskService,
-          useValue: { add, update, getByIdOnce$ },
+          useValue: {
+            add,
+            update,
+            getByIdOnce$,
+            selectedTaskId: () => null,
+            setSelectedId: jasmine.createSpy('setSelectedId'),
+          },
         },
         { provide: SnackService, useValue: { open: jasmine.createSpy('open') } },
         { provide: Store, useValue: { dispatch } },
@@ -60,6 +66,7 @@ describe('CalendarDayViewComponent', () => {
               const d = date;
               return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
             },
+            textLocale: () => 'en-GB',
           },
         },
       ],

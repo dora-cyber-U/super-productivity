@@ -151,6 +151,10 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
   readonly isOpen = computed<boolean>(() => {
     // If bottom sheet is open, keep right panel closed for mutual exclusion
     if (this._bottomPanelState.isOpen()) return false;
+    // Desktop task details live in the bottom body window, not this side panel.
+    if (!this._layoutService.isXs() && this._panelContentService.panelType() === 'TASK') {
+      return false;
+    }
     return this._hasPanelContent() && !this._layoutService.isXs();
   });
 

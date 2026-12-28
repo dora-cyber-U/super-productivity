@@ -104,6 +104,44 @@
   }
 }
 
+.task-drag-icon-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--task-border-color);
+  border-radius: var(--task-border-radius);
+  background: var(--task-c-bg);
+  color: var(--text-color);
+  box-shadow: var(--card-shadow);
+
+  mat-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+  }
+}
+
+.task-drag-icon-preview.is-multi {
+  position: relative;
+}
+
+.task-drag-icon-preview-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--c-primary);
+  color: var(--c-contrast);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
 .multi-task-drag-preview {
   width: min(480px, 80vw);
   padding: var(--s2) var(--s3);

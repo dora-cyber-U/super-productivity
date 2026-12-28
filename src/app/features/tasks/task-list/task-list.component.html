@@ -56,28 +56,24 @@
       (cdkDragStarted)="onDragStarted(task, $event)"
       (cdkDragEnded)="onDragEnded()"
     >
-      @if (
-        !task.parentId &&
-        multiDrag.selectedIds().has(task.id) &&
-        multiDrag.selectionSize() > 1
-      ) {
-        <ng-template cdkDragPreview>
-          <div class="multi-task-drag-preview">
-            <div class="multi-task-drag-preview-count">
-              {{
-                T.F.TASK.MULTI_SELECT.SELECTED_COUNT
-                  | translate
-                    : { count: multiDrag.ids().length || multiDrag.selectionSize() }
-              }}
-            </div>
-            <div class="multi-task-drag-preview-tasks">
-              @for (draggedTask of multiDrag.previewTasks(); track draggedTask.id) {
-                <div class="multi-task-drag-preview-row">{{ draggedTask.title }}</div>
-              }
-            </div>
+      <ng-template cdkDragPreview>
+        @if (
+          !task.parentId &&
+          multiDrag.selectedIds().has(task.id) &&
+          multiDrag.selectionSize() > 1
+        ) {
+          <div class="task-drag-icon-preview is-multi">
+            <mat-icon>assignment</mat-icon>
+            <span class="task-drag-icon-preview-count">{{
+              multiDrag.ids().length || multiDrag.selectionSize()
+            }}</span>
           </div>
-        </ng-template>
-      }
+        } @else {
+          <div class="task-drag-icon-preview">
+            <mat-icon>assignment</mat-icon>
+          </div>
+        }
+      </ng-template>
     </task>
   }
 </div>

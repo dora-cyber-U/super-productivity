@@ -3,7 +3,7 @@
 import { CalendarTimeStep } from './calendar-panel.model';
 
 /** Ширина розгорнутої панелі разом зі смугою-міткою, px. */
-export const CALENDAR_PANEL_WIDTH_PX = 340;
+export const CALENDAR_PANEL_WIDTH_PX = 460;
 /** Найвужча розгорнута колонка календаря, px. */
 export const CALENDAR_PANEL_MIN_WIDTH_PX = 240;
 /** Найширша колонка календаря, px. */

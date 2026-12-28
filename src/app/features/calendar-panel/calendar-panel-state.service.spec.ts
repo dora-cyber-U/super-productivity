@@ -230,7 +230,7 @@ describe('CalendarPanelStateService', () => {
 
   it('keeps the chosen column width across sessions', async () => {
     const state = await create();
-    expect(state.widthPx()).toBe(340);
+    expect(state.widthPx()).toBe(460);
     expect(localStorage.getItem(LS.CALENDAR_PANEL_WIDTH)).toBeNull();
 
     state.setWidthPx(420);

@@ -1938,6 +1938,20 @@
         "TITLE_PLACEHOLDER": "Enter a title",
         "OPEN_IN_FULLSCREEN": "Open in fullscreen"
       },
+      "BODY_WINDOW": {
+        "CLEAR_SCHEDULE": "Clear schedule",
+        "CLOSE": "Close task body",
+        "COLLAPSE": "Collapse task body",
+        "DELETE": "Delete task",
+        "EXPAND": "Expand task body",
+        "MARK_DONE": "Mark as done",
+        "MARK_UNDONE": "Mark as not done",
+        "NEAREST_SUBTASK": "Nearest subtask",
+        "NO_PROJECT": "No project",
+        "NOTES_PLACEHOLDER": "Write task notes…",
+        "PROJECT": "Project",
+        "RESIZE": "Resize task body"
+      },
       "B": {
         "ADD_ALL_TO_TODAY": "Add all to today",
         "ADD_HALF_HOUR": "Add 1/2 hour",

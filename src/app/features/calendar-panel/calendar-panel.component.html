@@ -99,7 +99,10 @@
       </div>
     </div>
 
-    <div class="period-bar">
+    <div
+      class="period-bar"
+      [class.is-today]="isViewingToday()"
+    >
       <button
         mat-icon-button
         class="period-nav"

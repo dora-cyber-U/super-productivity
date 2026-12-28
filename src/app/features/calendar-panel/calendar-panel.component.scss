@@ -1,7 +1,7 @@
 @use '../../../styles/_globals.scss' as *;
 
 // Мають збігатися з calendar-panel.const.ts
-$panel-width: 340px;
+$panel-width: 460px;
 $rail-width: 36px;
 
 :host {
@@ -160,6 +160,10 @@ $rail-width: 36px;
   gap: 2px;
   padding: 2px 4px 2px 8px;
   border-bottom: 1px solid var(--extra-border-color);
+}
+
+.period-bar.is-today {
+  background: var(--calendar-today-header-bg);
 }
 
 .today-btn {

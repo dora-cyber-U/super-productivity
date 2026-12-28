@@ -585,11 +585,17 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     if (!isModifierClick && !this._multiSelect.isTouchSelectionMode())
       this._multiSelect.clear();
     const isTouchTap = !isModifierClick && this._multiSelect.isTouchSelectionMode();
-    if (
-      (!isModifierClick && !isTouchTap) ||
-      // Detail-panel copies are never part of the selection.
-      this._elementRef.nativeElement.closest('task-detail-panel')
-    ) {
+    if (this._elementRef.nativeElement.closest('task-detail-panel')) {
+      return;
+    }
+    if (!isModifierClick && !isTouchTap) {
+      // Single click selects the task into the bottom body window.
+      this._taskService.setSelectedId(
+        this.task().id,
+        TaskDetailTargetPanel.Default,
+        true,
+      );
+      this.focusSelf();
       return;
     }
     ev.preventDefault();
@@ -1370,9 +1376,8 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     if (targetEl.closest('task-title')) {
       return;
     }
-    if (isTouchActive() && this.task().title.length) {
-      this.toggleShowDetailPanel(event);
-    } else {
+    this._taskService.setSelectedId(this.task().id, TaskDetailTargetPanel.Default, true);
+    if (!(isTouchActive() && this.task().title.length)) {
       this.focusSelf();
     }
   }

@@ -17,6 +17,8 @@ import { TreeDndComponent } from '../../../ui/tree-dnd/tree.component';
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import { NavItem, NavTreeItem } from '../magic-side-nav.model';
 import { NavItemComponent } from '../nav-item/nav-item.component';
+import { CdkDropList } from '@angular/cdk/drag-drop';
+import { ProjectTaskDropDirective } from '../project-task-drop.directive';
 import {
   getProjectVisibilityIconColor,
   NavListTreeComponent,
@@ -145,7 +147,14 @@ describe('NavListTreeComponent expand/collapse animation', () => {
       ],
     })
       .overrideComponent(NavListTreeComponent, {
-        remove: { imports: [NavItemComponent, TreeDndComponent] },
+        remove: {
+          imports: [
+            NavItemComponent,
+            TreeDndComponent,
+            CdkDropList,
+            ProjectTaskDropDirective,
+          ],
+        },
         add: { schemas: [NO_ERRORS_SCHEMA] },
       })
       .compileComponents();
@@ -263,7 +272,9 @@ describe('NavListTreeComponent row indent (#10472)', () => {
       ],
     })
       .overrideComponent(NavListTreeComponent, {
-        remove: { imports: [NavItemComponent] },
+        remove: {
+          imports: [NavItemComponent, CdkDropList, ProjectTaskDropDirective],
+        },
         add: { schemas: [NO_ERRORS_SCHEMA] },
       })
       .compileComponents();

@@ -473,8 +473,21 @@ body.isDarkTheme {
   --card-bg: var(--surface-2);
 
   // Navigation & panel (Cat A)
-  --sidenav-bg: transparent;
+  --sidenav-bg: var(--surface-0);
   --sidenav-bg-mobile: var(--bg);
+  --task-body-window-bg: var(--surface-1);
+  --task-body-toolbar-bg: var(--surface-0);
+  --task-body-notes-bg: var(--surface-4);
+  --task-body-window-border: color-mix(in srgb, var(--text-color) 22%, transparent);
+  --calendar-task-bg: var(--surface-4);
+  --calendar-task-border: color-mix(in srgb, var(--text-color) 42%, transparent);
+  --calendar-task-selected-border: color-mix(in srgb, var(--text-color) 78%, transparent);
+  --calendar-today-header-bg: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sun-yellow) 72%, var(--c-warn)) 48%,
+    var(--surface-2)
+  );
+  --calendar-outside-bg: color-mix(in srgb, var(--text-color) 8%, var(--surface-1));
   // Keep active labels contrast-safe on every project colour. Brand remains
   // visible in the non-text selection tint instead of carrying text contrast.
   --sidenav-item-active-bg: color-mix(in srgb, var(--brand) 18%, transparent);
@@ -637,7 +650,8 @@ body {
 
   // Task colors (Cat B)
   --task-c-current-bg: color-mix(in srgb, var(--c-accent) 10%, var(--surface-2));
-  --task-c-selected-bg: var(--state-selected);
+  --task-c-selected-bg: color-mix(in srgb, var(--c-primary) 12%, var(--surface-2));
+  --task-selected-border-color: color-mix(in srgb, var(--text-color) 45%, transparent);
   // Multi-selection reads as a tinted surface — the focus ring is the only
   // outlined state, so the two never look alike.
   --task-c-multi-selected-bg: color-mix(in srgb, var(--c-primary) 18%, var(--surface-2));
@@ -718,7 +732,8 @@ body.isDarkTheme {
 
   // Task colors (Cat B)
   --task-c-current-bg: color-mix(in srgb, var(--c-accent) 18%, var(--surface-3));
-  --task-c-selected-bg: var(--state-selected);
+  --task-c-selected-bg: color-mix(in srgb, var(--c-primary) 18%, var(--surface-3));
+  --task-selected-border-color: color-mix(in srgb, var(--text-color) 55%, transparent);
   --task-c-multi-selected-bg: color-mix(in srgb, var(--c-primary) 28%, var(--surface-3));
   --sub-task-c-bg: var(--task-c-bg);
   --sub-task-c-bg-done: var(--task-c-bg);

@@ -19,6 +19,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { TreeDndComponent } from '../../../ui/tree-dnd/tree.component';
 import { TreeNode } from '../../../ui/tree-dnd/tree.types';
 import { NavItemComponent } from '../nav-item/nav-item.component';
+import { CdkDropList } from '@angular/cdk/drag-drop';
+import { AsyncPipe } from '@angular/common';
+import { DropListService } from '../../drop-list/drop-list.service';
+import { ProjectTaskDropDirective } from '../project-task-drop.directive';
 import { NavItem, NavRouteItem, NavTreeItem } from '../magic-side-nav.model';
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import { T } from '../../../t.const';
@@ -66,6 +70,9 @@ const ARCHIVED_PROJECTS_NAV_ITEM: NavRouteItem = {
     TranslatePipe,
     TreeDndComponent,
     NavItemComponent,
+    CdkDropList,
+    AsyncPipe,
+    ProjectTaskDropDirective,
   ],
   templateUrl: './nav-list-tree.component.html',
   styleUrls: ['./nav-list-tree.component.scss'],
@@ -79,6 +86,7 @@ const ARCHIVED_PROJECTS_NAV_ITEM: NavRouteItem = {
 export class NavListTreeComponent {
   private readonly _navConfigService = inject(MagicNavConfigService);
   private readonly _menuTreeService = inject(MenuTreeService);
+  readonly dropListService = inject(DropListService);
 
   item = input.required<NavTreeItem>();
   showLabels = input<boolean>(true);

@@ -131,6 +131,10 @@ export enum LS {
   NAV_SIDEBAR_EXPANDED = 'SUP_NAV_SIDEBAR_EXPANDED',
   NAV_SIDEBAR_WIDTH = 'SUP_NAV_SIDEBAR_WIDTH',
   RIGHT_PANEL_WIDTH = 'SUP_RIGHT_PANEL_WIDTH',
+  // Висота нижнього вікна тіла задачі в px (локальне, не синхронізується)
+  TASK_BODY_WINDOW_HEIGHT = 'SUP_TASK_BODY_WINDOW_HEIGHT',
+  // Нижнє вікно тіла задачі згорнуте до панелі інструментів (локальне)
+  TASK_BODY_WINDOW_COLLAPSED = 'SUP_TASK_BODY_WINDOW_COLLAPSED',
 
   // Colors and bars of the last rendered frame, painted by the launch screen in
   // index.html before any JS runs (see launch-frame.ts). Device-local.
