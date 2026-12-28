@@ -172,6 +172,7 @@
   // (WCO_HEIGHT in electron/main-window.ts: 24px Windows, 32px Linux) and is
   // unset while the overlay is hidden, e.g. in fullscreen.
   --wco-height: 32px;
+  --window-title-bar-height: 36px;
 
   // Radius scale — use tokens below; legacy aliases kept for existing rules.
   --radius-xs: 4px;
@@ -475,6 +476,11 @@ body.isDarkTheme {
   // Navigation & panel (Cat A)
   --sidenav-bg: var(--surface-0);
   --sidenav-bg-mobile: var(--bg);
+  --window-title-bar-bg: var(--surface-0);
+  --window-title-bar-border: color-mix(in srgb, var(--text-color) 55%, transparent);
+  --window-title-badge-bg: var(--c-primary);
+  --window-title-badge-fg: var(--c-contrast);
+  --column-header-border: color-mix(in srgb, var(--text-color) 36%, transparent);
   --task-body-window-bg: var(--surface-1);
   --task-body-toolbar-bg: var(--surface-0);
   --task-body-notes-bg: var(--surface-4);

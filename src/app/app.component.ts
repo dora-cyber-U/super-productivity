@@ -41,7 +41,7 @@ import { resolveBgImageToDataUrl } from './core/theme/resolve-bg-image-to-data-u
 import { LanguageService } from './core/language/language.service';
 import { WorkContextService } from './features/work-context/work-context.service';
 import { SyncTriggerService } from './imex/sync/sync-trigger.service';
-import { ActivatedRoute, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { first, map, take } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 
@@ -66,7 +66,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { MarkdownPasteService } from './features/tasks/markdown-paste.service';
 import { TaskService } from './features/tasks/task.service';
 import { TaskAttachmentService } from './features/tasks/task-attachment/task-attachment.service';
-import { MatMenu, MatMenuContent, MatMenuItem } from '@angular/material/menu';
+import {
+  MatMenu,
+  MatMenuContent,
+  MatMenuItem,
+  MatMenuTrigger,
+} from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
 import { NoteStartupBannerService } from './features/note/note-startup-banner.service';
 import { SyncSafetyBannerService } from './imex/sync/sync-safety-banner.service';
@@ -139,6 +144,7 @@ interface BeforeInstallPromptEvent extends Event {
     MatMenu,
     MatMenuContent,
     MatMenuItem,
+    MatMenuTrigger,
     MatIcon,
     TranslatePipe,
     ContextMenuComponent,
@@ -160,6 +166,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   readonly iosShellHeight = this._iosKeyboardService.shellHeight;
   private _languageService = inject(LanguageService);
   private _activatedRoute = inject(ActivatedRoute);
+  private _router = inject(Router);
   private _matDialog = inject(MatDialog);
   private _markdownPasteService = inject(MarkdownPasteService);
   private _taskService = inject(TaskService);
@@ -212,6 +219,15 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   readonly T = T;
   readonly TODAY_TAG_ID = TODAY_TAG.id;
   readonly isShowMobileButtonNav = this.layoutService.isShowMobileBottomNav;
+  readonly isShowCaptionPreview = computed(() => {
+    if (this.layoutService.isXs()) {
+      return false;
+    }
+    const overlay = (
+      navigator as Navigator & { windowControlsOverlay?: { visible: boolean } }
+    ).windowControlsOverlay;
+    return !overlay?.visible;
+  });
   private readonly _taskMultiSelectService = inject(TaskMultiSelectService);
   readonly isMultiSelecting = this._taskMultiSelectService.isSelecting;
 
@@ -513,6 +529,10 @@ export class AppComponent implements OnDestroy, AfterViewInit {
 
     return blur > 0 ? `blur(${blur}px)` : 'none';
   });
+
+  openAppSettings(): void {
+    void this._router.navigate(['/config']);
+  }
 
   async openSettings(): Promise<void> {
     const isForProject =

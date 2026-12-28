@@ -22,6 +22,10 @@
       "MSG": "You've been using Super Productivity for a while. Set up sync to back up your data and keep it safe across devices.",
       "SETUP": "Set up sync"
     },
+    "TITLE_BAR": {
+      "APP_NAME": "Super Productivity",
+      "MENU": "Application menu"
+    },
     "B_UPDATE_AVAILABLE": {
       "DOWNLOAD": "Download",
       "MSG": "A new version of Super Productivity is available ({{version}})."
