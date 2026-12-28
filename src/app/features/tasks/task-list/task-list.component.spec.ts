@@ -19,6 +19,9 @@ import { WorkContextType } from '../../work-context/work-context.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { Task, TaskWithSubTasks } from '../task.model';
 import { Section } from '../../section/section.model';
+import { CalendarExternalDropService } from '../../calendar-panel/calendar-external-drop.service';
+import { TaskNestService } from '../task-nest.service';
+import { TaskNestDropService } from '../task-nest-drop.service';
 
 describe('TaskListComponent', () => {
   let component: TaskListComponent;
@@ -132,6 +135,23 @@ describe('TaskListComponent', () => {
           useValue: dropListServiceMock,
         },
         { provide: SectionService, useValue: sectionServiceMock },
+        {
+          provide: CalendarExternalDropService,
+          useValue: { dropAt: () => false },
+        },
+        {
+          provide: TaskNestService,
+          useValue: { nestUnder: () => undefined },
+        },
+        {
+          provide: TaskNestDropService,
+          useValue: {
+            start: () => undefined,
+            trackPointer: () => undefined,
+            consumeTarget: () => null,
+            clear: () => undefined,
+          },
+        },
       ],
     }).compileComponents();
 
@@ -568,11 +588,11 @@ describe('TaskListComponent', () => {
         expect(component.enterPredicate(drag, drop)).toBe(true);
       });
 
-      it('should block parent task with subtasks from dropping to subtask list', () => {
+      it('allows a parent task with subtasks to drop into a subtask list', () => {
         const task = { id: 'task1', parentId: null, subTaskIds: ['sub1'] };
         const drag = createMockDrag(task);
         const drop = createMockDrop('some-task-id', 'SUB');
-        expect(component.enterPredicate(drag, drop)).toBe(false);
+        expect(component.enterPredicate(drag, drop)).toBe(true);
       });
 
       it('should allow parent task with a plain due day to drop to subtask list', () => {

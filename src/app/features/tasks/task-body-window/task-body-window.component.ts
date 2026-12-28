@@ -204,7 +204,7 @@ export class TaskBodyWindowComponent {
     if (!task) {
       return;
     }
-    this._taskService.addSubTaskTo(task.parentId ?? task.id);
+    this._taskService.addSubTaskTo(task.id);
   }
 
   deleteTask(): void {
@@ -235,10 +235,10 @@ export class TaskBodyWindowComponent {
 
   changeProject(projectId: string): void {
     const task = this.selectedTask();
-    if (!task || task.parentId || task.projectId === projectId) {
+    if (!task || task.projectId === projectId) {
       return;
     }
-    this._taskService.moveToProject(task, projectId);
+    this._taskService.moveToProject({ ...task, subTasks: [] }, projectId);
   }
 
   selectParent(): void {

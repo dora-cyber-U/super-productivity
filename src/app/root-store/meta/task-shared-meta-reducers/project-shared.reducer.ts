@@ -11,6 +11,7 @@ import { TIME_TRACKING_FEATURE_KEY } from '../../../features/time-tracking/store
 import { TimeTrackingState } from '../../../features/time-tracking/time-tracking.model';
 import { Task, TaskWithSubTasks } from '../../../features/tasks/task.model';
 import { unique } from '../../../util/unique';
+import { collectDescendantIds } from '../../../features/tasks/util/task-tree.util';
 import {
   ActionHandlerMap,
   enrichDeleteProjectAction,
@@ -48,12 +49,14 @@ const handleMoveToOtherProject = (
 ): RootState => {
   const taskState = state[TASK_FEATURE_NAME];
   const canonicalTask = taskState.entities[task.id] as Task | undefined;
-  const canonicalSubTaskIds = unique([
-    ...(canonicalTask?.subTaskIds ?? []),
-    ...(task.subTaskIds ?? []),
-  ]);
+  const descendantIds = collectDescendantIds(
+    taskState,
+    task.id,
+    unique([...(canonicalTask?.subTaskIds ?? []), ...(task.subTaskIds ?? [])]),
+  );
   const currentProjectId = canonicalTask?.projectId ?? task.projectId;
-  const allTaskIds = unique([task.id, ...canonicalSubTaskIds]);
+  const allTaskIds = unique([task.id, ...descendantIds]);
+  const isNested = !!(canonicalTask?.parentId ?? task.parentId);
 
   let updatedState = state;
 
@@ -69,10 +72,12 @@ const handleMoveToOtherProject = (
   // Add tasks to target project
   if (state[PROJECT_FEATURE_NAME].entities[targetProjectId]) {
     const targetProject = getProject(updatedState, targetProjectId);
-    // Only add the parent task to the task list, not subtasks
-    // Subtasks are displayed through their parent's subTaskIds property
+    // Nested tasks stay listed through their parent. Only a top-level task
+    // is added to the destination project's taskIds.
     updatedState = updateProject(updatedState, targetProjectId, {
-      taskIds: unique([...targetProject.taskIds, task.id]),
+      taskIds: isNested
+        ? targetProject.taskIds
+        : unique([...targetProject.taskIds, task.id]),
     });
   }
 

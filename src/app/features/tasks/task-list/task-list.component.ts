@@ -60,6 +60,9 @@ import { dragDelayForTouch, isTouchActive } from '../../../util/input-intent';
 import { performHapticFeedback } from '../../../util/haptic-feedback';
 import { DateService } from '../../../core/date/date.service';
 import { canDropTaskIntoSubTaskList } from '../util/can-convert-task-to-sub-task';
+import { TaskNestService } from '../task-nest.service';
+import { TaskNestDropService } from '../task-nest-drop.service';
+import { CalendarExternalDropService } from '../../calendar-panel/calendar-external-drop.service';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
@@ -135,6 +138,10 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   private _layoutService = inject(LayoutService);
   protected readonly dragDelayForTouch = dragDelayForTouch;
   private readonly _taskMultiSelectService = inject(TaskMultiSelectService);
+  private readonly _nest = inject(TaskNestService);
+  private readonly _nestDrop = inject(TaskNestDropService);
+  // Constructed so list drags can land on the calendar column.
+  private readonly _calendarDrop = inject(CalendarExternalDropService);
   // Set inside a view's column: its lists order the view, not the open context.
   private readonly _viewTaskList = inject(VIEW_TASK_LIST, { optional: true });
   // Group drags place a selection in the open project's lists. A view's rows
@@ -204,6 +211,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     this.dropListService.unregisterDropList(this.dropList()!);
     this._scheduleExternalDragService.setActiveTask(null);
     this.dropListService.setActiveDragPointer(null);
+    this._nestDrop.clear();
   }
 
   trackByFn(i: number, task: Task): string {
@@ -228,17 +236,17 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       performHapticFeedback('longPress');
     }
     this.multiDrag.start(task);
+    const draggedIds =
+      this.multiDrag.ids().length > 1 ? [...this.multiDrag.ids()] : [task.id];
+    this._nestDrop.start(draggedIds);
     // External schedule/tag drops remain single-task paths.
-    this._scheduleExternalDragService.setActiveTask(
-      this.multiDrag.ids().length > 1 ? null : task,
-      event.source._dragRef,
-    );
+    this._scheduleExternalDragService.setActiveTask(task, event.source._dragRef);
+    this._startDragPointerTracking();
     if (task.parentId) {
       // Runs synchronously before CDK's `_startReceiving` pass, so the
       // top-level lists get their geometry cached even though the pointer is
       // still over the source subtask list (see markSubTaskDragStarting).
       this.dropListService.markSubTaskDragStarting();
-      this._startDragPointerTracking();
     }
   }
 
@@ -247,6 +255,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     this._clearDragPointerTracking?.();
     this._scheduleExternalDragService.setActiveTask(null);
     this.dropListService.setActiveDragPointer(null);
+    queueMicrotask(() => this._nestDrop.clear());
   }
 
   private _startDragPointerTracking(): void {
@@ -257,6 +266,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
           x: event.clientX,
           y: event.clientY,
         });
+        this._nestDrop.trackPointer(event.clientX, event.clientY);
       };
       window.addEventListener('pointermove', updatePointer, { passive: true });
       this._clearDragPointerTracking = (): void => {
@@ -473,6 +483,15 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
 
     if (this._scheduleExternalDragService.isCancelNextDrop()) {
       this._scheduleExternalDragService.setCancelNextDrop(false);
+      this._nestDrop.clear();
+      return;
+    }
+
+    const nestTargetId = this._nestDrop.consumeTarget();
+    if (nestTargetId && draggedTask && 'id' in draggedTask) {
+      const ids =
+        this.multiDrag.ids().length > 1 ? [...this.multiDrag.ids()] : [draggedTask.id];
+      this._nest.nestUnder(ids, nestTargetId);
       return;
     }
 

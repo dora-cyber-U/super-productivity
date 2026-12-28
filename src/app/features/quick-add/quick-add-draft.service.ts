@@ -483,18 +483,7 @@ export class QuickAddDraftService implements OnDestroy {
     const entities = this._taskEntities();
     const requested =
       target.parentId && entities[target.parentId] ? target.parentId : null;
-    // Читаємо актуальний parentId на момент створення: якщо батько сам став
-    // підзадачею (напр. через sync), не створюємо 3-й рівень.
-    let parentId: string | null = null;
-    if (requested) {
-      const parent = entities[requested];
-      if (parent?.parentId) {
-        const grand = entities[parent.parentId];
-        parentId = grand && !grand.parentId ? parent.parentId : null;
-      } else {
-        parentId = requested;
-      }
-    }
+    const parentId = requested;
     const isContextAlive =
       target.workContextType === WorkContextType.PROJECT
         ? !!this._projectState().entities[target.workContextId]

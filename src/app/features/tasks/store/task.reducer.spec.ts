@@ -343,7 +343,7 @@ describe('Task Reducer', () => {
         expect(result.entities['sub1']!.parentId).toBe('parent2');
       });
 
-      it('should update projectId when moving to parent with different project', () => {
+      it('keeps projectId when moving to a parent in a different project', () => {
         const state: TaskState = {
           ...initialTaskState,
           ids: ['parent1', 'parent2', 'sub1'],
@@ -365,7 +365,8 @@ describe('Task Reducer', () => {
         });
 
         const result = taskReducer(state, action);
-        expect(result.entities['sub1']!.projectId).toBe('project2');
+        expect(result.entities['sub1']!.projectId).toBe('project1');
+        expect(result.entities['sub1']!.parentId).toBe('parent2');
       });
     });
 

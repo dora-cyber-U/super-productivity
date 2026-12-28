@@ -105,6 +105,8 @@ export const KEYBOARD_SETTINGS_FORM_CFG: ConfigFormSection<KeyboardConfig> = {
     kbField('moveTaskDown', T.GCF.KEYBOARD.MOVE_TASK_DOWN),
     kbField('moveTaskToTop', T.GCF.KEYBOARD.MOVE_TASK_TO_TOP),
     kbField('moveTaskToBottom', T.GCF.KEYBOARD.MOVE_TASK_TO_BOTTOM),
+    kbField('indentTask', T.GCF.KEYBOARD.INDENT_TASK),
+    kbField('outdentTask', T.GCF.KEYBOARD.OUTDENT_TASK),
     kbField('moveToBacklog', T.GCF.KEYBOARD.MOVE_TO_BACKLOG),
     kbField('expandSubTasks', T.GCF.KEYBOARD.EXPAND_SUB_TASKS),
     kbField('collapseSubTasks', T.GCF.KEYBOARD.COLLAPSE_SUB_TASKS),

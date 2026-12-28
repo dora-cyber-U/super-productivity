@@ -1091,13 +1091,9 @@ export class WorkViewComponent implements OnInit, OnDestroy {
         return true;
       }
 
-      const subTasks = task.subTasks;
-      if (Array.isArray(subTasks) && subTasks.length) {
-        for (const subTask of subTasks) {
-          if (subTask && subTask.id === taskId) {
-            return true;
-          }
-        }
+      const subTasks = task.subTasks as TaskWithSubTasks[] | undefined;
+      if (Array.isArray(subTasks) && this._hasTaskInList(subTasks, taskId)) {
+        return true;
       }
     }
 

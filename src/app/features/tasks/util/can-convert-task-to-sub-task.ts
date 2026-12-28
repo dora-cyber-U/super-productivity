@@ -15,7 +15,6 @@ type ConvertibleTaskFields = Pick<
 
 export const canConvertTaskToSubTask = (task: ConvertibleTaskFields): boolean =>
   !task.parentId &&
-  !task.subTaskIds?.length &&
   !task.repeatCfgId &&
   !task.issueId &&
   !task.issueProviderId &&
@@ -40,16 +39,36 @@ export const canDropTaskIntoSubTaskList = (task: ConvertibleTaskFields): boolean
  * looked-up) task and target parent. Used by BOTH the section and crud
  * meta-reducers so their guards stay in lock-step — if they diverge, one
  * reducer can strip the task from its section while the other leaves it
- * top-level. Rejects a missing target, self-nesting, and nesting under a task
- * that is itself a subtask (the UI renders only two levels, so deeper nesting
- * would orphan the task and leave parent time aggregation stale).
+ * top-level. Rejects a missing target, self-nesting, and cycles. Nesting
+ * depth is unlimited; the target may itself be a subtask.
  */
 export const canApplyConvertToSubTask = (
   task: (ConvertibleTaskFields & Pick<Task, 'id'>) | undefined,
   targetParent: Pick<Task, 'id' | 'parentId'> | undefined,
-): boolean =>
-  !!task &&
-  !!targetParent &&
-  task.id !== targetParent.id &&
-  !targetParent.parentId &&
-  canConvertTaskToSubTask(task);
+  entities?: Record<string, Pick<Task, 'parentId'> | undefined>,
+): boolean => {
+  if (
+    !task ||
+    !targetParent ||
+    task.id === targetParent.id ||
+    !canConvertTaskToSubTask(task)
+  ) {
+    return false;
+  }
+  if (!entities) {
+    return true;
+  }
+  let current: string | undefined = targetParent.id;
+  const visited = new Set<string>();
+  while (current) {
+    if (current === task.id) {
+      return false;
+    }
+    if (visited.has(current)) {
+      return false;
+    }
+    visited.add(current);
+    current = entities[current]?.parentId;
+  }
+  return true;
+};

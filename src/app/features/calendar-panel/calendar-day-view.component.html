@@ -1,5 +1,6 @@
 <div
   class="day-name-header"
+  [attr.data-cal-day]="day()"
   [class.is-today]="isToday()"
 >
   {{ weekdayLabel() }}
@@ -7,6 +8,7 @@
 
 <div
   class="all-day"
+  [attr.data-cal-day]="day()"
   [class.is-drop-target]="isAllDayDropTarget()"
   [attr.aria-label]="T.F.CALENDAR_PANEL.ALL_DAY | translate"
   [attr.title]="
@@ -36,6 +38,8 @@
 <div
   class="scale"
   tabindex="0"
+  data-cal-scale="true"
+  [attr.data-cal-day]="day()"
   [style.height.px]="scaleHeight()"
   (dblclick)="onScaleDblClick($event)"
   (keydown)="onScaleKeydown($event)"

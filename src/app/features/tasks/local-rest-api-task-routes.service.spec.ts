@@ -962,7 +962,7 @@ describe('LocalRestApiTaskRoutesService', () => {
           expect(taskServiceMock.addSubTaskTo).not.toHaveBeenCalled();
         });
 
-        it('should return 400 when parentId refers to a task that is itself a subtask', async () => {
+        it('creates a subtask under a parent that is itself a subtask', async () => {
           const nestedParent = createMockTask('parent-1', { parentId: 'grandparent' });
           Object.defineProperty(taskServiceMock, 'getByIdOnce$', {
             get: () => (_id: string) => of(nestedParent),
@@ -974,10 +974,8 @@ describe('LocalRestApiTaskRoutesService', () => {
             }),
           );
 
-          expect(response.body.ok).toBe(false);
-          expect(response.status).toBe(400);
-          expect((response.body as any).error.code).toBe('INVALID_PARENT');
-          expect(taskServiceMock.addSubTaskTo).not.toHaveBeenCalled();
+          expect(response.body.ok).toBe(true);
+          expect(taskServiceMock.addSubTaskTo).toHaveBeenCalled();
         });
 
         it('should return 400 when parentId is not a string', async () => {
@@ -2033,7 +2031,7 @@ describe('LocalRestApiTaskRoutesService', () => {
         );
       });
 
-      it('should reject projectId changes for subtasks', async () => {
+      it('allows projectId changes for nested tasks', async () => {
         const mockTask = createMockTask('subtask-1', {
           parentId: 'parent-1',
           projectId: 'project-1',
@@ -2041,6 +2039,7 @@ describe('LocalRestApiTaskRoutesService', () => {
         Object.defineProperty(taskServiceMock, 'getByIdOnce$', {
           get: () => (_id: string) => of(mockTask),
         });
+        activeProjects = [{ id: 'project-1' } as Project, { id: 'project-2' } as Project];
 
         const response = await sendRequestAndWait(
           createRequest('PATCH', '/tasks/subtask-1', {
@@ -2048,14 +2047,8 @@ describe('LocalRestApiTaskRoutesService', () => {
           }),
         );
 
-        expect(response.status).toBe(400);
-        expect(response.body.ok).toBe(false);
-        if (response.body.ok) {
-          throw new Error('Expected an error response');
-        }
-        expect(response.body.error.code).toBe('UNSUPPORTED_FIELD');
-        expect(taskServiceMock.update).not.toHaveBeenCalled();
-        expect(featureBridgeMock.moveTaskToProject).not.toHaveBeenCalled();
+        expect(response.body.ok).toBe(true);
+        expect(featureBridgeMock.moveTaskToProject).toHaveBeenCalled();
       });
 
       it('should allow an unchanged inherited projectId on subtasks', async () => {

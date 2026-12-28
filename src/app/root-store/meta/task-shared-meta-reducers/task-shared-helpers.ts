@@ -19,6 +19,7 @@ import {
 } from '../../../features/planner/store/planner.reducer';
 import { unique } from '../../../util/unique';
 import { TODAY_TAG } from '../../../features/tag/tag.const';
+import { collectDescendantIds } from '../../../features/tasks/util/task-tree.util';
 import { TaskSharedActions } from '../task-shared.actions';
 
 // =============================================================================
@@ -69,24 +70,17 @@ export const collectTaskAndSubTaskIds = (
   parentTaskIds: string[],
   payloadSubTaskIds: string[] | undefined = [],
 ): string[] => {
-  const parentIdSet = new Set(parentTaskIds);
-  const taskIds = new Set([...parentTaskIds, ...(payloadSubTaskIds ?? [])]);
   const taskState = state[TASK_FEATURE_NAME];
-
+  const taskIds = new Set([...parentTaskIds, ...(payloadSubTaskIds ?? [])]);
   for (const parentTaskId of parentTaskIds) {
-    const parentTask = taskState.entities[parentTaskId];
-    for (const subTaskId of parentTask?.subTaskIds ?? []) {
-      taskIds.add(subTaskId);
+    for (const descendantId of collectDescendantIds(
+      taskState,
+      parentTaskId,
+      payloadSubTaskIds,
+    )) {
+      taskIds.add(descendantId);
     }
   }
-
-  for (const taskId of taskState.ids as string[]) {
-    const task = taskState.entities[taskId];
-    if (task?.parentId && parentIdSet.has(task.parentId)) {
-      taskIds.add(taskId);
-    }
-  }
-
   return Array.from(taskIds);
 };
 
@@ -94,8 +88,7 @@ export const isValidTaskProjectIdUpdate = (
   state: RootState,
   task: Task,
   projectId: string,
-): boolean =>
-  !task.parentId && (projectId === '' || !!getProjectOrUndefined(state, projectId));
+): boolean => projectId === '' || !!getProjectOrUndefined(state, projectId);
 
 /**
  * Removes the given task IDs from every tag's `taskIds`. Scans ALL tags from

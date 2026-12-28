@@ -259,10 +259,9 @@ export class TaskBulkActionService {
           .map((id) => this._taskEntities()[id])
           .filter((task): task is Task => !!task)
       : this._resolveInVisualOrder();
-    const { eligible, skippedSubtasks } = splitParentOnly(
-      dedupeSubtasksOfSelectedParents(resolved),
+    const tasks = dedupeByRepeatCfg(
+      dedupeSubtasksOfSelectedParents(resolved).filter((t) => t.projectId !== projectId),
     );
-    const tasks = dedupeByRepeatCfg(eligible.filter((t) => t.projectId !== projectId));
     if (!tasks.length) {
       this._snackNothingToDo();
       return;
@@ -294,12 +293,12 @@ export class TaskBulkActionService {
     } finally {
       this._multiSelect.setBulkFeedbackSuppressed(false);
     }
-    if (movedCount || skippedSubtasks.length) {
+    if (movedCount) {
       const project = await firstValueFrom(this._projectService.getByIdOnce$(projectId));
       this._snackMoved(
         'MOVED_TO_PROJECT',
         movedCount,
-        skippedSubtasks.length,
+        0,
         { projectTitle: project?.title ?? '' },
         'forward',
       );

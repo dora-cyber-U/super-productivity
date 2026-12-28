@@ -1813,12 +1813,6 @@ export class PluginBridgeService implements OnDestroy {
             parentId,
           }),
         );
-      } else if (parent.parentId) {
-        // The task model is two levels deep; the reducer would happily write a
-        // 3-level tree. Mirrors the local REST API's INVALID_PARENT rejection.
-        // Guards addTask only — batchUpdateForProject validates in its own
-        // reducer and still accepts a subtask as parent.
-        errors.push(this._translateService.instant(T.PLUGINS.CANNOT_NEST_SUBTASKS));
       }
     }
 

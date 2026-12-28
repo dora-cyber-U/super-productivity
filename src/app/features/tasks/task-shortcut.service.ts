@@ -331,6 +331,62 @@ export class TaskShortcutService {
       return true;
     }
 
+    const isEditingField = ev.target instanceof HTMLElement && isInputElement(ev.target);
+
+    if (
+      !isEditingField &&
+      (checkKeyCombo(ev, keys.indentTask) ||
+        ((ev.ctrlKey || ev.metaKey) &&
+          !ev.shiftKey &&
+          !ev.altKey &&
+          ev.key === 'ArrowRight'))
+    ) {
+      this._handleTaskShortcut(focusedTaskId, 'indentTask');
+      ev.preventDefault();
+      ev.stopPropagation();
+      return true;
+    }
+
+    if (
+      !isEditingField &&
+      (checkKeyCombo(ev, keys.outdentTask) ||
+        ((ev.ctrlKey || ev.metaKey) &&
+          !ev.shiftKey &&
+          !ev.altKey &&
+          ev.key === 'ArrowLeft'))
+    ) {
+      this._handleTaskShortcut(focusedTaskId, 'outdentTask');
+      ev.preventDefault();
+      ev.stopPropagation();
+      return true;
+    }
+
+    if (
+      !isEditingField &&
+      (ev.ctrlKey || ev.metaKey) &&
+      !ev.shiftKey &&
+      !ev.altKey &&
+      ev.key === 'ArrowUp'
+    ) {
+      this._handleTaskShortcut(focusedTaskId, 'moveTaskUp');
+      ev.preventDefault();
+      ev.stopPropagation();
+      return true;
+    }
+
+    if (
+      !isEditingField &&
+      (ev.ctrlKey || ev.metaKey) &&
+      !ev.shiftKey &&
+      !ev.altKey &&
+      ev.key === 'ArrowDown'
+    ) {
+      this._handleTaskShortcut(focusedTaskId, 'moveTaskDown');
+      ev.preventDefault();
+      ev.stopPropagation();
+      return true;
+    }
+
     // Arrow navigation for expand/collapse - only work if context menu is not open
     if (
       !isContextMenuOpen &&

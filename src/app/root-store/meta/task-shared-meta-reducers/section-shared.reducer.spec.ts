@@ -304,7 +304,7 @@ describe('sectionSharedMetaReducer', () => {
   });
 
   it('keeps section membership when convertToSubTask is rejected by task eligibility', () => {
-    const state = stateWith({ parent: {}, t1: { subTaskIds: ['child'] }, child: {} }, [
+    const state = stateWith({ parent: {}, t1: { repeatCfgId: 'r1' } }, [
       {
         id: 's1',
         contextId: 'p1',
@@ -352,7 +352,7 @@ describe('sectionSharedMetaReducer', () => {
     expect(mockReducer.calls.mostRecent().args[0]).toBe(state);
   });
 
-  it('keeps section membership when the target parent is itself a subtask', () => {
+  it('removes section membership when nesting under a parent that is itself a subtask', () => {
     const state = stateWith(
       {
         grandparent: { subTaskIds: ['parentSub'] },
@@ -379,7 +379,10 @@ describe('sectionSharedMetaReducer', () => {
       }),
     );
 
-    expect(mockReducer.calls.mostRecent().args[0]).toBe(state);
+    const updated = (mockReducer.calls.mostRecent().args[0] as any)[
+      SECTION_FEATURE_NAME
+    ] as SectionState;
+    expect(updated.entities['s1']?.taskIds).toEqual([]);
   });
 
   it('passes through unrelated actions unchanged', () => {
@@ -944,7 +947,7 @@ describe('sectionSharedMetaReducer', () => {
       expect(updated.entities['sOld']?.taskIds).toEqual([]);
     });
 
-    it('keeps section references for a rejected direct subtask projectId update', () => {
+    it('updates section membership for a nested task project change', () => {
       const state = stateWith(
         {
           parent: { projectId: 'oldP', subTaskIds: ['sub1'] },
@@ -968,7 +971,7 @@ describe('sectionSharedMetaReducer', () => {
         }),
       );
 
-      expect(mockReducer.calls.mostRecent().args[0]).toBe(state);
+      expect(mockReducer.calls.mostRecent().args[0]).not.toBe(state);
     });
 
     it('cleans only the captured project-move footprint on divergent state', () => {

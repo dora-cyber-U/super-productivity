@@ -51,6 +51,8 @@ export type KeyboardConfig = Readonly<{
   moveTaskDown?: string | null;
   moveTaskToTop?: string | null;
   moveTaskToBottom?: string | null;
+  indentTask?: string | null;
+  outdentTask?: string | null;
   moveToBacklog?: string | null;
   expandSubTasks?: string | null;
   collapseSubTasks?: string | null;
