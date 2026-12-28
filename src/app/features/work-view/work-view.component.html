@@ -25,7 +25,10 @@
         }
       } @else {
         <div class="task-list-wrapper">
-          @if (!(workContextService.isHasTasksToWorkOn$ | async)) {
+          @if (
+            !(workContextService.isHasTasksToWorkOn$ | async) &&
+            !(isOnTodayList() && todayTableTasks().length)
+          ) {
             <!-- The archived count loads asynchronously (null until then). Wait
                  for it, so headline and hint render once in their final form
                  instead of flashing the "nothing planned" variant first. -->
@@ -82,7 +85,7 @@
                whichever container holds the target, and it mirrors these
                conditions to know which ones are on screen. (#8780) -->
           @if (customizedUndoneTasks(); as customized) {
-            @if (customized.groups) {
+            @if (!isOnTodayList() && customized.groups) {
               @for (group of customized.groups; track group.key) {
                 <collapsible
                   class="task-section"
@@ -130,7 +133,9 @@
                   ></task-list>
                 </collapsible>
               }
-            } @else if (sections().length && !customizerService.isCustomized()) {
+            } @else if (
+              !isOnTodayList() && sections().length && !customizerService.isCustomized()
+            ) {
               @let bySection = undoneTasksBySection();
               <div
                 class="sections-wrapper"
@@ -226,7 +231,7 @@
             } @else {
               <task-list
                 class="tour-undoneList"
-                [tasks]="customized.list"
+                [tasks]="isOnTodayList() ? todayTableTasks() : customized.list"
                 listId="PARENT"
                 listModelId="UNDONE"
               ></task-list>
@@ -239,70 +244,14 @@
             }
           }
 
-          @if (isShowOverduePanel()) {
-            <section
-              class="overdue-tasks"
-              @expandFade
-            >
-              <!-- OVERDUE Outline -->
-              <collapsible
-                class="task-section"
-                [title]="(T.G.OVERDUE | translate) + ' (' + overdueTasks().length + ')'"
-                [isExpanded]="!isOverdueHidden()"
-                (isExpandedChange)="isOverdueHidden.set(!$event)"
-                [isIconBefore]="true"
-                [isGroup]="true"
-              >
-                <div>
-                  <task-list
-                    [tasks]="overdueTasks()"
-                    [isSortingDisabled]="true"
-                    listId="PARENT"
-                    listModelId="OVERDUE"
-                  ></task-list>
-                </div>
-              </collapsible>
-            </section>
-          }
-
-          @if (
-            (laterTodayTasks().length > 0 || laterTodayCalendarEvents().length > 0) &&
-            isOnTodayList()
-          ) {
-            <div
-              @expand
-              class="collapsible-section"
-            >
-              <collapsible
-                class="task-section"
-                [title]="
-                  (T.WW.LATER_TODAY | translate) +
-                  ' (' +
-                  (laterTodayTasks().length + laterTodayCalendarEvents().length) +
-                  ')'
-                "
-                [isExpanded]="!isLaterTodayHidden()"
-                (isExpandedChange)="isLaterTodayHidden.set(!$event)"
-                [isIconBefore]="true"
-                [isGroup]="true"
-              >
-                <task-list
-                  [tasks]="laterTodayTasks()"
-                  [isSortingDisabled]="true"
-                  listId="PARENT"
-                  listModelId="LATER_TODAY"
-                ></task-list>
-                @if (laterTodayCalendarEvents().length) {
-                  <div class="later-today-cal-events">
-                    @for (calEv of laterTodayCalendarEvents(); track calEv.id) {
-                      <planner-calendar-event
-                        [calendarEvent]="calEv"
-                        [showStartTime]="true"
-                      ></planner-calendar-event>
-                    }
-                  </div>
-                }
-              </collapsible>
+          @if (isOnTodayList() && laterTodayCalendarEvents().length) {
+            <div class="later-today-cal-events">
+              @for (calEv of laterTodayCalendarEvents(); track calEv.id) {
+                <planner-calendar-event
+                  [calendarEvent]="calEv"
+                  [showStartTime]="true"
+                ></planner-calendar-event>
+              }
             </div>
           }
 

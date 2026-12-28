@@ -216,6 +216,13 @@
   transition: var(--transition-enter);
   background: var(--main-header-bg);
   border-bottom: 2px solid var(--column-header-border);
+
+  // The work view starts with the LeaderTask table header, so this strip
+  // keeps only banners and the progress bar.
+  &.is-work-view-header {
+    background: transparent;
+    border-bottom: 0;
+  }
 }
 
 .route-wrapper {

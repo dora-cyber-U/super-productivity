@@ -7,18 +7,46 @@
     + {{ T.F.TASK_TABLE.ADD | translate }}
   </button>
   <div class="lt-view-title">{{ viewTitle() }}</div>
-  <button
-    type="button"
-    class="lt-collapse-btn"
-    (click)="table.toggleFilterBar()"
-    [matTooltip]="T.F.TASK_TABLE.TOGGLE_FILTERS | translate"
-    [attr.aria-label]="T.F.TASK_TABLE.TOGGLE_FILTERS | translate"
-    [attr.aria-expanded]="table.isFilterBarVisible()"
-  >
-    <mat-icon>{{
-      table.isFilterBarVisible() ? 'expand_more' : 'chevron_right'
-    }}</mat-icon>
-  </button>
+  <div class="lt-view-actions">
+    @if (!layout.isXs() && isSchedulePanelEnabled()) {
+      <button
+        type="button"
+        class="lt-util-btn"
+        [class.is-active]="layout.isShowScheduleDayPanel()"
+        (click)="layout.toggleScheduleDayPanel()"
+        [matTooltip]="T.MH.SCHEDULE | translate"
+        [attr.aria-label]="T.MH.SCHEDULE | translate"
+        [attr.aria-pressed]="layout.isShowScheduleDayPanel()"
+      >
+        <mat-icon>schedule</mat-icon>
+      </button>
+    }
+    @if (!layout.isXs() && isProjectNotesEnabled()) {
+      <button
+        type="button"
+        class="lt-util-btn"
+        [class.is-active]="layout.isShowNotes()"
+        (click)="layout.toggleNotes()"
+        [matTooltip]="T.MH.TOGGLE_SHOW_NOTES | translate"
+        [attr.aria-label]="T.MH.TOGGLE_SHOW_NOTES | translate"
+        [attr.aria-pressed]="layout.isShowNotes()"
+      >
+        <mat-icon>comment</mat-icon>
+      </button>
+    }
+    <button
+      type="button"
+      class="lt-collapse-btn"
+      (click)="table.toggleFilterBar()"
+      [matTooltip]="T.F.TASK_TABLE.TOGGLE_FILTERS | translate"
+      [attr.aria-label]="T.F.TASK_TABLE.TOGGLE_FILTERS | translate"
+      [attr.aria-expanded]="table.isFilterBarVisible()"
+    >
+      <mat-icon>{{
+        table.isFilterBarVisible() ? 'expand_more' : 'chevron_right'
+      }}</mat-icon>
+    </button>
+  </div>
 </div>
 
 @if (table.isFilterBarVisible()) {

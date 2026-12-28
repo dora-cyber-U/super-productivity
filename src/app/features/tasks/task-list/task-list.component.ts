@@ -77,6 +77,12 @@ import {
   buildLeaderTaskStripeMap,
 } from '../util/leader-task-table.util';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
+import {
+  getLogicalTodayStartMs,
+  isTaskDeadlineMissedUnplanned,
+  isTaskOverdue,
+} from '../util/is-task-overdue';
+import { anchorSkippingOverdue } from '../../work-view/merge-today-table-tasks';
 
 export type TaskListId = 'PARENT' | 'SUB';
 export type ListModelId = DropListModelSource | string;
@@ -218,12 +224,22 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     ),
   );
 
-  stripeMap = computed(() =>
-    buildLeaderTaskStripeMap(
+  // Nested lists reuse the root table's stripe map so zebra shading continues
+  // across parents, children, overdue rows, and later-today rows.
+  private readonly _ancestorList = inject(TaskListComponent, {
+    optional: true,
+    skipSelf: true,
+  });
+
+  stripeMap = computed(() => {
+    if (this.isSubTaskList() && this._ancestorList) {
+      return this._ancestorList.stripeMap();
+    }
+    return buildLeaderTaskStripeMap(
       this.displayTasks(),
       (task) => task._hideSubTasksMode !== HideSubTasksMode.HideAll,
-    ),
-  );
+    );
+  });
 
   doneTasksLength = computed(() => {
     return this.tasks()?.filter((task) => task.isDone).length ?? 0;
@@ -742,12 +758,27 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     newOrderedIds: string[],
     draggedTask?: TaskWithSubTasks,
   ): void {
-    const isSrcRegularList = src === 'DONE' || src === 'UNDONE';
-    const isTargetRegularList = target === 'DONE' || target === 'UNDONE';
     const workContextId = this._workContextService.activeWorkContextId as string;
+    // Overdue rows now sit in the Today table. Reordering them must not plan
+    // them for today or rewrite TODAY_TAG.taskIds; dropping them on Done still
+    // uses the existing overdue completion path.
+    let source = src;
+    if (
+      source === 'UNDONE' &&
+      workContextId === TODAY_TAG.id &&
+      draggedTask &&
+      this._isTodayTableOverdue(draggedTask)
+    ) {
+      if (target === 'UNDONE') {
+        return;
+      }
+      source = 'OVERDUE';
+    }
+    const isSrcRegularList = source === 'DONE' || source === 'UNDONE';
+    const isTargetRegularList = target === 'DONE' || target === 'UNDONE';
 
     // Handle LATER_TODAY - prevent any moves to or from this list
-    if (src === 'LATER_TODAY' || target === 'LATER_TODAY') {
+    if (source === 'LATER_TODAY' || target === 'LATER_TODAY') {
       return;
     }
 
@@ -756,7 +787,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     // move to avoid emitting a spurious taskIds-reorder op that would sync to
     // other devices. Dragging a task OUT of Done (DONE -> UNDONE) still falls
     // through below.
-    if (src === 'DONE' && target === 'DONE') {
+    if (source === 'DONE' && target === 'DONE') {
       return;
     }
 
@@ -816,13 +847,13 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       // sections, otherwise a subtask drag would dispatch addTaskToSection
       // instead of moveSubTask.
       const targetIsSection = targetListId === 'PARENT' && !RESERVED_LIST_IDS.has(target);
-      const srcIsSection = srcListId === 'PARENT' && !RESERVED_LIST_IDS.has(src);
+      const srcIsSection = srcListId === 'PARENT' && !RESERVED_LIST_IDS.has(source);
 
       if (targetIsSection) {
         const afterTaskId = getAnchorFromDragDrop(taskId, newOrderedIds);
         // Pass the source section explicitly so replay is deterministic.
         // `null` means the task wasn't in a section before the drag.
-        const sourceSectionId = srcIsSection ? (src as string) : null;
+        const sourceSectionId = srcIsSection ? (source as string) : null;
         this._sectionService.addTaskToSection(
           target as string,
           taskId,
@@ -847,7 +878,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
           .activeWorkContextType as WorkContextType;
         const afterTaskId = getAnchorFromDragDrop(taskId, newOrderedIds);
         this._sectionService.removeTaskFromSection(
-          src as string,
+          source as string,
           taskId,
           workContextId,
           workContextType,
@@ -861,13 +892,18 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       // move inside today
       const workContextType = this._workContextService
         .activeWorkContextType as WorkContextType;
-      const afterTaskId = getAnchorFromDragDrop(taskId, newOrderedIds);
+      const afterTaskId =
+        workContextId === TODAY_TAG.id
+          ? anchorSkippingOverdue(taskId, newOrderedIds, (id) =>
+              this._isTodayTableOverdueId(id),
+            )
+          : getAnchorFromDragDrop(taskId, newOrderedIds);
       this._store.dispatch(
         moveTaskInTodayList({
           taskId,
           afterTaskId,
-          src,
-          target,
+          src: source as DropListModelSource,
+          target: target as DropListModelSource,
           workContextId,
           workContextType,
         }),
@@ -875,10 +911,10 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     } else if (target === 'OVERDUE') {
       // Cannot drop into OVERDUE list
       return;
-    } else if (src === 'OVERDUE' && !isTargetRegularList) {
+    } else if (source === 'OVERDUE' && !isTargetRegularList) {
       // OVERDUE tasks can only be moved to UNDONE or DONE, not BACKLOG or subtask lists
       return;
-    } else if (src === 'OVERDUE' && isTargetRegularList) {
+    } else if (source === 'OVERDUE' && isTargetRegularList) {
       const workContextType = this._workContextService
         .activeWorkContextType as WorkContextType;
       const afterTaskId = getAnchorFromDragDrop(taskId, newOrderedIds);
@@ -893,8 +929,8 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
         moveTaskInTodayList({
           taskId,
           afterTaskId,
-          src,
-          target,
+          src: source as DropListModelSource,
+          target: target as DropListModelSource,
           workContextId,
           workContextType,
         }),
@@ -954,6 +990,24 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
    * tasks). For a single tag the rewrite is trivial; promote a shared tag util
    * if a group ever needs to represent multiple tags.
    */
+  private _isTodayTableOverdue(task: Task): boolean {
+    const todayStr = this._dateService.todayStr();
+    const offset = this._dateService.getStartOfNextDayDiffMs();
+    return (
+      isTaskOverdue(task, todayStr, offset) ||
+      isTaskDeadlineMissedUnplanned(
+        task,
+        todayStr,
+        getLogicalTodayStartMs(todayStr, offset),
+      )
+    );
+  }
+
+  private _isTodayTableOverdueId(id: string): boolean {
+    const task = this.tasks().find((item) => item.id === id);
+    return !!task && this._isTodayTableOverdue(task);
+  }
+
   private _retagAcrossGroups(
     srcTagId: string | null,
     targetTagId: string,

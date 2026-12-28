@@ -11,7 +11,8 @@ task.isLeaderTaskTable {
 
   .box {
     border: 0;
-    border-radius: 0;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     background: transparent;
     border-bottom: 1px dotted var(--lt-grid-line);
   }
@@ -148,6 +149,14 @@ task.isLeaderTaskTable {
     margin: 0;
     padding: 0;
     border-left: 0;
+
+    // Nested lists keep drag padding in the default card layout. In the table
+    // that padding opens a gap between a parent, its children, and the next row.
+    task-list,
+    .task-list-inner {
+      margin: 0;
+      padding: 0;
+    }
   }
 
   .toggle-sub-tasks-btn:not(.is-row-toggle) {

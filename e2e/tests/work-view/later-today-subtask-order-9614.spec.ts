@@ -69,10 +69,10 @@ test.describe('Later Today: subtask order (#9614)', () => {
     await scheduleDialog.locator('[data-test-id="schedule-submit-btn"]').click();
     await scheduleDialog.waitFor({ state: 'hidden', timeout: 10000 });
 
-    // The parent now lives in the "Later Today" panel.
-    const laterTodayList = page.locator('task-list[listModelId="LATER_TODAY"]');
-    await expect(laterTodayList).toBeVisible({ timeout: 10000 });
-    const parentInPanel = laterTodayList
+    // The parent stays in the single Today table, marked with its later time.
+    const todayList = page.locator('task-list[listModelId="UNDONE"]');
+    await expect(todayList).toBeVisible({ timeout: 10000 });
+    const parentInPanel = todayList
       .locator('task')
       .filter({ hasText: parentName })
       .first();

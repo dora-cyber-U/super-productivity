@@ -956,7 +956,7 @@ describe('WorkViewComponent', () => {
       expect(cmp.isDoneHidden()).toBe(false);
     });
 
-    it('expands the collapsed Overdue panel for an overdue task', () => {
+    it('leaves the overdue collapse flag alone because the row is in the Today table', () => {
       const { cmp } = setup({
         focusItem: 'overdue-1',
         overdueTasks: [buildTask('overdue-1')],
@@ -966,10 +966,11 @@ describe('WorkViewComponent', () => {
 
       retriggerFocusAttempt(cmp);
 
-      expect(cmp.isOverdueHidden()).toBe(false);
+      expect(cmp.isOverdueHidden()).toBe(true);
+      expect(cmp.todayTableTasks().map((task) => task.id)).toContain('overdue-1');
     });
 
-    it('expands the collapsed Later Today panel for a later-today task', () => {
+    it('leaves the later-today collapse flag alone because the row is in the Today table', () => {
       const { cmp } = setup({
         focusItem: 'later-1',
         laterTodayTasks: [buildTask('later-1')],
@@ -979,7 +980,8 @@ describe('WorkViewComponent', () => {
 
       retriggerFocusAttempt(cmp);
 
-      expect(cmp.isLaterTodayHidden()).toBe(false);
+      expect(cmp.isLaterTodayHidden()).toBe(true);
+      expect(cmp.todayTableTasks().map((task) => task.id)).toContain('later-1');
     });
 
     it('leaves the Today-only panels alone outside the Today list', () => {

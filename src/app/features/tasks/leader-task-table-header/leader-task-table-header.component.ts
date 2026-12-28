@@ -18,6 +18,8 @@ import { TagService } from '../../tag/tag.service';
 import { WorkContextService } from '../../work-context/work-context.service';
 import { QuickAddDraftService } from '../../quick-add/quick-add-draft.service';
 import { LeaderTaskTableService } from '../leader-task-table.service';
+import { LayoutService } from '../../../core-ui/layout/layout.service';
+import { GlobalConfigService } from '../../config/global-config.service';
 import {
   LeaderTaskCompletionFilter,
   LeaderTaskDateFilter,
@@ -48,8 +50,14 @@ export class LeaderTaskTableHeaderComponent {
   private readonly _projects = inject(ProjectService);
   private readonly _tags = inject(TagService);
   private readonly _quickAdd = inject(QuickAddDraftService);
+  readonly layout = inject(LayoutService);
+  private readonly _config = inject(GlobalConfigService);
 
   readonly T = T;
+  readonly isProjectNotesEnabled = (): boolean =>
+    this._config.appFeatures().isProjectNotesEnabled;
+  readonly isSchedulePanelEnabled = (): boolean =>
+    this._config.appFeatures().isSchedulerEnabled;
   readonly viewTitle = toSignal(this._workContext.activeWorkContextTitle$, {
     initialValue: '',
   });
