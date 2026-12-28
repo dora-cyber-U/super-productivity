@@ -53,14 +53,14 @@ export class TaskMultiDragService {
     const entities = this._tasks();
     return ids.flatMap((id) => {
       const task = entities[id];
-      return task && !task.parentId ? [task] : [];
+      return task ? [task] : [];
     });
   });
   readonly selectionSize = computed(
     () =>
       [...this.selectedIds()].filter((id) => {
         const task = this._tasks()[id];
-        return task && !task.parentId;
+        return !!task;
       }).length,
   );
   readonly isListGroupDrag = computed(
@@ -75,16 +75,9 @@ export class TaskMultiDragService {
     };
     window.addEventListener('keydown', cancel);
     this._stopListening = () => window.removeEventListener('keydown', cancel);
-    if (
-      task.parentId ||
-      !this._selection.has(task.id) ||
-      this._selection.isTouchSelectionMode()
-    )
-      return;
+    if (!this._selection.has(task.id) || this._selection.isTouchSelectionMode()) return;
     const entities = this._tasks();
-    const ids = this._selection
-      .selectedIdsInDomOrder()
-      .filter((id) => entities[id] && !entities[id]!.parentId);
+    const ids = this._selection.selectedIdsInDomOrder().filter((id) => !!entities[id]);
     if (ids.length > 1) {
       this._ids.set(ids);
     }

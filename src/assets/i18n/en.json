@@ -2885,6 +2885,8 @@
       "MOVE_TASK_TO_BOTTOM": "Move task to the bottom of the list",
       "MOVE_TASK_TO_TOP": "Move task to the top of the list",
       "MOVE_TASK_UP": "Move task up in the list",
+      "INDENT_TASK": "Indent task (nest under previous sibling)",
+      "OUTDENT_TASK": "Outdent task (promote one level)",
       "MOVE_TO_BACKLOG": "Move task to project backlog",
       "OPEN_PROJECT_NOTES": "Show/hide notes",
       "PLUGIN_SHORTCUTS": "Plugin Shortcuts",

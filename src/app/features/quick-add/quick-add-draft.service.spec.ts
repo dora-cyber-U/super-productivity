@@ -819,7 +819,7 @@ describe('QuickAddDraftService', () => {
       expect(taskService.showSubTasks).not.toHaveBeenCalled();
     });
 
-    it('does not create a third level if the parent became a subtask before commit', () => {
+    it('creates a deeper subtask if the parent became a subtask before commit', () => {
       service.open('UNDONE', 'parent1');
       store.overrideSelector(selectTaskEntities, {
         root: { id: 'root' } as Task,
@@ -830,7 +830,7 @@ describe('QuickAddDraftService', () => {
       service.commit('enter');
       expect(createActions().length).toBe(1);
       expect(lastSubTask().type).toBe(addSubTask.type);
-      expect(lastSubTask().parentId).toBe('root');
+      expect(lastSubTask().parentId).toBe('parent1');
     });
 
     it('empty Alt+Enter after a restart uses the last top-level task in the list', () => {

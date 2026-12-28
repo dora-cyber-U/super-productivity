@@ -34,6 +34,29 @@ export const isCalendarIssueTask = (task: Task | undefined): task is Task =>
   !!task.issueType &&
   (task.issueType === 'ICAL' || isPluginIssueProvider(task.issueType));
 
+export const attachNestedSubTasks = (
+  task: Task,
+  entities: TaskState['entities'],
+  visiting: Set<string> = new Set(),
+): TaskWithSubTasks => {
+  if (visiting.has(task.id)) {
+    return { ...task, subTasks: [] };
+  }
+  visiting.add(task.id);
+  const subTasks: TaskWithSubTasks[] = [];
+  for (const id of task.subTaskIds ?? []) {
+    const subTask = entities[id];
+    if (subTask) {
+      subTasks.push(attachNestedSubTasks(subTask, entities, visiting));
+    }
+  }
+  visiting.delete(task.id);
+  return {
+    ...task,
+    subTasks,
+  };
+};
+
 export const mapSubTasksToTask = (
   task: Task | null,
   s: TaskState,
@@ -41,37 +64,49 @@ export const mapSubTasksToTask = (
   if (!task) {
     return null;
   }
-  const subTasks: Task[] = [];
-  for (const id of task.subTaskIds) {
-    const subTask = s.entities[id];
+  return attachNestedSubTasks(task, s.entities);
+};
+
+const collectNestedEntityRefs = (
+  task: Task,
+  entities: TaskState['entities'],
+  out: Task[],
+  visiting: Set<string>,
+): void => {
+  if (visiting.has(task.id)) {
+    return;
+  }
+  visiting.add(task.id);
+  for (const id of task.subTaskIds ?? []) {
+    const subTask = entities[id];
     if (subTask) {
-      subTasks.push(subTask);
-    } else {
-      devError('Task data not found for ' + id);
+      out.push(subTask);
+      collectNestedEntityRefs(subTask, entities, out, visiting);
     }
   }
-  return {
-    ...task,
-    subTasks,
-  };
+  visiting.delete(task.id);
 };
 
 export const flattenTasks = (tasksIN: TaskWithSubTasks[]): TaskWithSubTasks[] => {
   const flatTasks: TaskWithSubTasks[] = [];
-  tasksIN.forEach((task) => {
+  const walk = (task: TaskWithSubTasks | null | undefined): void => {
     if (!task) {
       return;
     }
     flatTasks.push(task);
     if (task.subTasks && task.subTasks.length > 0) {
-      // NOTE: in order for the model to be identical we add an empty subTasks array
       for (const subTask of task.subTasks) {
         if (subTask !== null && subTask !== undefined) {
-          flatTasks.push({ ...subTask, subTasks: [] });
+          walk(
+            'subTasks' in subTask && Array.isArray((subTask as TaskWithSubTasks).subTasks)
+              ? (subTask as TaskWithSubTasks)
+              : ({ ...subTask, subTasks: [] } as TaskWithSubTasks),
+          );
         }
       }
     }
-  });
+  };
+  tasksIN.forEach((task) => walk(task));
   return flatTasks;
 };
 
@@ -361,20 +396,19 @@ const createStableWithSubTasksMapper = (): ((
         continue;
       }
       seen.add(entry.id);
-      const subTasks: Task[] = [];
-      for (const sid of entry.subTaskIds) {
-        const sub = entities[sid];
-        if (sub) {
-          subTasks.push(sub);
-        }
-      }
+      const nestedRefs: Task[] = [];
+      collectNestedEntityRefs(task, entities, nestedRefs, new Set());
       const cached = cache.get(entry.id);
       let built: TaskWithSubTasks;
-      if (cached && cached.task === task && fastArrayCompare(cached.subTasks, subTasks)) {
+      if (
+        cached &&
+        cached.task === task &&
+        fastArrayCompare(cached.subTasks, nestedRefs)
+      ) {
         built = cached.result;
       } else {
-        built = { ...task, subTasks };
-        cache.set(entry.id, { task, subTasks, result: built });
+        built = attachNestedSubTasks(task, entities);
+        cache.set(entry.id, { task, subTasks: nestedRefs, result: built });
       }
       result.push(built);
       if (!changed && prevResult[i] !== built) {
@@ -863,13 +897,10 @@ export const mapIdsToTasksWithSubTasks = (
     }
     seen.add(id);
 
-    // Resolve current subtask entities (same shaping as mapSubTasksToTask).
-    const subTasks: Task[] = [];
-    for (const subTaskId of task.subTaskIds) {
-      const subTask = entities[subTaskId];
-      if (subTask) {
-        subTasks.push(subTask);
-      } else {
+    const nestedRefs: Task[] = [];
+    collectNestedEntityRefs(task, entities, nestedRefs, new Set());
+    for (const subTaskId of task.subTaskIds ?? []) {
+      if (!entities[subTaskId]) {
         devError('Task data not found for ' + subTaskId);
       }
     }
@@ -878,14 +909,14 @@ export const mapIdsToTasksWithSubTasks = (
     if (
       cached &&
       cached.task === task &&
-      cached.subTasks.length === subTasks.length &&
-      cached.subTasks.every((st, i) => st === subTasks[i])
+      cached.subTasks.length === nestedRefs.length &&
+      cached.subTasks.every((st, i) => st === nestedRefs[i])
     ) {
       // Nothing referentially changed → reuse the exact previous object.
       result.push(cached.result);
     } else {
-      const built: TaskWithSubTasks = { ...task, subTasks };
-      cache.set(id, { task, subTasks, result: built });
+      const built = attachNestedSubTasks(task, entities);
+      cache.set(id, { task, subTasks: nestedRefs, result: built });
       result.push(built);
     }
   }

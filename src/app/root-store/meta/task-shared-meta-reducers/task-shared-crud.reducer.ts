@@ -18,7 +18,7 @@ import {
 import {
   deleteTaskHelper,
   removeTaskFromParentSideEffects,
-  reCalcTimesForParentIfParent,
+  reCalcTimesForParentAndAncestors,
   updateDoneOnForTask,
   updateTimeEstimateForTask,
   updateTimeSpentForTask,
@@ -39,6 +39,7 @@ import { getDbDateStr } from '../../../util/get-db-date-str';
 import { isTodayWithOffset, sanitizeDueWithTime } from '../../../util/is-today.util';
 import { moveItemAfterAnchor } from '../../../features/work-context/store/work-context-meta.helper';
 import { canApplyConvertToSubTask } from '../../../features/tasks/util/can-convert-task-to-sub-task';
+import { collectDescendantIds } from '../../../features/tasks/util/task-tree.util';
 import {
   ActionHandlerMap,
   addTaskToListAtAnchor,
@@ -312,7 +313,11 @@ const handleConvertToSubTask = (
   // The `!task || !targetParent` checks also narrow the types below; the full
   // eligibility rule (incl. self-target and not-a-subtask) lives in the shared
   // guard so the section meta-reducer stays in lock-step.
-  if (!task || !targetParent || !canApplyConvertToSubTask(task, targetParent)) {
+  if (
+    !task ||
+    !targetParent ||
+    !canApplyConvertToSubTask(task, targetParent, state[TASK_FEATURE_NAME].entities)
+  ) {
     return state;
   }
 
@@ -357,7 +362,6 @@ const handleConvertToSubTask = (
         id: task.id,
         changes: {
           parentId: targetParent.id,
-          projectId: targetParent.projectId,
           dueDay: undefined,
           modified: Date.now(),
         },
@@ -365,7 +369,7 @@ const handleConvertToSubTask = (
     ],
     taskState,
   );
-  taskState = reCalcTimesForParentIfParent(targetParent.id, taskState);
+  taskState = reCalcTimesForParentAndAncestors(targetParent.id, taskState);
 
   return {
     ...updatedState,
@@ -435,13 +439,22 @@ const updateCalendarAutoImportDismissals = (
 
 const handleDeleteTask = (state: RootState, task: TaskWithSubTasks): RootState => {
   let updatedState = state;
+  const descendantIds = collectDescendantIds(
+    state[TASK_FEATURE_NAME],
+    task.id,
+    task.subTaskIds,
+  );
+  const descendants = descendantIds.flatMap((id) => {
+    const descendant = state[TASK_FEATURE_NAME].entities[id];
+    return descendant ? [descendant] : [];
+  });
 
   // Delete task from task state using helper
   updatedState = {
     ...updatedState,
     [TASK_FEATURE_NAME]: updateCalendarAutoImportDismissals(
       deleteTaskHelper(updatedState[TASK_FEATURE_NAME], task),
-      getCalendarAutoImportDismissals([task, ...(task.subTasks ?? [])]),
+      getCalendarAutoImportDismissals([task, ...descendants]),
       true,
     ),
   };
@@ -457,7 +470,10 @@ const handleDeleteTask = (state: RootState, task: TaskWithSubTasks): RootState =
   // Find affected tags from CURRENT STATE, not payload — during sync the
   // receiving client may have different tag associations, so all tags are
   // scanned (incl. the task's subtask ids) for complete cleanup.
-  return removeTasksFromAllTags(updatedState, [task.id, ...(task.subTaskIds || [])]);
+  return removeTasksFromAllTags(
+    updatedState,
+    collectTaskAndSubTaskIds(state, [task.id], task.subTaskIds),
+  );
 };
 
 const handleDeleteTasks = (
@@ -475,7 +491,11 @@ const handleDeleteTasks = (
       if (task.projectId) {
         projectIdsSet.add(task.projectId);
       }
-      return [...acc, id, ...task.subTaskIds];
+      return [
+        ...acc,
+        id,
+        ...collectDescendantIds(state[TASK_FEATURE_NAME], id, task.subTaskIds),
+      ];
     }
     return [...acc, id];
   }, []);

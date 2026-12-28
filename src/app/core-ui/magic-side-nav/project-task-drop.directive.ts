@@ -24,7 +24,7 @@ export class ProjectTaskDropDirective implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this._dropList.enterPredicate = (drag) => {
       const data = drag.data as TaskWithSubTasks | undefined;
-      return !!data && typeof data.id === 'string' && !data.parentId;
+      return !!data && typeof data.id === 'string';
     };
     this._dropList.sortingDisabled = true;
     this._dropList.dropped.subscribe((event) =>
@@ -50,7 +50,7 @@ export class ProjectTaskDropDirective implements AfterViewInit, OnDestroy {
       void this._multiDrag.moveToProject(projectId, groupIds);
       return;
     }
-    if (dragged.parentId || dragged.projectId === projectId) {
+    if (dragged.projectId === projectId) {
       return;
     }
     this._taskService.moveToProject(dragged, projectId);

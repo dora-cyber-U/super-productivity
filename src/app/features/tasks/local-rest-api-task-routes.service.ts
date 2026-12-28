@@ -683,15 +683,6 @@ export class LocalRestApiTaskRoutesService implements LocalRestApiFeatureRoutes 
         );
       }
 
-      if (parent.parentId) {
-        return createErrorResponse(
-          requestId,
-          400,
-          'INVALID_PARENT',
-          'Cannot nest subtasks: parent task is itself a subtask',
-        );
-      }
-
       const subTaskId = isIgnoreShortSyntax
         ? this._featureBridge.addLiteralSubTask(body.parentId, {
             title,
@@ -849,14 +840,7 @@ export class LocalRestApiTaskRoutesService implements LocalRestApiFeatureRoutes 
           const isProjectChange = targetProjectId !== task.projectId;
           // Echoing back the unchanged projectId is allowed on subtasks so
           // GET→PATCH round-trips don't fail; only actual changes are rejected.
-          if (task.parentId && isProjectChange) {
-            return createErrorResponse(
-              requestId,
-              400,
-              'UNSUPPORTED_FIELD',
-              'projectId cannot be changed directly on a subtask — move its parent task instead',
-            );
-          }
+          // Nested tasks keep an independent projectId (LeaderTask hierarchy).
 
           if (isProjectChange) {
             // list() only contains unarchived projects, and matching by iteration

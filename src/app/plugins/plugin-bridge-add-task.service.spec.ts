@@ -256,17 +256,15 @@ describe('PluginBridgeService.addTask() — subtask creation', () => {
   // The task model is only two levels deep and the addSubTask reducer doesn't
   // check depth, so the guard has to live in validation — same as the local
   // REST API's INVALID_PARENT / "Cannot nest subtasks" rejection.
-  it('rejects a parentId that is itself a subtask', async () => {
+  it('accepts a parentId that is itself a subtask', async () => {
     const { service, store } = setup(true, [
       { id: 'parent-1' } as Task,
       { id: 'sub-1', parentId: 'parent-1' } as Task,
     ]);
 
-    await expectAsync(
-      service.addTask({ title: 'nested', parentId: 'sub-1' }),
-    ).toBeRejectedWithError(/CANNOT_NEST_SUBTASKS/);
+    await service.addTask({ title: 'nested', parentId: 'sub-1' });
 
-    expect(store.dispatch).not.toHaveBeenCalled();
+    expect(store.dispatch).toHaveBeenCalled();
   });
 
   // _validateTaskReferences wraps every individual error in VALIDATION_FAILED.

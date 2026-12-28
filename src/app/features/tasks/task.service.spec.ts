@@ -724,13 +724,17 @@ describe('TaskService', () => {
       );
     });
 
-    it('should throw error for subtask', () => {
+    it('moves a nested task without requiring it to be top-level', () => {
       const subtask = createMockTaskWithSubTasks(
         createMockTask('subtask-1', { parentId: 'parent-1' }),
       );
 
-      expect(() => service.moveToProject(subtask, 'new-project')).toThrowError(
-        'Wrong task model',
+      service.moveToProject(subtask, 'new-project');
+      expect(store.dispatch).toHaveBeenCalledWith(
+        TaskSharedActions.moveToOtherProject({
+          task: subtask,
+          targetProjectId: 'new-project',
+        }),
       );
     });
   });

@@ -38,7 +38,7 @@ export class TaskMoveToProjectService {
     projectId: string,
     opts: { isSkipConfirm?: boolean } = {},
   ): Promise<boolean> {
-    if (projectId === task.projectId || task.parentId) {
+    if (projectId === task.projectId) {
       return false;
     }
     if (!task.repeatCfgId) {

@@ -57,10 +57,15 @@ describe('TaskMoveToProjectService', () => {
     service = TestBed.inject(TaskMoveToProjectService);
   });
 
-  it('does nothing for the same project or for a subtask', async () => {
+  it('does nothing for the same project', async () => {
     expect(await service.moveToProject(task(), 'p1')).toBeFalse();
-    expect(await service.moveToProject(task({ parentId: 'x' }), 'p2')).toBeFalse();
     expect(taskService.moveToProject).not.toHaveBeenCalled();
+  });
+
+  it('moves a nested task because project membership is independent', async () => {
+    const nested = task({ parentId: 'x' });
+    expect(await service.moveToProject(nested, 'p2')).toBeTrue();
+    expect(taskService.moveToProject).toHaveBeenCalledWith(nested, 'p2');
   });
 
   it('moves a plain task directly', async () => {

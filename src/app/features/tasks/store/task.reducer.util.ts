@@ -33,6 +33,22 @@ export const reCalcTimesForParentIfParent = (
   return reCalcTimeSpentForParentIfParent(parentId, stateWithTimeEstimate);
 };
 
+/** Recalculate a parent and every ancestor so nested trees stay consistent. */
+export const reCalcTimesForParentAndAncestors = (
+  parentId: string | undefined,
+  state: TaskState,
+): TaskState => {
+  let next = state;
+  let current = parentId;
+  const visited = new Set<string>();
+  while (current && !visited.has(current)) {
+    visited.add(current);
+    next = reCalcTimesForParentIfParent(current, next);
+    current = next.entities[current]?.parentId;
+  }
+  return next;
+};
+
 export const reCalcTimeSpentForParentIfParent = (
   parentId: string,
   state: TaskState,
@@ -251,14 +267,23 @@ export const updateTimeSpentForTask = (
   );
 
   // Use incremental update for parent instead of full recalculation
-  return task.parentId
-    ? updateParentTimeSpentIncremental(
-        task.parentId,
-        oldTimeSpentOnDay,
-        newTimeSpentOnDay,
-        stateAfterUpdate,
-      )
-    : stateAfterUpdate;
+  if (!task.parentId) {
+    return stateAfterUpdate;
+  }
+  let next = updateParentTimeSpentIncremental(
+    task.parentId,
+    oldTimeSpentOnDay,
+    newTimeSpentOnDay,
+    stateAfterUpdate,
+  );
+  let ancestorId = next.entities[task.parentId]?.parentId;
+  const visited = new Set<string>([task.parentId]);
+  while (ancestorId && !visited.has(ancestorId)) {
+    visited.add(ancestorId);
+    next = reCalcTimeSpentForParentIfParent(ancestorId, next);
+    ancestorId = next.entities[ancestorId]?.parentId;
+  }
+  return next;
 };
 
 export const updateTimeEstimateForTask = (
@@ -280,9 +305,18 @@ export const updateTimeEstimateForTask = (
             state,
           )
         : state;
-    return task.parentId
-      ? reCalcTimeEstimateForParentIfParent(task.parentId, stateAfterUpdate, upd)
-      : stateAfterUpdate;
+    if (!task.parentId) {
+      return stateAfterUpdate;
+    }
+    let next = reCalcTimeEstimateForParentIfParent(task.parentId, stateAfterUpdate, upd);
+    let ancestorId = next.entities[task.parentId]?.parentId;
+    const visited = new Set<string>([task.parentId]);
+    while (ancestorId && !visited.has(ancestorId)) {
+      visited.add(ancestorId);
+      next = reCalcTimeEstimateForParentIfParent(ancestorId, next);
+      ancestorId = next.entities[ancestorId]?.parentId;
+    }
+    return next;
   }
   return state;
 };
@@ -336,8 +370,28 @@ export const deleteTaskHelper = (
     );
   }
 
-  // Combine both lists to ensure all subtasks are removed
-  const allSubTaskIds = [...new Set([...payloadSubTaskIds, ...stateSubTaskIds])];
+  // Combine both lists, then walk nested descendants so a 3+ level tree
+  // cannot leave grandchildren behind.
+  const directSubTaskIds = [...new Set([...payloadSubTaskIds, ...stateSubTaskIds])];
+  const nestedIds = new Set(directSubTaskIds);
+  const queue = [...directSubTaskIds];
+  while (queue.length) {
+    const id = queue.shift() as string;
+    const child = state.entities[id];
+    const nested = [
+      ...(child?.subTaskIds ?? []),
+      ...(state.ids as string[]).filter(
+        (otherId) => state.entities[otherId]?.parentId === id,
+      ),
+    ];
+    for (const nestedId of nested) {
+      if (!nestedIds.has(nestedId) && nestedId !== taskToDelete.id) {
+        nestedIds.add(nestedId);
+        queue.push(nestedId);
+      }
+    }
+  }
+  const allSubTaskIds = [...nestedIds];
 
   if (allSubTaskIds.length > 0) {
     stateCopy = taskAdapter.removeMany(allSubTaskIds, stateCopy);
@@ -386,8 +440,9 @@ export const removeTaskFromParentSideEffects = (
   );
   // also update time spent for parent if it was not copied over from sub task
   if (!isWasLastSubTask || !isCopyTimesAfterLast) {
-    newState = reCalcTimeSpentForParentIfParent(parentId, newState);
-    newState = reCalcTimeEstimateForParentIfParent(parentId, newState);
+    newState = reCalcTimesForParentAndAncestors(parentId, newState);
+  } else if (parentTask.parentId) {
+    newState = reCalcTimesForParentAndAncestors(parentTask.parentId, newState);
   }
   return newState;
 };

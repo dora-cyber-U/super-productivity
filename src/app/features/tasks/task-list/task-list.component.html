@@ -57,11 +57,7 @@
       (cdkDragEnded)="onDragEnded()"
     >
       <ng-template cdkDragPreview>
-        @if (
-          !task.parentId &&
-          multiDrag.selectedIds().has(task.id) &&
-          multiDrag.selectionSize() > 1
-        ) {
+        @if (multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1) {
           <div class="task-drag-icon-preview is-multi">
             <mat-icon>assignment</mat-icon>
             <span class="task-drag-icon-preview-count">{{

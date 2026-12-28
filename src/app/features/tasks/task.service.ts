@@ -1058,9 +1058,6 @@ export class TaskService {
   }
 
   moveToProject(task: TaskWithSubTasks, projectId: string): void {
-    if (!!task.parentId) {
-      throw new Error('Wrong task model');
-    }
     this._store.dispatch(
       TaskSharedActions.moveToOtherProject({ task, targetProjectId: projectId }),
     );

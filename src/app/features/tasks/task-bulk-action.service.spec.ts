@@ -540,7 +540,7 @@ describe('TaskBulkActionService', () => {
         moveToProjectService.moveToProject.calls.allArgs().map(([task]) => task.id),
       ).toEqual(['second', 'first']);
     });
-    it('moves parents once per repeat config, skips subtasks and reports partial', async () => {
+    it('moves parents once per repeat config and includes nested tasks', async () => {
       select([
         t('r1', { repeatCfgId: 'cfg' }),
         t('r2', { repeatCfgId: 'cfg' }),
@@ -554,12 +554,12 @@ describe('TaskBulkActionService', () => {
       const movedIds = moveToProjectService.moveToProject.calls
         .allArgs()
         .map(([task]) => (task as Task).id);
-      expect(movedIds).toEqual(['plain', 'r1']);
+      expect(movedIds).toEqual(['plain', 'sub', 'r1']);
       expect(snackService.open).toHaveBeenCalledTimes(1);
       expect(snackService.open).toHaveBeenCalledWith(
         jasmine.objectContaining({
-          msg: T.F.TASK.MULTI_SELECT.S.MOVED_TO_PROJECT.PARTIAL,
-          translateParams: { count: 2, total: 3, projectTitle: 'Project 2' },
+          msg: T.F.TASK.MULTI_SELECT.S.MOVED_TO_PROJECT.OTHER,
+          translateParams: { count: 3, projectTitle: 'Project 2' },
         }),
       );
       expect(service.isFeedbackSuppressed()).toBeFalse();

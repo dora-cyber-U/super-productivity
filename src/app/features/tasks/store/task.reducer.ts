@@ -21,11 +21,11 @@ import { addTaskRepeatCfgToTask } from '../../task-repeat-cfg/store/task-repeat-
 import {
   deleteTaskHelper,
   getTaskById,
-  reCalcTimesForParentIfParent,
-  reCalcTimeSpentForParentIfParent,
+  reCalcTimesForParentAndAncestors,
   updateTimeSpentForTask,
 } from './task.reducer.util';
 import { taskAdapter } from './task.adapter';
+import { wouldCreateTaskCycle } from '../util/task-tree.util';
 import { moveItemAfterAnchor } from '../../work-context/store/work-context-meta.helper';
 import {
   arrayMoveLeft,
@@ -69,20 +69,7 @@ const wouldCreateCircularReference = (
   state: TaskState,
   taskId: string,
   newParentId: string,
-): boolean => {
-  // Check if newParentId is taskId itself or a descendant of taskId
-  let current = newParentId;
-  const visited = new Set<string>();
-
-  while (current) {
-    if (current === taskId) return true; // Would create cycle
-    if (visited.has(current)) return false; // Already visited, no cycle
-    visited.add(current);
-    const task = state.entities[current];
-    current = task?.parentId || '';
-  }
-  return false;
-};
+): boolean => wouldCreateTaskCycle(state, taskId, newParentId);
 
 // Normalize timeSpentOnDay at the data boundary so all consumers can trust the
 // invariant: timeSpentOnDay is always a valid object, never undefined. This mirrors
@@ -481,7 +468,7 @@ export const taskReducer = createReducer<TaskState>(
       },
       newState,
     );
-    newState = reCalcTimesForParentIfParent(oldPar.id, newState);
+    newState = reCalcTimesForParentAndAncestors(oldPar.id, newState);
 
     // for new parent add using anchor-based positioning
     const newParSubTaskIds = (newState.entities[newPar.id] as Task).subTaskIds;
@@ -494,15 +481,15 @@ export const taskReducer = createReducer<TaskState>(
       },
       newState,
     );
-    newState = reCalcTimesForParentIfParent(newPar.id, newState);
+    newState = reCalcTimesForParentAndAncestors(newPar.id, newState);
 
-    // change parent id for moving task
+    // Nesting never rewrites project membership: hierarchy and project stay
+    // independent, matching LeaderTask. Descendants keep their own projectId.
     newState = taskAdapter.updateOne(
       {
         id: taskId,
         changes: {
           parentId: newPar.id,
-          projectId: newPar.projectId,
         },
       },
       newState,
@@ -603,7 +590,7 @@ export const taskReducer = createReducer<TaskState>(
       },
     };
 
-    return reCalcTimesForParentIfParent(parentId, stateWithParentTask);
+    return reCalcTimesForParentAndAncestors(parentId, stateWithParentTask);
   }),
 
   on(toggleStart, (state) => {
@@ -658,7 +645,7 @@ export const taskReducer = createReducer<TaskState>(
     const newState = taskAdapter.updateMany(updateSubsAndMainWithoutSubs, state);
     // reCalc parents
     return parentTaskToReCalcIds.reduce(
-      (acc, parentId) => reCalcTimeSpentForParentIfParent(parentId, acc),
+      (acc, parentId) => reCalcTimesForParentAndAncestors(parentId, acc),
       newState,
     );
   }),

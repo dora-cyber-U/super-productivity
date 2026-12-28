@@ -3,6 +3,11 @@
 @use './task-base';
 @use './task-controls';
 
+.box.nest-target {
+  outline: 2px solid var(--c-accent);
+  background: var(--bg-lighter);
+}
+
 :host.isDragReady:not(.cdk-drag-placeholder) {
   background: var(--bg-lighter);
   box-shadow: var(--whiteframe-shadow-8dp);

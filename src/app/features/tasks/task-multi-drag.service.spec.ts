@@ -96,8 +96,8 @@ describe('TaskMultiDragService', () => {
     tasks.update((value) => ({ ...value, child: task('child', { parentId: 'a' }) }));
     selection.toggle('child');
     start();
-    expect(service.ids()).toEqual(['b', 'a']);
-    expect(service.selectionSize()).toBe(2);
+    expect(service.ids()).toEqual(['b', 'a', 'child']);
+    expect(service.selectionSize()).toBe(3);
   });
   it('previews all dragged parents in snapshot order and clears their visual state', () => {
     start();
@@ -106,12 +106,18 @@ describe('TaskMultiDragService', () => {
     service.clear();
     expect(service.draggedIds().size).toBe(0);
   });
-  it('does not group an unselected drag or a subtask drag', () => {
+  it('does not group an unselected drag', () => {
     start();
     service.start(tasks()['c']);
     expect(service.ids()).toEqual([]);
-    service.start(task('child', { parentId: 'a' }));
-    expect(service.ids()).toEqual([]);
+  });
+
+  it('groups a selected nested task with the rest of the selection', () => {
+    tasks.update((value) => ({ ...value, child: task('child', { parentId: 'a' }) }));
+    selection.toggle('a');
+    selection.toggle('child');
+    service.start(tasks()['child']);
+    expect(service.ids().length).toBeGreaterThan(1);
   });
   it('keeps the group for sidebar drops but not list drops outside project views', () => {
     isProjectContext$.next(false);

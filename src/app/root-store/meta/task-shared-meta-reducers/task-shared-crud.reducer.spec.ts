@@ -1137,12 +1137,27 @@ describe('taskSharedCrudMetaReducer', () => {
       );
     });
 
-    it('should not convert a task that already has subtasks', () => {
+    it('converts a task that already has subtasks and keeps the subtree', () => {
       const testState = createConvertToSubTaskState({ subTaskIds: ['child-task'] });
+      testState[TASK_FEATURE_NAME].entities['child-task'] = createMockTask({
+        id: 'child-task',
+        parentId: 'task1',
+        projectId: 'project1',
+      });
+      (testState[TASK_FEATURE_NAME].ids as string[]).push('child-task');
       const action = createConvertToSubTaskAction();
 
       metaReducer(testState, action);
-      expect(mockReducer).toHaveBeenCalledWith(testState, action);
+      expectStateUpdate(
+        expectTaskUpdates({
+          task1: { parentId: 'parent-task', subTaskIds: ['child-task'] },
+          'parent-task': { subTaskIds: ['task1'] },
+          'child-task': { parentId: 'task1' },
+        }),
+        action,
+        mockReducer,
+        testState,
+      );
     });
 
     it('should not convert scheduled, repeating, or issue-linked tasks', () => {
@@ -1166,14 +1181,44 @@ describe('taskSharedCrudMetaReducer', () => {
       });
     });
 
-    it('should not convert under a target parent that is itself a subtask', () => {
-      // Nesting under a subtask would create a third level the UI cannot render
-      // (orphaning the task) and leave the grandparent's time aggregation stale.
+    it('converts under a target parent that is itself a subtask', () => {
       const testState = createConvertToSubTaskState({}, { parentId: 'grandparent' });
+      testState[TASK_FEATURE_NAME].entities['grandparent'] = createMockTask({
+        id: 'grandparent',
+        projectId: 'project1',
+        subTaskIds: ['parent-task'],
+      });
+      (testState[TASK_FEATURE_NAME].ids as string[]).push('grandparent');
       const action = createConvertToSubTaskAction();
 
       metaReducer(testState, action);
-      expect(mockReducer).toHaveBeenCalledWith(testState, action);
+      expectStateUpdate(
+        expectTaskUpdates({
+          task1: { parentId: 'parent-task' },
+          'parent-task': { subTaskIds: ['task1'] },
+        }),
+        action,
+        mockReducer,
+        testState,
+      );
+    });
+
+    it('keeps the nested task projectId when the parent belongs to another project', () => {
+      const testState = createConvertToSubTaskState(
+        { projectId: 'project1' },
+        { projectId: 'project2' },
+      );
+      const action = createConvertToSubTaskAction();
+
+      metaReducer(testState, action);
+      expectStateUpdate(
+        expectTaskUpdates({
+          task1: { parentId: 'parent-task', projectId: 'project1' },
+        }),
+        action,
+        mockReducer,
+        testState,
+      );
     });
 
     it('should not convert a task onto itself', () => {
@@ -2194,7 +2239,7 @@ describe('taskSharedCrudMetaReducer', () => {
       );
     });
 
-    it('should ignore direct project changes on subtasks', () => {
+    it('applies direct project changes on nested tasks', () => {
       const testState = createStateWithExistingTasks(['task1'], ['subtask1']);
       testState[TASK_FEATURE_NAME].entities.task1 = createMockTask({
         id: 'task1',
@@ -2223,7 +2268,7 @@ describe('taskSharedCrudMetaReducer', () => {
 
       expectStateUpdate(
         expectTaskUpdate('subtask1', {
-          projectId: 'project1',
+          projectId: 'project2',
           title: 'Updated subtask',
         }),
         action,

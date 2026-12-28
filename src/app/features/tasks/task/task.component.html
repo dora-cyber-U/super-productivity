@@ -8,7 +8,10 @@
   (swipeLeft)="openContextMenu()"
 >
   <div class="inner-wrapper">
-    <div class="box"></div>
+    <div
+      class="box"
+      [class.nest-target]="isNestTarget()"
+    ></div>
 
     <div
       (mouseenter)="isFirstLineHover = true"

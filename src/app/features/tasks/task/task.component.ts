@@ -20,6 +20,8 @@ import { TaskService } from '../task.service';
 import { TaskDuplicateService } from '../task-duplicate.service';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
 import { TaskMultiSelectService } from '../task-multi-select.service';
+import { TaskNestDropService } from '../task-nest-drop.service';
+import { TaskNestService } from '../task-nest.service';
 import { TaskMoveToProjectService } from '../task-move-to-project.service';
 import { isMultiSelectModifierEvent } from '../../../util/is-multi-select-modifier-event';
 import { Subscription } from 'rxjs';
@@ -163,6 +165,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '[class.isCurrent]': 'isCurrent()',
     '[class.isSelected]': 'isSelected()',
     '[class.isMultiSelected]': 'isMultiSelected()',
+    '[class.isNestTarget]': 'isNestTarget()',
     '[class.isTouchSelectionMode]': 'isTouchSelectionMode()',
     '[class.hasNoSubTasks]': 'task().subTaskIds.length === 0',
     '[class.isDragReady]': 'isDragReady()',
@@ -220,6 +223,8 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _plannerService = inject(PlannerService);
   private readonly _addSubtaskInputService = inject(AddSubtaskInputService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
+  private readonly _nestDrop = inject(TaskNestDropService);
+  private readonly _nest = inject(TaskNestService);
   private readonly _taskMoveToProjectService = inject(TaskMoveToProjectService);
   private readonly _issueSyncState = inject(IssueSyncStateService);
 
@@ -241,6 +246,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   // Ctrl/Cmd+A, touch tap in selection mode).
   // One O(1) Set lookup per row per selection change; see TaskMultiSelectService.
   isMultiSelected = computed(() => this._multiSelect.selectedIds().has(this.task().id));
+  isNestTarget = computed(() => this._nestDrop.targetId() === this.task().id);
   isTouchSelectionMode = this._multiSelect.isTouchSelectionMode;
   isShowCloseButton = computed(() => {
     // Only show close button when task is selected AND not on mobile (bottom panel)
@@ -926,6 +932,14 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     );
   }
 
+  indentTask(): void {
+    void this._nest.indent(this.task().id).then(() => this.focusSelf());
+  }
+
+  outdentTask(): void {
+    void this._nest.outdent(this.task().id).then(() => this.focusSelf());
+  }
+
   /**
    * A view's own rows (subtasks shown on their own included) are ordered by
    * the view, never by the stale active context. Nested subtasks keep their
@@ -1167,8 +1181,8 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   addSubTask(): void {
     const task = this.task();
-    const parentId = task.parentId || task.id;
-    if (!task.parentId && task._hideSubTasksMode === HideSubTasksMode.HideAll) {
+    const parentId = task.id;
+    if (task._hideSubTasksMode === HideSubTasksMode.HideAll) {
       this._taskService.showSubTasks(task.id);
     }
     this._addSubtaskInputService.requestOpen(parentId);

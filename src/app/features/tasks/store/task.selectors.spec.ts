@@ -388,6 +388,51 @@ describe('Task Selectors', () => {
       expect(result?.subTasks.length).toBe(2);
     });
 
+    it('attaches nested subtasks through three levels', () => {
+      const nestedState: TaskState = {
+        ...mockState[TASK_FEATURE_NAME],
+        ids: ['root', 'child', 'grand', 'great'],
+        entities: {
+          root: {
+            ...mockTasks.task1,
+            id: 'root',
+            subTaskIds: ['child'],
+          },
+          child: {
+            ...mockTasks.subtask1,
+            id: 'child',
+            parentId: 'root',
+            subTaskIds: ['grand'],
+          },
+          grand: {
+            ...mockTasks.subtask1,
+            id: 'grand',
+            parentId: 'child',
+            subTaskIds: ['great'],
+          },
+          great: {
+            ...mockTasks.subtask1,
+            id: 'great',
+            parentId: 'grand',
+            subTaskIds: [],
+          },
+        },
+      };
+      const mapped = fromSelectors.mapSubTasksToTask(
+        nestedState.entities['root'] as Task,
+        nestedState,
+      );
+      const child = mapped?.subTasks[0] as TaskWithSubTasks;
+      const grand = child.subTasks[0] as TaskWithSubTasks;
+      const great = grand.subTasks[0] as TaskWithSubTasks;
+      expect(child.id).toBe('child');
+      expect(grand.id).toBe('grand');
+      expect(great.id).toBe('great');
+      expect(fromSelectors.flattenTasks(mapped ? [mapped] : []).map((t) => t.id)).toEqual(
+        ['root', 'child', 'grand', 'great'],
+      );
+    });
+
     // #9946: this used to return a truthy `{ subTasks: [] }` stub with no id,
     // which defeated every `if (!task)` guard downstream.
     it('should return undefined for an unknown task id', () => {
@@ -1522,7 +1567,7 @@ describe('Task Selectors', () => {
         const r2 = sel(wrap(makeTaskState([p, s2])));
 
         expect(r2[0]).not.toBe(r1[0]); // parent rebuilt
-        expect(r2[0].subTasks[0]).toBe(s2); // reflects the changed subtask entity
+        expect(r2[0].subTasks[0].id).toBe(s2.id); // reflects the changed subtask entity
         expect(r2[0].subTasks[0].timeSpent).toBe(500);
       });
 

@@ -148,6 +148,13 @@ const handleApplyShortSyntax = (
   // Recalculate parent's timeEstimate if this task has a parent and timeEstimate was changed
   if (hasTimeEstimateChange && currentTask.parentId) {
     taskState = reCalcTimeEstimateForParentIfParent(currentTask.parentId, taskState);
+    let ancestorId = taskState.entities[currentTask.parentId]?.parentId;
+    const visited = new Set<string>([currentTask.parentId]);
+    while (ancestorId && !visited.has(ancestorId)) {
+      visited.add(ancestorId);
+      taskState = reCalcTimeEstimateForParentIfParent(ancestorId, taskState);
+      ancestorId = taskState.entities[ancestorId]?.parentId;
+    }
   }
 
   updatedState = { ...updatedState, [TASK_FEATURE_NAME]: taskState };

@@ -191,6 +191,8 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     selectNextTask: 'J',
     moveTaskUp: 'Ctrl+Shift+ArrowUp',
     moveTaskDown: 'Ctrl+Shift+ArrowDown',
+    indentTask: 'Ctrl+ArrowRight',
+    outdentTask: 'Ctrl+ArrowLeft',
     moveTaskToTop: 'Ctrl+Alt+ArrowUp',
     moveTaskToBottom: 'Ctrl+Alt+ArrowDown',
     moveToBacklog: 'Shift+B',
