@@ -49,6 +49,7 @@ import {
   snapMinutes,
 } from './calendar-day.util';
 import { getDbDateStr } from '../../util/get-db-date-str';
+import { INBOX_PROJECT } from '../project/project.const';
 
 type DayDragMode = 'move' | 'resize' | 'fromAllDay';
 
@@ -321,6 +322,10 @@ export class CalendarDayViewComponent {
     return !!s && s.id === id && !s.touchPending;
   }
 
+  onScaleClick(ev: MouseEvent): void {
+    this.onScaleDblClick(ev);
+  }
+
   onScaleDblClick(ev: MouseEvent): void {
     if (this.drag()) {
       return;
@@ -525,6 +530,7 @@ export class CalendarDayViewComponent {
     this._tasks.add(title, false, {
       dueWithTime,
       timeEstimate: this.step() * 60 * 1000,
+      projectId: INBOX_PROJECT.id,
     });
     this.composer.set(null);
   }

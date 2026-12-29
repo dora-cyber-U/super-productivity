@@ -276,6 +276,7 @@
     },
     "CALENDAR_PANEL": {
       "ADD_AT_TIME": "Нова задача на {{time}}",
+      "ADD_ON_DAY": "Нова задача на {{day}}",
       "ALL_DAY": "Весь день",
       "COLLAPSE": "Згорнути календар",
       "CURRENT_TIME": "Поточний час",

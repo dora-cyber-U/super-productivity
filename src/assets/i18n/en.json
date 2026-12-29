@@ -301,6 +301,7 @@
     },
     "CALENDAR_PANEL": {
       "ADD_AT_TIME": "New task at {{time}}",
+      "ADD_ON_DAY": "New task on {{day}}",
       "ALL_DAY": "All day",
       "COLLAPSE": "Collapse calendar",
       "CURRENT_TIME": "Current time",

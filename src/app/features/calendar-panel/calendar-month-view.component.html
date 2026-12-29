@@ -30,6 +30,7 @@
             [class.is-today]="cell.isToday"
             [class.is-outside]="cell.isOutside"
             [class.is-drop-target]="isDropTarget(cell.day)"
+            (click)="onEmptyDayClick($event, cell.day)"
           >
             <button
               type="button"
@@ -74,6 +75,27 @@
               <span class="month-more">{{
                 T.F.CALENDAR_PANEL.MORE_TASKS | translate: { count: cell.overflow }
               }}</span>
+            }
+            @if (composerDay() === cell.day) {
+              <form
+                class="day-composer"
+                (submit)="commitComposer(); $event.preventDefault()"
+                (click)="$event.stopPropagation()"
+              >
+                <input
+                  type="text"
+                  [attr.aria-label]="
+                    T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: cell.day }
+                  "
+                  [attr.placeholder]="
+                    T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: cell.day }
+                  "
+                  [ngModel]="composerTitle()"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="composerTitle.set($event)"
+                  (keydown.escape)="cancelComposer()"
+                />
+              </form>
             }
           </div>
         }

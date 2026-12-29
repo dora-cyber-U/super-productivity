@@ -7,7 +7,9 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../t.const';
@@ -16,13 +18,14 @@ import { markOverlappingIds } from './calendar-day-drag.util';
 import { CalendarPeriodDrag, bindCalendarItemFocusRestore } from './calendar-period-drag';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { TaskService } from '../tasks/task.service';
+import { INBOX_PROJECT } from '../project/project.const';
 
 @Component({
   selector: 'calendar-week-view',
   templateUrl: './calendar-week-view.component.html',
   styleUrl: './calendar-week-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [FormsModule, TranslatePipe],
 })
 export class CalendarWeekViewComponent {
   private readonly _dt = inject(DateTimeFormatService);
@@ -48,6 +51,8 @@ export class CalendarWeekViewComponent {
   readonly openDay = output<string>();
 
   readonly drag = this._drag.state;
+  readonly composerDay = signal<string | null>(null);
+  readonly composerTitle = signal('');
   readonly overlapByDay = computed(() => {
     const map = new Map<string, ReadonlySet<string>>();
     for (const day of this.days()) {
@@ -116,6 +121,35 @@ export class CalendarWeekViewComponent {
       return;
     }
     this.openDay.emit(day);
+  }
+
+  onEmptyDayClick(ev: MouseEvent, day: string): void {
+    if (this.drag()?.active) {
+      return;
+    }
+    const target = ev.target as Element | null;
+    if (target?.closest('.week-task, .week-day-head, input, button, a')) {
+      return;
+    }
+    this.composerDay.set(day);
+    this.composerTitle.set('');
+  }
+
+  commitComposer(): void {
+    const day = this.composerDay();
+    const title = this.composerTitle().trim();
+    if (!day || !title) {
+      this.composerDay.set(null);
+      return;
+    }
+    this._tasks.add(title, false, { dueDay: day, projectId: INBOX_PROJECT.id });
+    this.composerDay.set(null);
+    this.composerTitle.set('');
+  }
+
+  cancelComposer(): void {
+    this.composerDay.set(null);
+    this.composerTitle.set('');
   }
 
   onItemBlur(): void {

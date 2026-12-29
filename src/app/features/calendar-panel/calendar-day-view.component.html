@@ -41,6 +41,7 @@
   data-cal-scale="true"
   [attr.data-cal-day]="day()"
   [style.height.px]="scaleHeight()"
+  (click)="onScaleClick($event)"
   (dblclick)="onScaleDblClick($event)"
   (keydown)="onScaleKeydown($event)"
 >

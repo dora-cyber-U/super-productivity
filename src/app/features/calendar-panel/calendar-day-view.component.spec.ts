@@ -133,6 +133,24 @@ describe('CalendarDayViewComponent', () => {
     expect(backlog).toBe(false);
     expect(additional.dueWithTime).toBe(START + tenHoursMs);
     expect(additional.timeEstimate).toBe(30 * 60 * 1000);
+    expect(additional.projectId).toBe('INBOX_PROJECT');
+  });
+
+  it('creates a task with dueWithTime on a single click of an empty slot', () => {
+    const cmp = render();
+    const scale = fixture.nativeElement.querySelector('.scale') as HTMLElement;
+    const y = (10 / 24) * CALENDAR_DAY_HEIGHT_PX;
+    spyOn(scale, 'getBoundingClientRect').and.returnValue({ top: 0 } as DOMRect);
+
+    scale.dispatchEvent(
+      new MouseEvent('click', { clientY: y, bubbles: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.day-composer input')).toBeTruthy();
+    cmp.onComposerTitle('Click slot');
+    cmp.commitComposer();
+    expect(add).toHaveBeenCalled();
   });
 
   it('accounts for scale scrollTop when mapping a double-click to time', () => {

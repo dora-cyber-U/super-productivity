@@ -9,6 +9,7 @@
       [attr.data-cal-day]="dayView.day"
       [class.is-today]="dayView.day === today()"
       [class.is-drop-target]="isDropTarget(dayView.day)"
+      (click)="onEmptyDayClick($event, dayView.day)"
     >
       <button
         type="button"
@@ -73,6 +74,26 @@
           </li>
         }
       </ul>
+      @if (composerDay() === dayView.day) {
+        <form
+          class="day-composer"
+          (submit)="commitComposer(); $event.preventDefault()"
+        >
+          <input
+            type="text"
+            [attr.aria-label]="
+              T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: dayView.day }
+            "
+            [attr.placeholder]="
+              T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: dayView.day }
+            "
+            [ngModel]="composerTitle()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="composerTitle.set($event)"
+            (keydown.escape)="cancelComposer()"
+          />
+        </form>
+      }
     </section>
   }
 </div>
