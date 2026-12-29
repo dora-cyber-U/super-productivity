@@ -104,6 +104,7 @@ import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../issue/issue.const';
 import {
+  countTaskDescendants,
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
 } from '../util/get-task-delete-confirm';
@@ -930,7 +931,12 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     ) {
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: getTaskDeleteConfirmData(this.task(), undefined, isNoLongerListed),
+          data: getTaskDeleteConfirmData(
+            this.task(),
+            undefined,
+            isNoLongerListed,
+            countTaskDescendants(this.task()),
+          ),
         })
         .afterClosed()
         .pipe(takeUntilDestroyed(this._destroyRef))

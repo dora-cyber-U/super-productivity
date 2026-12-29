@@ -2055,7 +2055,11 @@
         "UPDATE_ISSUE_DATA": "Update issue data"
       },
       "D_CONFIRM_DELETE": {
-        "MSG": "Are you sure you want to delete the task \"{{title}}\"?",
+        "TITLE": "Delete task?",
+        "MSG": "“{{title}}”",
+        "MSG_WITH_SUBS_ONE": "“{{title}}”\n{{count}} subtask will be deleted with it.",
+        "MSG_WITH_SUBS_FEW": "“{{title}}”\n{{count}} subtasks will be deleted with it.",
+        "MSG_WITH_SUBS_MANY": "“{{title}}”\n{{count}} subtasks will be deleted with it.",
         "MSG_PLAINSPACE": "Delete the task \"{{title}}\"? It is also deleted in Plainspace for everyone in the Space.",
         "OK": "Delete"
       },
@@ -2265,6 +2269,9 @@
         "DEADLINE_REMOVED": "Deadline removed",
         "DEADLINE_SET": "Deadline set for {{date}}",
         "DELETED": "Deleted task \"{{title}}\"",
+        "DELETED_SHORT": "Task deleted",
+        "DELETED_WITH_SUBS": "Deleted task and {{count}} subtasks",
+        "RESTORE": "Restore",
         "DELETED_FIND_IN_HISTORY": "Deleted task \"{{title}}\". For {{days}} days, you can restore it from History → Recently deleted.",
         "DELETED_FIND_IN_SEARCH": "Deleted task \"{{title}}\". Search still finds it for {{days}} days.",
         "EMPTY_TITLE_VIA_APP_URI": "Task title was empty, no task was added",

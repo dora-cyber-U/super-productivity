@@ -24,6 +24,7 @@
     @if (!data.hideCancelButton) {
       <button
         #cancelButton
+        [attr.cdkFocusInitial]="data.isFocusCancel ? '' : null"
         (click)="close(false)"
         mat-button
         type="button"
@@ -38,7 +39,8 @@
       [attr.cdkFocusInitial]="data.isFocusConfirm ? '' : null"
       (click)="close(true)"
       e2e="confirmBtn"
-      color="primary"
+      [color]="data.isDanger ? 'warn' : 'primary'"
+      [class.is-danger]="data.isDanger"
       type="button"
       mat-flat-button
       (keydown.ArrowLeft)="!data.hideCancelButton && focusCancelButton()"

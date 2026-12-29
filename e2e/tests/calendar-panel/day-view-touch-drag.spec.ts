@@ -84,6 +84,9 @@ test.describe('Calendar day view touch drag', () => {
       });
     });
 
+    // The swipe scrolls the scale, which can move the 10:00 block above the
+    // visible area. Bring it back before the long-press drag.
+    await moveBlock.scrollIntoViewIfNeeded();
     const mid = await moveBlock.boundingBox();
     if (!mid) {
       throw new Error('block has no box after swipe');

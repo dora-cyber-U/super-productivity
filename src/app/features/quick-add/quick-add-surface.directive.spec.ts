@@ -52,6 +52,12 @@ describe('QuickAddSurfaceDirective', () => {
   };
 
   beforeEach(() => {
+    // A previous spec can leave an input focused or a menu node in the document.
+    // Type-anywhere then refuses the key and this file fails only in the full run.
+    (document.activeElement as HTMLElement | null)?.blur();
+    document
+      .querySelectorAll('.mat-mdc-menu-panel, .cdk-drag-preview, .cdk-overlay-pane')
+      .forEach((node) => node.remove());
     isMultiSelectActive.set(false);
     selectedTaskId.set(null);
     draftState.set('idle');

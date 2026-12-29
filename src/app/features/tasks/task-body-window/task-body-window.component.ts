@@ -28,6 +28,11 @@ import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { TaskService } from '../task.service';
 import { TaskBodyWindowStateService } from './task-body-window-state.service';
+import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
+import {
+  countTaskDescendants,
+  getTaskDeleteConfirmData,
+} from '../util/get-task-delete-confirm';
 import {
   TASK_BODY_WINDOW_COLLAPSED_HEIGHT_PX,
   clampTaskBodyWindowHeight,
@@ -212,8 +217,18 @@ export class TaskBodyWindowComponent {
     if (!task) {
       return;
     }
-    this._taskService.remove(task);
-    this._taskService.setSelectedId(null);
+    const count = countTaskDescendants(task);
+    this._dialog
+      .open(DialogConfirmComponent, {
+        data: getTaskDeleteConfirmData(task, task.title, false, count),
+      })
+      .afterClosed()
+      .subscribe((isConfirm) => {
+        if (isConfirm) {
+          this._taskService.remove(task);
+          this._taskService.setSelectedId(null);
+        }
+      });
   }
 
   addAttachment(): void {

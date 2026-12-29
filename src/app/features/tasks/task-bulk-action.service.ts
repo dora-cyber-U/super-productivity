@@ -32,6 +32,7 @@ import { remindOptionToMilliseconds } from './util/remind-option-to-milliseconds
 import { getDeadlineAutoPlanFields } from './util/get-deadline-auto-plan-fields';
 import { playDoneSound } from './util/play-done-sound';
 import {
+  countTaskDescendants,
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
 } from './util/get-task-delete-confirm';
@@ -208,18 +209,12 @@ export class TaskBulkActionService {
     }
     const withSubTasks = await this._withSubTasks(task);
     const count = withSubTasks
-      ? this._countDescendants(withSubTasks)
+      ? countTaskDescendants(withSubTasks)
       : task.subTaskIds.length;
     const isConfirm = await firstValueFrom(
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: {
-            okTxt: T.F.TASK.D_CONFIRM_DELETE.OK,
-            cancelTxt: T.G.CANCEL,
-            message: T.F.TASK_TABLE.DELETE_CONFIRM,
-            isFocusConfirm: true,
-            translateParams: { title: task.title, count },
-          },
+          data: getTaskDeleteConfirmData(task, task.title, false, count),
         })
         .afterClosed(),
     );

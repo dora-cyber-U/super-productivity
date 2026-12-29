@@ -422,6 +422,7 @@ body {
   --system-surface: var(--bg, #f8f8f7);
 
   // Window and table headers. One definition per theme; every header reads these.
+  --danger: #c62828;
   --bg-header-top: #dce0e8;
   --bg-header-bottom: #cfd5df;
   --border-header: #9ea6b4;
@@ -460,6 +461,7 @@ body.isDarkTheme {
   --focus-ring: var(--brand);
   --system-surface: var(--bg, #131314);
 
+  --danger: #c93c3c;
   --bg-header-top: #2b313b;
   --bg-header-bottom: #232830;
   --border-header: #5c6574;

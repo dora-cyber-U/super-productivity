@@ -1918,7 +1918,12 @@
         "UPDATE_ISSUE_DATA": "Оновити дані завдання"
       },
       "D_CONFIRM_DELETE": {
-        "MSG": "Ви впевнені, що хочете видалити завдання \"{{title}}\"?",
+        "TITLE": "Видалити задачу?",
+        "MSG": "„{{title}}“",
+        "MSG_WITH_SUBS_ONE": "„{{title}}“\nРазом із нею буде видалено {{count}} підзадачу.",
+        "MSG_WITH_SUBS_FEW": "„{{title}}“\nРазом із нею буде видалено {{count}} підзадачі.",
+        "MSG_WITH_SUBS_MANY": "„{{title}}“\nРазом із нею буде видалено {{count}} підзадач.",
+        "MSG_PLAINSPACE": "Видалити завдання \"{{title}}\"? Його також буде видалено в Plainspace для всіх у Space.",
         "OK": "Видалити"
       },
       "D_CONFIRM_SHORT_SYNTAX_NEW_TAG": {
@@ -2093,6 +2098,9 @@
         "DEADLINE_REMOVED": "Дедлайн видалено",
         "DEADLINE_SET": "Дедлайн встановлено на {{date}}",
         "DELETED": "Видалено завдання \"{{title}}\"",
+        "DELETED_SHORT": "Задачу видалено",
+        "DELETED_WITH_SUBS": "Видалено задачу і {{count}} підзадач",
+        "RESTORE": "Повернути",
         "EMPTY_TITLE_VIA_APP_URI": "Назва завдання була порожньою, завдання не додано",
         "FOUND_MOVE_FROM_BACKLOG": "Переміщено завдання <strong>{{title}}</strong> з беклогу до Сьогодні",
         "FOUND_MOVE_FROM_OTHER_LIST": "Додано завдання <strong>{{title}}</strong> з <strong>{{contextTitle}}</strong> до поточного списку",
