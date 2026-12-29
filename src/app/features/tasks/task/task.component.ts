@@ -249,6 +249,12 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isLeaderTaskTable = input(false);
   nestingLevel = input(0);
   parentProjectId = input<string | null>(null);
+  isLastSibling = input(true);
+  ancestorContinues = input<readonly boolean[]>([]);
+  childAncestorContinues = computed(() => [
+    ...this.ancestorContinues(),
+    !this.isLastSibling(),
+  ]);
   isZebraOdd = input(false);
   showDoneAnimation = signal(false);
   showUndoneAnimation = signal(false);

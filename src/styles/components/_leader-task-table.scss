@@ -62,8 +62,62 @@ task.isLeaderTaskTable {
     display: flex;
     align-items: center;
     min-width: 0;
+    position: relative;
     padding-left: calc(var(--lt-nest, 0) * var(--tree-indent));
     border-right: 1px dotted var(--grid-dot);
+  }
+
+  .lt-tree-connectors {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .lt-tree-vline,
+  .lt-tree-elbow::before {
+    position: absolute;
+    width: 1px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--tree-connector) 0 2px,
+      transparent 2px 3px
+    );
+  }
+
+  .lt-tree-vline {
+    top: 0;
+    bottom: 0;
+  }
+
+  .lt-tree-elbow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .lt-tree-elbow::before {
+    content: '';
+    left: 0;
+    top: 0;
+    bottom: 0;
+  }
+
+  .lt-tree-elbow.is-last::before {
+    bottom: 50%;
+  }
+
+  .lt-tree-elbow::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: 1px;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--tree-connector) 0 2px,
+      transparent 2px 3px
+    );
   }
 
   done-toggle,

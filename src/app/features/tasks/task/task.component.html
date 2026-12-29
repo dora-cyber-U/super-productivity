@@ -30,6 +30,27 @@
         class="title-and-left-btns-wrapper"
         (click)="titleBarClick($event)"
       >
+        @if (isLeaderTaskTable() && nestingLevel() > 0) {
+          <span
+            class="lt-tree-connectors"
+            aria-hidden="true"
+          >
+            @for (continues of ancestorContinues(); track $index) {
+              @if (continues) {
+                <span
+                  class="lt-tree-vline"
+                  [style.left.px]="$index * 20 + 32"
+                ></span>
+              }
+            }
+            <span
+              class="lt-tree-elbow"
+              [class.is-last]="isLastSibling()"
+              [style.left.px]="(nestingLevel() - 1) * 20 + 32"
+              [style.width.px]="12"
+            ></span>
+          </span>
+        }
         @if (isTouchSelectionMode()) {
           <!-- Selection ring, not a checkmark: a check means done. -->
           <div
@@ -484,6 +505,7 @@
           [isHideDone]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
           [isSubTaskList]="true"
           [nestingLevel]="nestingLevel() + 1"
+          [ancestorContinues]="childAncestorContinues()"
           [parentProjectId]="t.projectId"
           [listModelId]="t.id"
           [parentId]="t.id"

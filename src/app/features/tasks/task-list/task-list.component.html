@@ -45,6 +45,8 @@
       [isLeaderTaskTable]="true"
       [nestingLevel]="nestingLevel()"
       [parentProjectId]="parentProjectId()"
+      [isLastSibling]="i === displayTasks().length - 1"
+      [ancestorContinues]="ancestorContinues()"
       [isZebraOdd]="!!stripeMap().get(task.id)"
       [isBacklog]="isBacklog()"
       [task]="task"

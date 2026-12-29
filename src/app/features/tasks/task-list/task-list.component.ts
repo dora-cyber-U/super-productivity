@@ -190,6 +190,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   isSubTaskList = input(false);
   nestingLevel = input(0);
   parentProjectId = input<string | null>(null);
+  ancestorContinues = input<readonly boolean[]>([]);
 
   currentTaskId = toSignal(this._taskService.currentTaskId$);
   dropModelDataForList = computed<DropModelDataForList>(() => {

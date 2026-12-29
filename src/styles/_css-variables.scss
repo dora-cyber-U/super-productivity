@@ -423,6 +423,9 @@ body {
 
   // Window and table headers. One definition per theme; every header reads these.
   --danger: #c62828;
+  --tree-connector: #9aa1ac;
+  --status-overdue: #c62828;
+  --text-secondary: #5c6570;
   --bg-header-top: #dce0e8;
   --bg-header-bottom: #cfd5df;
   --border-header: #9ea6b4;
@@ -462,6 +465,9 @@ body.isDarkTheme {
   --system-surface: var(--bg, #131314);
 
   --danger: #c93c3c;
+  --tree-connector: #6b7480;
+  --status-overdue: #ef9a9a;
+  --text-secondary: #a8b0ba;
   --bg-header-top: #2b313b;
   --bg-header-bottom: #232830;
   --border-header: #5c6574;
