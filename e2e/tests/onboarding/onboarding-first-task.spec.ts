@@ -116,7 +116,7 @@ test.describe('First-run onboarding', () => {
     await expect(hint).toContainText(MORE_FALLBACK);
     await expect(
       page.locator('task').filter({ hasText: 'Optional: getting started tips' }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     assertNoRuntimeBrowserErrors(runtimeErrors, 'onboarding inbox');
     await page.close();
   });

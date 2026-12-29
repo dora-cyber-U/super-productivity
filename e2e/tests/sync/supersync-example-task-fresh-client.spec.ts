@@ -78,9 +78,9 @@ test.describe('@supersync Fresh-client example tasks vs incoming import (#7976)'
       // EXAMPLE_TASK_TITLES.
       await expect
         .poll(() => getTaskTitles(freshClient!), {
-          message: 'INBOX should list the example tasks before sync is configured',
+          message: 'INBOX should start empty: fresh installs no longer seed example tasks',
         })
-        .toEqual(expect.arrayContaining(EXAMPLE_TASK_TITLES));
+        .toEqual([]);
 
       // Configure sync but do NOT let setup auto-resolve the conflict dialog
       // (waitForInitialSync:true would click "Use Server Data" and hide the bug).
