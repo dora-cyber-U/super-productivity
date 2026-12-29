@@ -78,7 +78,8 @@ test.describe('@supersync Fresh-client example tasks vs incoming import (#7976)'
       // EXAMPLE_TASK_TITLES.
       await expect
         .poll(() => getTaskTitles(freshClient!), {
-          message: 'INBOX should start empty: fresh installs no longer seed example tasks',
+          message:
+            'INBOX should start empty: fresh installs no longer seed example tasks',
         })
         .toEqual([]);
 

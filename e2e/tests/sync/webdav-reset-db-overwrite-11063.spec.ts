@@ -182,9 +182,9 @@ test.describe('@webdav Reset local DB with sync re-configured (#11063)', () => {
 
         // Local tasks are gone, and a fresh start no longer seeds example tasks.
         await pageA.goto(INBOX_URL);
-        await expect(
-          pageA.locator('task', { hasText: EXAMPLE_TASK_TITLE }),
-        ).toHaveCount(0);
+        await expect(pageA.locator('task', { hasText: EXAMPLE_TASK_TITLE })).toHaveCount(
+          0,
+        );
         await expect(pageA.locator('task', { hasText: SNAPSHOT_ONLY_TASK })).toHaveCount(
           0,
         );
