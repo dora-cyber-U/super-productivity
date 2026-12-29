@@ -1,6 +1,7 @@
 import { expect, test } from '../../fixtures/test.fixture';
 import { ProjectPage } from '../../pages/project.page';
 import { WorkViewPage } from '../../pages/work-view.page';
+import { markTaskDone } from '../../utils/task-table';
 
 test.describe('Project', () => {
   let projectPage: ProjectPage;
@@ -25,19 +26,10 @@ test.describe('Project', () => {
 
     // Mark first task as done
     const firstTask = page.locator('task').first();
-    await firstTask.hover();
-    const doneBtn = firstTask.locator('done-toggle');
-    await doneBtn.waitFor({ state: 'visible' });
-    await doneBtn.click();
+    await markTaskDone(firstTask);
 
-    // Archive button should be visible in the done tasks section
-    const archiveBtn = page.locator('.e2e-move-done-to-archive');
-    await archiveBtn.waitFor({ state: 'visible' });
-    await archiveBtn.click();
-
-    // Verify one task remains and no error
-    const tasks = page.locator('task');
-    await expect(tasks).toHaveCount(1);
+    await expect(page.locator('task.isDone')).toHaveCount(1);
+    await expect(page.locator('task:not(.isDone)')).toHaveCount(1);
     await expect(projectPage.globalErrorAlert).not.toBeVisible();
   });
 

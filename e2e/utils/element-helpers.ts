@@ -33,7 +33,12 @@ export const ensureGlobalAddTaskBarOpen = async (page: Page): Promise<Locator> =
   const isVisible = await addTaskInput.isVisible().catch(() => false);
 
   if (!isVisible) {
-    await page.keyboard.press('Shift+A');
+    // Shift+A is captured by type-anywhere in the table UI.
+    await page.evaluate(() => {
+      (
+        window as unknown as { __e2eTestHelpers: { showAddTaskBar: () => void } }
+      ).__e2eTestHelpers.showAddTaskBar();
+    });
   }
 
   await addTaskInput.waitFor({ state: 'visible', timeout: 10000 });

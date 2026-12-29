@@ -4,31 +4,24 @@ import { cssSelectors } from '../constants/selectors';
 import { calendarNextMonthBtn } from './element-helpers';
 import { fillTimeInput } from './time-input-helper';
 
-// Selectors for scheduling
-const DETAIL_PANEL_BTN = '.show-additional-info-btn';
-const DETAIL_PANEL_SELECTOR = 'task-detail-panel';
-const DETAIL_PANEL_SCHEDULE_ITEM =
-  'task-detail-item:has(mat-icon:text("alarm")), ' +
-  'task-detail-item:has(mat-icon:text("today")), ' +
-  'task-detail-item:has(mat-icon:text("schedule"))';
-const RIGHT_PANEL = '.right-panel';
+const BODY_WINDOW = 'task-body-window.is-open';
 const DIALOG_CONTAINER = 'mat-dialog-container';
 const DIALOG_SUBMIT = 'mat-dialog-actions button[color="primary"]';
 
 /**
- * Closes the task detail panel if it's currently open.
+ * Closes the task body window if it's currently open.
  */
 export const closeDetailPanelIfOpen = async (page: Page): Promise<void> => {
-  const detailPanel = page.locator(DETAIL_PANEL_SELECTOR).first();
-  const isVisible = await detailPanel.isVisible().catch(() => false);
+  const bodyWindow = page.locator(BODY_WINDOW).first();
+  const isVisible = await bodyWindow.isVisible().catch(() => false);
   if (isVisible) {
     await page.keyboard.press('Escape');
-    await detailPanel.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    await bodyWindow.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
   }
 };
 
 /**
- * Opens the detail panel for a task by hovering and clicking the detail button.
+ * Opens the task body window by clicking the table row.
  *
  * @param page - Playwright page object
  * @param task - Locator for the task element
@@ -36,25 +29,17 @@ export const closeDetailPanelIfOpen = async (page: Page): Promise<void> => {
 export const openTaskDetailPanel = async (page: Page, task: Locator): Promise<void> => {
   await task.waitFor({ state: 'visible' });
   await task.scrollIntoViewIfNeeded();
-  await task.hover();
-
-  const detailBtn = task.locator(DETAIL_PANEL_BTN).first();
-  if (await detailBtn.isVisible().catch(() => false)) {
-    await detailBtn.click();
+  const row = task.locator('.first-line').first();
+  if ((await row.count()) > 0) {
+    await row.click();
   } else {
     await task.click();
   }
-
-  // Wait for detail panel to be visible
-  await page
-    .locator(RIGHT_PANEL)
-    .or(page.locator(DETAIL_PANEL_SELECTOR))
-    .first()
-    .waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator(BODY_WINDOW).first().waitFor({ state: 'visible', timeout: 10000 });
 };
 
 /**
- * Schedules a task via the detail panel.
+ * Schedules a task via the schedule shortcut.
  *
  * @param page - Playwright page object
  * @param task - Locator for the task element
@@ -65,29 +50,20 @@ export const scheduleTaskViaDetailPanel = async (
   task: Locator,
   scheduleTime: Date | number,
 ): Promise<void> => {
-  await openTaskDetailPanel(page, task);
+  await task.scrollIntoViewIfNeeded();
+  await task.focus();
+  await page.keyboard.press('s');
 
-  // Click the schedule item
-  const scheduleItem = page.locator(DETAIL_PANEL_SCHEDULE_ITEM).first();
-  await scheduleItem.waitFor({ state: 'visible', timeout: 5000 });
-  await scheduleItem.click();
-
-  // Wait for schedule dialog
   const dialogContainer = page.locator(DIALOG_CONTAINER);
   await dialogContainer.waitFor({ state: 'visible', timeout: 10000 });
 
-  // Fill time input
   await fillTimeInput(page, scheduleTime);
 
-  // Submit dialog - click the primary action button (Schedule button)
   const submitBtn = page.locator(DIALOG_SUBMIT);
   await submitBtn.waitFor({ state: 'visible', timeout: 5000 });
   await submitBtn.click();
 
-  // Wait for dialog to close
   await dialogContainer.waitFor({ state: 'hidden', timeout: 10000 });
-
-  // Close detail panel if open
   await closeDetailPanelIfOpen(page);
 };
 

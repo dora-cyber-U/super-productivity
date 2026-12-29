@@ -40,7 +40,11 @@ test.describe('Add-task-bar mention dropdown', () => {
 
     await page.evaluate(() => document.body.classList.add('isTouchPrimary'));
 
-    await page.keyboard.press('Shift+A');
+    await page.evaluate(() => {
+      (
+        window as unknown as { __e2eTestHelpers: { showAddTaskBar: () => void } }
+      ).__e2eTestHelpers.showAddTaskBar();
+    });
 
     const input = page.locator('add-task-bar.global .main-input').first();
     await input.waitFor({ state: 'visible' });

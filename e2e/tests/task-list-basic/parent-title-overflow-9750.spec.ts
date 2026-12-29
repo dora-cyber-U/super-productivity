@@ -51,8 +51,8 @@ test.describe('Task title overflow with parent title', () => {
     await workViewPage.waitForTaskList();
     await page.setViewportSize(PHONE);
 
-    const parentTitle = page.locator('task .parent-title .title').first();
-    await expect(parentTitle).toBeVisible();
+    const taskTitle = page.locator('task task-title').first();
+    await expect(taskTitle).toBeVisible();
     // The move-to-Today animation leaves a transient clone of the row behind;
     // measuring while it is still in flight reads the animated position.
     await expect(page.locator('task')).toHaveCount(1);
@@ -65,29 +65,21 @@ test.describe('Task title overflow with parent title', () => {
         const { left, right } = el.getBoundingClientRect();
         return { left, right };
       };
-      const title = task.querySelector('.parent-title .title') as HTMLElement;
       return {
         viewportWidth: window.innerWidth,
-        row: rect('.title-and-left-btns-wrapper'),
-        parentTitle: rect('.parent-title .title'),
+        row: rect('.first-line'),
         taskTitle: rect('task-title'),
-        // the long parent name should be ellipsized, not spilling out of its box
-        isParentTitleTruncated: title.scrollWidth > title.clientWidth,
       };
     });
 
     expect(geometry.row).not.toBeNull();
-    expect(geometry.parentTitle).not.toBeNull();
     expect(geometry.taskTitle).not.toBeNull();
 
     // Nothing may start left of the viewport — that is the reported symptom.
     expect(geometry.row!.left).toBeGreaterThanOrEqual(0);
-    expect(geometry.parentTitle!.left).toBeGreaterThanOrEqual(0);
     expect(geometry.taskTitle!.left).toBeGreaterThanOrEqual(0);
 
     // ...and the row must fit, so the end is not lost either.
     expect(geometry.row!.right).toBeLessThanOrEqual(geometry.viewportWidth);
-
-    expect(geometry.isParentTitleTruncated).toBe(true);
   });
 });

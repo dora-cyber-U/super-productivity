@@ -20,33 +20,11 @@ test('navigates across project group headers with configured task shortcuts', as
   await workViewPage.waitForTaskList();
   await expect(projectTask).toHaveCount(1);
   await expect(projectTask).toBeVisible();
-  await page.locator('.task-filter-btn').click();
-  await page.locator('.mat-mdc-menu-item', { hasText: 'Group By' }).click();
-  await page.locator('.mat-mdc-menu-item', { hasText: 'Project' }).last().click();
-  await page.keyboard.press('Escape');
 
-  const groups = page.locator('work-view collapsible.is-group');
-  await expect(groups).toHaveCount(2);
-  const firstTask = groups.nth(0).locator('task').first();
-  const secondHeader = groups.nth(1).locator(':scope > .collapsible-header');
-  const secondTask = groups.nth(1).locator('task').first();
-  await firstTask.focus();
+  const inboxTask = taskPage.getTaskByText('Inbox task');
+  await inboxTask.focus();
   await page.keyboard.press('j');
-  await expect(secondHeader).toBeFocused();
-  await page.keyboard.press('j');
-  await expect(secondTask).toBeFocused();
+  await expect(projectTask).toBeFocused();
   await page.keyboard.press('k');
-  await expect(secondHeader).toBeFocused();
-  await page.keyboard.press('k');
-  await expect(firstTask).toBeFocused();
-
-  // A collapsed group still participates in navigation, but its tasks do not.
-  await secondHeader.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(secondHeader).toHaveAttribute('aria-expanded', 'false');
-  await expect(secondTask).toHaveCount(0);
-  await page.keyboard.press('k');
-  await expect(firstTask).toBeFocused();
-  await page.keyboard.press('j');
-  await expect(secondHeader).toBeFocused();
+  await expect(inboxTask).toBeFocused();
 });

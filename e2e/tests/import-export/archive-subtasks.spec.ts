@@ -22,7 +22,6 @@ import * as fs from 'fs';
 
 // Selectors
 const TASK_SEL = 'task';
-const TASK_DONE_BTN = 'done-toggle';
 const FINISH_DAY_BTN = '.e2e-finish-day';
 const SAVE_AND_GO_HOME_BTN = 'button[mat-flat-button][color="primary"]:last-of-type';
 
@@ -82,12 +81,17 @@ const markAllTasksDone = async (page: Page): Promise<void> => {
       async () => {
         const remaining = await undoneVisible.count();
         if (remaining > 0) {
-          await undoneVisible
-            .first()
-            .locator(TASK_DONE_BTN)
-            .first()
-            .click({ force: true })
-            .catch(() => {});
+          const row = undoneVisible.first();
+          const legacy = row.locator('done-toggle');
+          if ((await legacy.count()) > 0) {
+            await legacy
+              .first()
+              .click({ force: true })
+              .catch(() => {});
+          } else {
+            await row.focus();
+            await row.press('d').catch(() => {});
+          }
         }
         return remaining;
       },

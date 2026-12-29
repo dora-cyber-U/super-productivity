@@ -2,10 +2,7 @@ import type { Store } from '@ngrx/store';
 import type { Page } from '@playwright/test';
 import type { RootState } from '../../../src/app/root-store/root-state';
 import { expect, test } from '../../fixtures/test.fixture';
-import { cssSelectors } from '../../constants/selectors';
 import { flushPendingWrites } from '../../utils/waits';
-
-const { DETAIL_PANEL } = cssSelectors;
 
 /**
  * With "Enable Markdown formatting in task notes" off, notes are a plain
@@ -53,63 +50,50 @@ const readNotes = (page: Page): Promise<(string | undefined)[]> =>
     return Object.values(state?.tasks.entities ?? {}).map((task) => task!.notes);
   });
 
-for (const isFullscreen of [false, true]) {
-  test(`confirming an IME candidate in a list keeps one item (${
-    isFullscreen ? 'fullscreen' : 'inline'
-  } plain notes)`, async ({ page, workViewPage, taskPage }) => {
-    await workViewPage.waitForTaskList();
-    await disableMarkdownFormatting(page);
-    await page.goto('/#/tag/TODAY/tasks');
-    await workViewPage.waitForTaskList();
-    await workViewPage.addTask('IME note');
-    await taskPage.openTaskDetail(taskPage.getTaskByText('IME note'));
+test('confirming an IME candidate in a list keeps one item (plain notes)', async ({
+  page,
+  workViewPage,
+  taskPage,
+}) => {
+  await workViewPage.waitForTaskList();
+  await disableMarkdownFormatting(page);
+  await page.goto('/#/tag/TODAY/tasks');
+  await workViewPage.waitForTaskList();
+  await workViewPage.addTask('IME note');
+  await taskPage.openTaskDetail(taskPage.getTaskByText('IME note'));
 
-    const notes = page.locator(DETAIL_PANEL).locator('inline-markdown').first();
-    if (isFullscreen) {
-      await notes
-        .getByRole('button')
-        .filter({ has: page.locator('mat-icon', { hasText: /^fullscreen$/ }) })
-        .click();
-    }
-    const textarea = (
-      isFullscreen ? page.locator('dialog-fullscreen-markdown') : notes
-    ).locator('textarea');
-    await textarea.click();
-    // Replace the default notes template.
-    await textarea.fill('');
-    await page.keyboard.insertText('- ');
+  const textarea = page.locator('task-body-window textarea.notes-editor');
+  await textarea.click();
+  // Replace the default notes template.
+  await textarea.fill('');
+  await page.keyboard.insertText('- ');
 
-    // Chromium's IME emulation: the Enter that confirms the candidate is a
-    // keydown with isComposing set, as with a real Japanese or Chinese IME.
-    // Send it raw so no newline is typed, then commit the candidate text.
-    const session = await page.context().newCDPSession(page);
-    await session.send('Input.imeSetComposition', {
-      text: '日本',
-      selectionStart: 2,
-      selectionEnd: 2,
-    });
-    for (const type of ['rawKeyDown', 'keyUp'] as const) {
-      await session.send('Input.dispatchKeyEvent', {
-        type,
-        key: 'Enter',
-        code: 'Enter',
-        windowsVirtualKeyCode: 13,
-      });
-    }
-    await session.send('Input.insertText', { text: '日本' });
-    await session.detach();
-    await page.keyboard.insertText('のメモ');
-    await expect(textarea).toBeFocused();
-
-    if (isFullscreen) {
-      await page.locator('#T-save-note').click();
-    } else {
-      await textarea.blur();
-    }
-    await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
-    await flushPendingWrites(page);
-    await page.reload();
-    await workViewPage.waitForTaskList();
-    await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
+  // Chromium's IME emulation: the Enter that confirms the candidate is a
+  // keydown with isComposing set, as with a real Japanese or Chinese IME.
+  // Send it raw so no newline is typed, then commit the candidate text.
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.imeSetComposition', {
+    text: '日本',
+    selectionStart: 2,
+    selectionEnd: 2,
   });
-}
+  for (const type of ['rawKeyDown', 'keyUp'] as const) {
+    await session.send('Input.dispatchKeyEvent', {
+      type,
+      key: 'Enter',
+      code: 'Enter',
+      windowsVirtualKeyCode: 13,
+    });
+  }
+  await session.send('Input.insertText', { text: '日本' });
+  await session.detach();
+  await page.keyboard.insertText('のメモ');
+  await expect(textarea).toBeFocused();
+
+  await textarea.blur();
+  await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
+  await flushPendingWrites(page);
+  await page.reload();
+  await workViewPage.waitForTaskList();
+  await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
+});

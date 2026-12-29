@@ -92,7 +92,7 @@ test.describe('Drag task into subtask list', () => {
 
     // Drop onto the centre of the existing subtask row — squarely inside the
     // subtask drop list, the robust core of the convert-to-subtask feature.
-    const dragHandle = mover.locator('done-toggle').first();
+    const dragHandle = mover.locator('done-toggle, .first-line').first();
     const subRow = parent
       .locator('.sub-tasks task')
       .filter({ hasText: 'ExistingSub' })
@@ -194,7 +194,7 @@ test.describe('Drag task into subtask list', () => {
       .locator('.sub-tasks task')
       .filter({ hasText: 'TimedExistingSub' })
       .first();
-    await cdkDragTo(page, mover.locator('done-toggle').first(), subRow);
+    await cdkDragTo(page, mover.locator('done-toggle, .first-line').first(), subRow);
 
     const subTasks = parent.locator('.sub-tasks task');
     await expect(subTasks.filter({ hasText: 'TimedMover' })).toBeVisible({

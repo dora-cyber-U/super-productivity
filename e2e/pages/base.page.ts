@@ -172,7 +172,8 @@ export abstract class BasePage {
     const initialCount = await this.page.locator('task').count();
     const expectedCount = initialCount + 1;
 
-    await this.page.locator('.e2e-quick-add-submit').first().click();
+    // Shift+Enter creates the task; plain Enter only inserts a newline.
+    await input.press('Shift+Enter');
 
     // Check if a dialog appeared (e.g., create tag dialog)
     const dialogExists = await safeIsVisible(this.page.locator('mat-dialog-container'));

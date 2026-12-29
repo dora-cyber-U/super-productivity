@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture';
 import type { Locator } from '@playwright/test';
 import { waitForStatePersistence } from '../../utils/waits';
+import { markTaskDone } from '../../utils/task-table';
 
 const TASK_SEL = 'task';
 const TASK_TITLE = 'task task-title';
@@ -10,10 +11,7 @@ const SAVE_AND_GO_HOME_BTN =
 const HISTORY_DAY_TOGGLE = 'history .week-row .day-toggle';
 
 const markTaskAsDone = async (task: Locator): Promise<void> => {
-  await task.hover();
-  const doneBtn = task.locator('done-toggle').first();
-  await doneBtn.waitFor({ state: 'visible', timeout: 5000 });
-  await doneBtn.click();
+  await markTaskDone(task);
 };
 
 test.describe('Finish Day Quick History With Subtasks', () => {

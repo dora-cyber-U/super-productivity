@@ -33,9 +33,16 @@ test.describe('Sections', () => {
   const openProjectContextMenu = async (
     page: import('@playwright/test').Page,
   ): Promise<void> => {
-    const trigger = page.locator('.project-settings-btn');
-    await trigger.waitFor({ state: 'visible', timeout: 10000 });
-    await trigger.click();
+    const headerMenu = page.locator('.lt-view-actions button').filter({
+      has: page.locator('mat-icon', { hasText: 'more_horiz' }),
+    });
+    if (await headerMenu.isVisible().catch(() => false)) {
+      await headerMenu.click();
+    } else {
+      const trigger = page.locator('.project-settings-btn');
+      await trigger.waitFor({ state: 'visible', timeout: 10000 });
+      await trigger.click();
+    }
     await page
       .locator('.work-context-menu-panel')
       .first()
@@ -334,7 +341,7 @@ test.describe('Sections', () => {
 
     // Drag handle is `done-toggle` (per task-dragdrop.spec.ts).
     const task = page.locator('task').filter({ hasText: 'Movable' }).first();
-    const dragHandle = task.locator('done-toggle').first();
+    const dragHandle = task.locator('done-toggle, .first-line').first();
 
     await cdkDragTo(page, dragHandle, sectionTaskList);
 
@@ -404,7 +411,7 @@ test.describe('Sections', () => {
       const t = page.locator('.no-section task').filter({ hasText: name }).first();
       await cdkDragTo(
         page,
-        t.locator('done-toggle').first(),
+        t.locator('done-toggle, .first-line').first(),
         section.locator('task-list').first(),
       );
       await expect(section.locator('task').filter({ hasText: name })).toBeVisible({
@@ -426,7 +433,11 @@ test.describe('Sections', () => {
     // still running its enter animation at `height: 0`.
     const firstTask = section.locator('task:not(.ng-animating)').nth(0);
     const lastTask = section.locator('task:not(.ng-animating)').nth(2);
-    await cdkDragTo(page, firstTask.locator('done-toggle').first(), lastTask);
+    await cdkDragTo(
+      page,
+      firstTask.locator('done-toggle, .first-line').first(),
+      lastTask,
+    );
 
     await expect
       .poll(async () => (await sectionTaskTitles())[0], { timeout: 5000 })
@@ -465,7 +476,7 @@ test.describe('Sections', () => {
       const t = page.locator('.no-section task').filter({ hasText: name }).first();
       await cdkDragTo(
         page,
-        t.locator('done-toggle').first(),
+        t.locator('done-toggle, .first-line').first(),
         target.locator('task-list').first(),
       );
       await expect(target.locator('task').filter({ hasText: name })).toBeVisible({
@@ -478,7 +489,7 @@ test.describe('Sections', () => {
     const taskZulu = left.locator('task').filter({ hasText: 'Zulu' }).first();
     await cdkDragTo(
       page,
-      taskZulu.locator('done-toggle').first(),
+      taskZulu.locator('done-toggle, .first-line').first(),
       right.locator('.task-list-inner').first(),
     );
 
@@ -510,7 +521,7 @@ test.describe('Sections', () => {
     const noSection = page.locator('.no-section').first();
 
     const task = page.locator('task').filter({ hasText: 'Roundtrip' }).first();
-    let dragHandle = task.locator('done-toggle').first();
+    let dragHandle = task.locator('done-toggle, .first-line').first();
 
     // Move into section.
     await cdkDragTo(page, dragHandle, sectionTaskList);
@@ -528,7 +539,7 @@ test.describe('Sections', () => {
     await expect(mainAnchor).toBeVisible();
 
     // Move back out — re-acquire handle from the new DOM location.
-    dragHandle = taskInSection.locator('done-toggle').first();
+    dragHandle = taskInSection.locator('done-toggle, .first-line').first();
     await cdkDragTo(page, dragHandle, mainAnchor);
 
     await expect(noSection.locator('task').filter({ hasText: 'Roundtrip' })).toBeVisible({

@@ -49,7 +49,7 @@ test.describe('Estimate dialog closed right after opening', () => {
 
     const addTaskInput = page.locator(ADD_TASK_INPUT);
     await expect(addTaskInput).toHaveCount(0);
-    await page.keyboard.press('Shift+A');
+    await page.locator('.lt-add-btn').click();
     await expect(addTaskInput).toBeFocused();
 
     expect(pageErrors).toEqual([]);

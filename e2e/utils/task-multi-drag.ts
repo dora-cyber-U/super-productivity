@@ -54,7 +54,14 @@ export const dropTaskDrag = async (
   await page.mouse.up();
 };
 export const createDragSection = async (page: Page, name: string): Promise<void> => {
-  await page.locator('.project-settings-btn').click();
+  const headerMenu = page.locator('.lt-view-actions button').filter({
+    has: page.locator('mat-icon', { hasText: 'more_horiz' }),
+  });
+  if (await headerMenu.isVisible().catch(() => false)) {
+    await headerMenu.click();
+  } else {
+    await page.locator('.project-settings-btn').click();
+  }
   await waitForMenuSettled(page);
   await page.getByRole('menuitem', { name: 'Add Section' }).click();
   const dialog = page.locator('mat-dialog-container');

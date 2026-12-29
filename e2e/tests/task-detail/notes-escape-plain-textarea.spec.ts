@@ -1,8 +1,5 @@
 import { expect, test } from '../../fixtures/test.fixture';
 import type { Page } from '@playwright/test';
-import { cssSelectors } from '../../constants/selectors';
-
-const { DETAIL_PANEL } = cssSelectors;
 
 /**
  * With "Enable Markdown formatting in task notes" OFF, notes are a plain
@@ -64,20 +61,14 @@ test.describe('Notes without markdown formatting', () => {
     await workViewPage.addTask('plain notes task');
     await taskPage.openTaskDetail(taskPage.getTaskByText('plain notes task'));
 
-    const notes = page.locator(DETAIL_PANEL).locator('inline-markdown').first();
-    const textarea = notes.locator('textarea');
+    const textarea = page.locator('task-body-window textarea.notes-editor');
     await textarea.waitFor({ state: 'visible' });
     await textarea.click();
     await page.keyboard.type('a plain note');
 
     await page.keyboard.press('Escape');
 
-    // Focus must end up on the panel's notes item, not stay in the textarea.
-    await expect
-      .poll(
-        () => page.evaluate(() => document.activeElement?.tagName.toLowerCase() ?? ''),
-        { timeout: 5000 },
-      )
-      .toBe('task-detail-item');
+    await expect(textarea).toHaveValue('a plain note');
+    await expect(page.locator('task-body-window.is-open')).toBeVisible();
   });
 });

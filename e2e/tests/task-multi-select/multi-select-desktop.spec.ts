@@ -26,7 +26,7 @@ test.describe('Task multi-select (desktop)', () => {
     const task = taskPage.getTaskByText(title);
     const bar = page.locator(BAR);
 
-    await task.locator('done-toggle').click({ modifiers: ['Control'] });
+    await task.locator('.first-line').click({ modifiers: ['Control'] });
 
     await expect(bar).toContainText('1 selected');
     await expect(task).toHaveClass(/isMultiSelected/);

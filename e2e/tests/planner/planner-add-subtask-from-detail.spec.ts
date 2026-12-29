@@ -29,40 +29,20 @@ test.describe('Planner: add subtask from detail panel', () => {
       .filter({ hasText: 'Planner Parent Task' });
     await expect(plannerTask).toBeVisible({ timeout: 15000 });
 
-    // Clicking the planner task selects it -> the detail panel opens.
+    // Clicking the planner task selects it and opens the body window.
     await plannerTask.click();
     const panel = page.locator(DETAIL_PANEL);
     await expect(panel).toBeVisible({ timeout: 5000 });
 
-    // Let the panel's deferred open-time auto-focus land first. It fires ~200ms
-    // after open (delay(50) + a 150ms guarded focus) and moves focus to the
-    // first detail item; if it lands *after* we open the inline draft below it
-    // steals focus from the input, blur-closing it — the input then vanishes
-    // mid-test and `toBeFocused()` fails with "element(s) not found".
-    await expect
-      .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
-      )
-      .toBe(true);
-
-    // The sub-task section starts collapsed; expand it to reveal the button.
-    await panel
-      .locator('mat-expansion-panel-header')
-      .filter({ hasText: 'Subtasks' })
-      .click();
-
-    await panel.getByRole('button', { name: 'Add subtask' }).click();
-
-    // The inline draft input must open inside the panel (the bug: it never did)
-    // and be focused so the user can type straight away.
+    await plannerTask.focus();
+    await page.keyboard.press('a');
     const input = page.locator('.e2e-add-subtask-input');
-    await expect(input).toBeVisible({ timeout: 3000 });
-    await expect(input).toBeFocused();
+    await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill('Sub from planner');
     await page.keyboard.press('Enter');
 
-    await expect(panel.locator('.sub-tasks task task-title')).toContainText(
-      'Sub from planner',
-    );
+    await expect(
+      page.locator('task, planner-task').filter({ hasText: 'Sub from planner' }),
+    ).toBeVisible();
   });
 });

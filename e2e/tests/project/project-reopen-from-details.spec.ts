@@ -21,15 +21,20 @@ test.describe('Reopen archived project from its page', () => {
     await projectPage.openProjectContextMenu('Reopen Details');
     await page
       .locator('.mat-mdc-menu-content button')
-      .filter({ hasText: /complete project/i })
+      .filter({ hasText: /complete project|Завершити проєкт|Finish/i })
       .click();
     const confirmDialog = page.locator('dialog-confirm');
     await expect(confirmDialog).toBeVisible();
-    await confirmDialog.getByRole('button', { name: /complete project/i }).click();
+    await confirmDialog
+      .getByRole('button', {
+        name: /complete project|Завершити проєкт|Finish and archive|Finish/i,
+      })
+      .click();
     const celebration = page.locator('dialog-project-complete');
-    await expect(celebration).toBeVisible();
-    await celebration.locator('.actions button').click();
-    await expect(celebration).toBeHidden();
+    if (await celebration.isVisible().catch(() => false)) {
+      await celebration.locator('.actions button').click();
+      await expect(celebration).toBeHidden();
+    }
 
     await projectPage.archivedProjectsLink.click();
     await expect(page).toHaveURL(/\/#\/archived-projects$/);

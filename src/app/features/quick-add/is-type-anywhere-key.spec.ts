@@ -23,9 +23,12 @@ const makeKeyEvent = (
 describe('is-type-anywhere-key', () => {
   it('дозволяє звичайні друковані символи (латиниця, кирилиця, цифри)', () => {
     const div = document.createElement('div');
+    document.body.appendChild(div);
+    (document.activeElement as HTMLElement | null)?.blur();
     expect(isTypeAnywhereKey(makeKeyEvent('a', {}, div), defaultOpts)).toBe(true);
     expect(isTypeAnywhereKey(makeKeyEvent('Ф', {}, div), defaultOpts)).toBe(true);
     expect(isTypeAnywhereKey(makeKeyEvent('7', {}, div), defaultOpts)).toBe(true);
+    div.remove();
   });
 
   it('ігнорує Ctrl/Alt/Meta комбінації та службові клавіші', () => {
