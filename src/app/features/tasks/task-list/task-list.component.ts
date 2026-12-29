@@ -547,15 +547,16 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       return;
     }
 
+    if (this.multiDrag.isCancelled()) {
+      this._nestDrop.clear();
+      return;
+    }
+
     const nestTargetId = this._nestDrop.consumeTarget();
     if (nestTargetId && draggedTask && 'id' in draggedTask) {
       const ids =
         this.multiDrag.ids().length > 1 ? [...this.multiDrag.ids()] : [draggedTask.id];
       this._nest.nestUnder(ids, nestTargetId);
-      return;
-    }
-
-    if (this.multiDrag.isCancelled()) {
       return;
     }
 

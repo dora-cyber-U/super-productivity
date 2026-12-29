@@ -300,7 +300,12 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     { initialValue: INITIAL_CUSTOMIZED_UNDONE_TASKS },
   );
   /** Порядок видимого списку над рядком швидкого додавання (Q6). */
-  visibleUndoneTaskIds = computed(() => this.todayTableTasks().map((task) => task.id));
+  visibleUndoneTaskIds = computed(() =>
+    (this.dayView.selectedDay() || this.isOnTodayList()
+      ? this.todayTableTasks()
+      : this.projectTableTasks()
+    ).map((task) => task.id),
+  );
   doneTasks = input.required<TaskWithSubTasks[]>();
   backlogTasks = input.required<TaskWithSubTasks[]>();
   isShowBacklog = input<boolean>(false);
@@ -427,6 +432,10 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   undoneTasksBySection = computed(() =>
     groupTasksBySection(this.undoneTasks(), this.sections()),
+  );
+  /** Project sections keep completed rows, matching the flat project table. */
+  projectTasksBySection = computed(() =>
+    groupTasksBySection(this.projectTableTasks(), this.sections()),
   );
 
   /**

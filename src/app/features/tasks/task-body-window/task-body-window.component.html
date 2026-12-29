@@ -163,6 +163,12 @@
         ></task-attachment-list>
       </div>
     }
+    @if (isAddSubtaskInputVisible()) {
+      <add-subtask-input
+        [parentId]="task.id"
+        (closed)="onAddSubtaskInputClosed($event)"
+      ></add-subtask-input>
+    }
     <div class="notes-body">
       <textarea
         class="notes-editor"

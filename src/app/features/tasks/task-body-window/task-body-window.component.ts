@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -43,6 +44,11 @@ import {
   TASK_BODY_WINDOW_COLLAPSED_HEIGHT_PX,
   clampTaskBodyWindowHeight,
 } from './task-body-window.const';
+import {
+  AddSubtaskInputComponent,
+  AddSubtaskInputCloseReason,
+} from '../add-subtask-input/add-subtask-input.component';
+import { AddSubtaskInputService } from '../add-subtask-input/add-subtask-input.service';
 
 const DRAG_THROTTLE_MS = 16;
 
@@ -63,6 +69,7 @@ const DRAG_THROTTLE_MS = 16;
     TaskAttachmentListComponent,
     DueDatePopoverComponent,
     TaskStatusSquareComponent,
+    AddSubtaskInputComponent,
   ],
   host: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -88,6 +95,9 @@ export class TaskBodyWindowComponent {
   private readonly _translate = inject(TranslateService);
   private readonly _date = inject(DateService);
   private readonly _entities = this._store.selectSignal(selectTaskEntities);
+  private readonly _addSubtaskInput = inject(AddSubtaskInputService);
+  readonly addSubtaskInput = viewChild(AddSubtaskInputComponent);
+  readonly isAddSubtaskInputVisible = signal(false);
 
   readonly selectedTask = toSignal(this._taskService.selectedTask$, {
     initialValue: null,
@@ -183,7 +193,25 @@ export class TaskBodyWindowComponent {
           this.saveNotes();
           this._notesTaskId = task.id;
           this.notesDraft.set(task.notes ?? '');
+          this.isAddSubtaskInputVisible.set(false);
         }
+      });
+    });
+    effect(() => {
+      const requestedParentId = this._addSubtaskInput.openRequest();
+      const task = this.selectedTask();
+      if (!requestedParentId || !task || requestedParentId !== task.id) {
+        return;
+      }
+      // Table rows host their own draft. The body window only opens one when
+      // the parent is not rendered as a <task> (Planner, #8617).
+      if (document.getElementById(`t-${task.id}`)) {
+        return;
+      }
+      untracked(() => {
+        this._addSubtaskInput.consume();
+        this.isAddSubtaskInputVisible.set(true);
+        window.setTimeout(() => this.addSubtaskInput()?.focus());
       });
     });
   }
@@ -244,7 +272,16 @@ export class TaskBodyWindowComponent {
     if (!task) {
       return;
     }
-    this._taskService.addSubTaskTo(task.id);
+    if (task.parentId) {
+      this._taskService.addSubTaskTo(task.parentId);
+      return;
+    }
+    this.isAddSubtaskInputVisible.set(true);
+    window.setTimeout(() => this.addSubtaskInput()?.focus());
+  }
+
+  onAddSubtaskInputClosed(_reason: AddSubtaskInputCloseReason): void {
+    this.isAddSubtaskInputVisible.set(false);
   }
 
   deleteTask(): void {

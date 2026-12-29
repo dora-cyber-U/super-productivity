@@ -135,13 +135,18 @@
                   ></task-list>
                 </collapsible>
               }
+              <quick-add-row
+                listKey="UNDONE"
+                [visibleTaskIds]="visibleUndoneTaskIds()"
+              ></quick-add-row>
+              <quick-add-subtask-outlet></quick-add-subtask-outlet>
             } @else if (
               !dayView.selectedDay() &&
               !isOnTodayList() &&
               sections().length &&
               !customizerService.isCustomized()
             ) {
-              @let bySection = undoneTasksBySection();
+              @let bySection = projectTasksBySection();
               <div
                 class="sections-wrapper"
                 data-section-selection-scope
@@ -233,6 +238,11 @@
                   </div>
                 }
               </div>
+              <quick-add-row
+                listKey="UNDONE"
+                [visibleTaskIds]="visibleUndoneTaskIds()"
+              ></quick-add-row>
+              <quick-add-subtask-outlet></quick-add-subtask-outlet>
             } @else {
               <task-list
                 class="tour-undoneList"

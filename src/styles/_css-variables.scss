@@ -895,3 +895,11 @@ body.isDarkTheme {
   //--md-sys-level4:   0 12px 24px rgba(0,0,0,0.16), 0 16px 8px rgba(0,0,0,0.12);
   //--md-sys-level5:   0 20px 40px rgba(0,0,0,0.18), 0 28px 12px rgba(0,0,0,0.14);
 }
+
+// The desktop table keeps a 240px name floor. On a phone that floor plus the
+// other columns is wider than the viewport and pushes the title off-screen.
+@media (max-width: 599px) {
+  :root {
+    --task-grid-cols: 24px minmax(0, 1fr) 72px;
+  }
+}

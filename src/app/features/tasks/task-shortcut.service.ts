@@ -15,6 +15,8 @@ import { TaskBulkActionService } from './task-bulk-action.service';
 import { taskToMarkdownChecklist } from './task-to-markdown-checklist';
 import { GROUP_NAV_SELECTOR } from '../../ui/collapsible/collapsible.component';
 import { findAdjacentFocusable } from '../../util/find-adjacent-focusable';
+import { AddSubtaskInputService } from './add-subtask-input/add-subtask-input.service';
+import { TaskDetailTargetPanel } from './task.model';
 
 type TaskId = string;
 
@@ -55,6 +57,7 @@ export class TaskShortcutService {
   private readonly _configService = inject(GlobalConfigService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
   private readonly _bulkActions = inject(TaskBulkActionService);
+  private readonly _addSubtaskInput = inject(AddSubtaskInputService);
   readonly isTimeTrackingEnabled = computed(
     () => this._configService.appFeatures().isTimeTrackingEnabled,
   );
@@ -163,6 +166,23 @@ export class TaskShortcutService {
         focusedTaskId ?? this._taskService.selectedTaskId() ?? shortcutTargetId;
       if (deleteId || this._multiSelect.isActive()) {
         void this._bulkActions.deleteFromKeyboard(deleteId);
+        ev.preventDefault();
+        return true;
+      }
+    }
+
+    // Planner rows have no <task> host, so `a` never reaches TaskComponent.
+    // Open the body-window draft for the focused planner card instead (#8617).
+    if (!focusedTaskId && checkKeyCombo(ev, keys.taskAddSubTask)) {
+      const plannerTaskId =
+        shortcutTargetId ?? this._taskService.selectedTaskId() ?? null;
+      if (plannerTaskId) {
+        this._taskService.setSelectedId(
+          plannerTaskId,
+          TaskDetailTargetPanel.Default,
+          true,
+        );
+        this._addSubtaskInput.requestOpen(plannerTaskId);
         ev.preventDefault();
         return true;
       }
