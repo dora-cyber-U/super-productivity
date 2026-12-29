@@ -63,8 +63,10 @@ export class LeaderTaskTableHeaderComponent {
   private readonly _multiSelect = inject(TaskMultiSelectService);
 
   readonly allVisibleSelected = computed(() => {
+    // Спочатку читаємо selectedIds, щоб computed завжди залежав від виділення.
+    const selected = this._multiSelect.selectedIds();
     const ids = this._visibleTaskIds();
-    return ids.length > 0 && ids.every((id) => this._multiSelect.selectedIds().has(id));
+    return ids.length > 0 && ids.every((id) => selected.has(id));
   });
 
   readonly T = T;
