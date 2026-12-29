@@ -1,6 +1,8 @@
 <div
   class="due-popover"
   role="dialog"
+  [style.left.px]="popLeft()"
+  [style.top.px]="popTop()"
   [attr.aria-label]="T.F.TASK_TABLE.COL_DUE | translate"
 >
   <div class="presets">
@@ -45,8 +47,9 @@
     </button>
   </div>
   <div class="weekdays">
-    <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span
-    ><span>Сб</span><span>Нд</span>
+    @for (label of weekdayLabels(); track label) {
+      <span>{{ label }}</span>
+    }
   </div>
   @for (week of weeks(); track $index) {
     <div class="week">

@@ -226,6 +226,13 @@ task.isLeaderTaskTable {
     padding: 0;
   }
 
+  .lt-due-text {
+    min-width: 48px;
+    min-height: 28px;
+    flex: 1 1 auto;
+    text-align: left;
+  }
+
   .lt-due-clear {
     opacity: 0;
   }

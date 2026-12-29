@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   input,
   output,
@@ -29,6 +30,8 @@ import { getDbDateStr } from '../../../util/get-db-date-str';
     // eslint-disable-next-line @typescript-eslint/naming-convention
     '(document:keydown.escape)': 'closed.emit()',
     // eslint-disable-next-line @typescript-eslint/naming-convention
+    '(document:click)': 'onDocumentClick($event)',
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     '(click)': '$event.stopPropagation()',
   },
 })
@@ -41,10 +44,23 @@ export class DueDatePopoverComponent {
   private readonly _tasks = inject(TaskService);
   private readonly _date = inject(DateService);
   private readonly _dt = inject(DateTimeFormatService);
+  private readonly _host = inject(ElementRef<HTMLElement>);
 
   readonly monthCursor = signal(new Date());
   readonly timeValue = signal('');
+  readonly popLeft = signal(0);
+  readonly popTop = signal(0);
   private _ready = false;
+
+  readonly weekdayLabels = computed(() => {
+    const locale = this._dt.textLocale();
+    // Monday-first labels, matching the grid.
+    return Array.from({ length: 7 }, (_, i) =>
+      new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(
+        new Date(2026, 5, 1 + i),
+      ),
+    );
+  });
 
   constructor() {
     queueMicrotask(() => {
@@ -54,7 +70,33 @@ export class DueDatePopoverComponent {
       this._ready = true;
       this.monthCursor.set(this._initialMonth());
       this.timeValue.set(this._initialTime());
+      this._place();
     });
+  }
+
+  onDocumentClick(ev: MouseEvent): void {
+    const target = ev.target as Node | null;
+    if (target && this._host.nativeElement.contains(target)) {
+      return;
+    }
+    // The opening click lands on the due cell, outside this host. Ignore the
+    // same turn so that click does not immediately close the popover.
+    if (!this._ready) {
+      return;
+    }
+    this.closed.emit();
+  }
+
+  private _place(): void {
+    const anchor = this._host.nativeElement.parentElement?.getBoundingClientRect();
+    if (!anchor) {
+      return;
+    }
+    const width = 240;
+    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8));
+    const top = Math.min(anchor.bottom + 4, window.innerHeight - 280);
+    this.popLeft.set(left);
+    this.popTop.set(Math.max(8, top));
   }
 
   readonly monthLabel = computed(() => {

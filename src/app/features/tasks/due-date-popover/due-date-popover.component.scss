@@ -1,10 +1,15 @@
 :host {
   display: block;
-  position: absolute;
+  position: fixed;
   z-index: var(--z-inline-input);
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
 }
 
 .due-popover {
+  position: fixed;
   width: 240px;
   padding: 8px;
   background: var(--card-bg);
