@@ -64,15 +64,22 @@
         }
 
         <div class="title-and-tags-wrapper">
-          @if (t.subTasks?.length) {
-            <button
-              type="button"
-              class="lt-tree-toggle"
-              (click)="toggleSubTaskMode(); $event.stopPropagation()"
-              [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
-            >
-              {{ t._hideSubTasksMode === ShowSubTasksMode.HideAll ? '▸' : '▾' }}
-            </button>
+          @if (isLeaderTaskTable()) {
+            @if (t.subTasks?.length) {
+              <button
+                type="button"
+                class="lt-tree-toggle"
+                (click)="toggleSubTaskMode(); $event.stopPropagation()"
+                [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
+              >
+                {{ t._hideSubTasksMode === ShowSubTasksMode.HideAll ? '▸' : '▾' }}
+              </button>
+            } @else {
+              <span
+                class="lt-tree-toggle is-spacer"
+                aria-hidden="true"
+              ></span>
+            }
           }
           @if (collapsedSubTaskCount(); as hiddenCount) {
             <span

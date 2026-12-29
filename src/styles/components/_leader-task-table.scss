@@ -62,6 +62,7 @@ task.isLeaderTaskTable {
     display: flex;
     align-items: center;
     min-width: 0;
+    padding-left: calc(var(--lt-nest, 0) * var(--tree-indent));
     border-right: 1px dotted var(--grid-dot);
   }
 
@@ -79,7 +80,7 @@ task.isLeaderTaskTable {
     gap: 6px;
     min-width: 0;
     flex: 1 1 auto;
-    padding-left: calc(6px + var(--lt-nest, 0) * var(--tree-indent));
+    padding-left: 6px;
     border-left: 1px dotted var(--grid-dot);
   }
 
@@ -88,13 +89,19 @@ task.isLeaderTaskTable {
   }
 
   .lt-tree-toggle {
+    flex: 0 0 12px;
+    width: 12px;
     border: 0;
     background: transparent;
     color: var(--text-color-muted);
     cursor: pointer;
-    padding: 0 2px;
+    padding: 0;
     font-size: 11px;
     line-height: 1;
+  }
+
+  .lt-tree-toggle.is-spacer {
+    cursor: default;
   }
 
   .lt-progress {
