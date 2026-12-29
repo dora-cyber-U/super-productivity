@@ -144,4 +144,19 @@ describe('project finish archive round trip', () => {
     }
     expect(state[PROJECT_FEATURE_NAME].entities['P']?.isArchived).toBeFalse();
   });
+
+  it('restore is a single action for the whole recorded set', () => {
+    const action = TaskSharedActions.restoreFinishedProject({
+      projectId: 'P',
+      tasks: [
+        createMockTask({ id: 'a1' }),
+        createMockTask({ id: 'a2' }),
+        createMockTask({ id: 'a3' }),
+      ],
+      detachments: [],
+    });
+    expect(action.type).toBe(TaskSharedActions.restoreFinishedProject.type);
+    expect(action.meta.isBulk).toBeTrue();
+    expect(action.tasks.length).toBe(3);
+  });
 });
