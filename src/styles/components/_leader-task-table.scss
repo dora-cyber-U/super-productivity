@@ -202,21 +202,36 @@ task.isLeaderTaskTable {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    position: relative;
     border: 0;
     border-right: 1px dotted var(--grid-dot);
     background: transparent;
     color: var(--text-color);
     font-size: 12px;
-    cursor: pointer;
     padding: 0 6px;
     white-space: nowrap;
+  }
 
-    mat-icon {
-      font-size: 14px;
-      width: 14px;
-      height: 14px;
-      color: var(--text-color-muted);
-    }
+  .lt-due.is-overdue .lt-due-text {
+    color: var(--status-overdue);
+  }
+
+  .lt-due-text,
+  .lt-due-clear {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .lt-due-clear {
+    opacity: 0;
+  }
+
+  &:hover .lt-due-clear,
+  .lt-due-clear:focus {
+    opacity: 1;
   }
 
   .lt-comment-slot {

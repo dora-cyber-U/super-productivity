@@ -85,27 +85,32 @@
       }
     </div>
 
-    <button
-      mat-icon-button
-      type="button"
-      (click)="scheduleTask()"
-      [matTooltip]="T.F.TASK.ADDITIONAL_INFO.SCHEDULE_TASK | translate"
-      [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.SCHEDULE_TASK | translate"
-    >
-      <mat-icon>today</mat-icon>
-    </button>
-    @if (scheduleLabel()) {
-      <span class="schedule-label">{{ scheduleLabel() }}</span>
+    <span class="due-anchor">
       <button
-        mat-icon-button
         type="button"
-        (click)="clearSchedule()"
-        [matTooltip]="T.F.TASK.BODY_WINDOW.CLEAR_SCHEDULE | translate"
-        [attr.aria-label]="T.F.TASK.BODY_WINDOW.CLEAR_SCHEDULE | translate"
+        class="schedule-label"
+        (click)="toggleDuePopover()"
       >
-        <mat-icon>event_busy</mat-icon>
+        {{ scheduleLabel() || (T.F.TASK_TABLE.DATE_NONE | translate) }}
       </button>
-    }
+      @if (scheduleLabel()) {
+        <button
+          type="button"
+          class="due-clear"
+          (click)="clearSchedule()"
+          [matTooltip]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+          [attr.aria-label]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+        >
+          ✕
+        </button>
+      }
+      @if (isDuePopoverOpen() && selectedTask(); as task) {
+        <due-date-popover
+          [task]="task"
+          (closed)="isDuePopoverOpen.set(false)"
+        ></due-date-popover>
+      }
+    </span>
 
     <button
       mat-icon-button

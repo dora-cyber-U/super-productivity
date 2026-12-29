@@ -417,16 +417,35 @@
             </span>
           }
         </span>
-        <button
-          type="button"
+        <span
           class="lt-due"
-          (click)="scheduleTask()"
+          [class.is-overdue]="isDueOverdue()"
         >
+          <button
+            type="button"
+            class="lt-due-text"
+            (click)="toggleDuePopover($event)"
+          >
+            {{ dueLabel() }}
+          </button>
           @if (dueLabel()) {
-            <mat-icon>event</mat-icon>
-            <span>{{ dueLabel() }}</span>
+            <button
+              type="button"
+              class="lt-due-clear"
+              (click)="clearDue($event)"
+              [attr.aria-label]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+              [matTooltip]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+            >
+              ✕
+            </button>
           }
-        </button>
+          @if (isDuePopoverOpen()) {
+            <due-date-popover
+              [task]="t"
+              (closed)="isDuePopoverOpen.set(false)"
+            ></due-date-popover>
+          }
+        </span>
         <span class="lt-comment-slot">
           @if (hasComment()) {
             <button

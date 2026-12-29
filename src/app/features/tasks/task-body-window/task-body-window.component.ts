@@ -28,6 +28,7 @@ import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { TaskService } from '../task.service';
 import { TaskBodyWindowStateService } from './task-body-window-state.service';
+import { DueDatePopoverComponent } from '../due-date-popover/due-date-popover.component';
 import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
 import {
   countTaskDescendants,
@@ -55,6 +56,7 @@ const DRAG_THROTTLE_MS = 16;
     MatTooltip,
     TranslatePipe,
     TaskAttachmentListComponent,
+    DueDatePopoverComponent,
   ],
   host: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -186,6 +188,12 @@ export class TaskBodyWindowComponent {
     } else {
       this._taskService.setDone(task.id);
     }
+  }
+
+  readonly isDuePopoverOpen = signal(false);
+
+  toggleDuePopover(): void {
+    this.isDuePopoverOpen.update((open) => !open);
   }
 
   scheduleTask(): void {

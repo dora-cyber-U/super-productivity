@@ -103,6 +103,7 @@ import { DialogDeadlineComponent } from '../dialog-deadline/dialog-deadline.comp
 import { isDeadlineOverdue as isDeadlineOverdueFn } from '../util/is-deadline-overdue';
 import { isDeadlineApproaching as isDeadlineApproachingFn } from '../util/is-deadline-approaching';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
+import { DueDatePopoverComponent } from '../due-date-popover/due-date-popover.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../issue/issue.const';
 import {
@@ -197,6 +198,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     MatMiniFabButton,
     forwardRef(() => TaskListComponent),
     TaskContextMenuComponent,
+    DueDatePopoverComponent,
     MatMenu,
     MatMenuContent,
     MatMenuItem,
@@ -403,6 +405,54 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   hasComment = computed<boolean>(() => !!this.task().notes?.trim());
 
   /** Короткий підпис строку для колонки «Строк». */
+  isDuePopoverOpen = signal(false);
+  isDueOverdue = computed(() => {
+    const t = this.task();
+    if (t.isDone) {
+      return false;
+    }
+    const today = this.globalTrackingIntervalService.todayDateStr();
+    if (typeof t.dueWithTime === 'number' && t.dueWithTime > 0) {
+      return t.dueWithTime < Date.now();
+    }
+    return !!t.dueDay && t.dueDay < today;
+  });
+
+  toggleDuePopover(ev: Event): void {
+    ev.stopPropagation();
+    this.isDuePopoverOpen.update((open) => !open);
+  }
+
+  clearDue(ev: Event): void {
+    ev.stopPropagation();
+    this._store.dispatch(TaskSharedActions.unscheduleTask({ id: this.task().id }));
+    this.isDuePopoverOpen.set(false);
+  }
+
+  private _dueDayLabel(day: string, today: string): string {
+    if (day === today) {
+      return this._translateService.instant(T.F.TASK_TABLE.DATE_TODAY);
+    }
+    const todayDate = this._dateService.getLogicalTodayDate();
+    const tomorrow = new Date(todayDate);
+    tomorrow.setDate(todayDate.getDate() + 1);
+    const yesterday = new Date(todayDate);
+    yesterday.setDate(todayDate.getDate() - 1);
+    const toStr = (d: Date): string =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (day === toStr(tomorrow)) {
+      return this._translateService.instant(T.F.TASK_TABLE.DATE_TOMORROW);
+    }
+    if (day === toStr(yesterday)) {
+      return this._translateService.instant(T.F.TASK_TABLE.DATE_YESTERDAY);
+    }
+    const [y, m, d] = day.split('-').map(Number);
+    return this._datePipe.transform(
+      new Date(y, m - 1, d),
+      y !== todayDate.getFullYear() ? 'shortDate' : 'd MMM',
+    ) as string;
+  }
+
   dueLabel = computed<string>(() => {
     const t = this.task();
     const today = this.globalTrackingIntervalService.todayDateStr();
@@ -411,18 +461,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       const hh = String(d.getHours()).padStart(2, '0');
       const mm = String(d.getMinutes()).padStart(2, '0');
       const day = this._dateService.todayStr(t.dueWithTime);
-      const dayLabel =
-        day === today
-          ? this._translateService.instant(T.F.TASK_TABLE.DATE_TODAY)
-          : `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
-      return `${dayLabel}, ${hh}:${mm}`;
+      return `${this._dueDayLabel(day, today)}, ${hh}:${mm}`;
     }
     if (t.dueDay) {
-      if (t.dueDay === today) {
-        return this._translateService.instant(T.F.TASK_TABLE.DATE_TODAY);
-      }
-      const [y, m, d] = t.dueDay.split('-');
-      return y && m && d ? `${d}.${m}` : t.dueDay;
+      return this._dueDayLabel(t.dueDay, today);
     }
     return '';
   });

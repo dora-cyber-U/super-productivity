@@ -1810,9 +1810,16 @@
       "STATUS_INCOMPLETE": "Невиконані",
       "STATUS_IN_PROGRESS": "В роботі",
       "DATE_TODAY": "Сьогодні",
+      "DATE_TOMORROW": "Завтра",
+      "DATE_YESTERDAY": "Вчора",
+      "DATE_PLUS_THREE": "+3 дні",
+      "DATE_MONDAY": "Пн",
+      "DATE_TIME": "Час",
+      "DATE_CLEAR": "Очистити",
+      "DATE_CLEAR_HINT": "Прибрати строк",
       "DATE_OVERDUE": "Прострочені",
       "DATE_UPCOMING": "Майбутні",
-      "DATE_NONE": "Без дати"
+      "DATE_NONE": "Без строку"
     },
     "TASK": {
       "ADD_TASK_BAR": {

@@ -1,5 +1,20 @@
 @use '../../../../styles/_globals.scss' as *;
 
+.due-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.schedule-label,
+.due-clear {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 :host {
   display: none;
   flex-direction: column;

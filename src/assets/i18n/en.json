@@ -1921,9 +1921,16 @@
       "STATUS_INCOMPLETE": "Incomplete",
       "STATUS_IN_PROGRESS": "In progress",
       "DATE_TODAY": "Today",
+      "DATE_TOMORROW": "Tomorrow",
+      "DATE_YESTERDAY": "Yesterday",
+      "DATE_PLUS_THREE": "+3 days",
+      "DATE_MONDAY": "Mon",
+      "DATE_TIME": "Time",
+      "DATE_CLEAR": "Clear",
+      "DATE_CLEAR_HINT": "Clear due date",
       "DATE_OVERDUE": "Overdue",
       "DATE_UPCOMING": "Upcoming",
-      "DATE_NONE": "No date"
+      "DATE_NONE": "No due date"
     },
     "TASK": {
       "ADD_TASK_BAR": {
