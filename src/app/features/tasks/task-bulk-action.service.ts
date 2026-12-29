@@ -187,10 +187,13 @@ export class TaskBulkActionService {
         this._matDialog
           .open(DialogConfirmComponent, {
             data: {
+              title: T.F.TASK.D_CONFIRM_DELETE.TITLE,
               okTxt: T.F.TASK.D_CONFIRM_DELETE.OK,
               cancelTxt: T.G.CANCEL,
               message: T.F.TASK_TABLE.DELETE_CONFIRM_MANY,
-              isFocusConfirm: true,
+              isFocusConfirm: false,
+              isFocusCancel: true,
+              isDanger: true,
               translateParams: { count: tasks.length },
             },
           })
