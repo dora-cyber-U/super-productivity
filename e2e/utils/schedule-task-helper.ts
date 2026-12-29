@@ -4,24 +4,33 @@ import { cssSelectors } from '../constants/selectors';
 import { calendarNextMonthBtn } from './element-helpers';
 import { fillTimeInput } from './time-input-helper';
 
-const BODY_WINDOW = 'task-body-window.is-open';
+const DETAIL_PANEL = 'task-detail-panel, task-body-window.is-open';
 const DIALOG_CONTAINER = 'mat-dialog-container';
 const DIALOG_SUBMIT = 'mat-dialog-actions button[color="primary"]';
 
 /**
- * Closes the task body window if it's currently open.
+ * Closes the task body window or the mobile detail sheet if either is open.
  */
 export const closeDetailPanelIfOpen = async (page: Page): Promise<void> => {
-  const bodyWindow = page.locator(BODY_WINDOW).first();
-  const isVisible = await bodyWindow.isVisible().catch(() => false);
+  // Escape would dismiss a reminder dialog that opened while scheduling.
+  if (
+    await page
+      .locator('dialog-view-task-reminder')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    return;
+  }
+  const detailPanel = page.locator(DETAIL_PANEL).first();
+  const isVisible = await detailPanel.isVisible().catch(() => false);
   if (isVisible) {
     await page.keyboard.press('Escape');
-    await bodyWindow.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    await detailPanel.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
   }
 };
 
 /**
- * Opens the task body window by clicking the table row.
+ * Opens the task body window on desktop, or the mobile detail sheet on xs.
  *
  * @param page - Playwright page object
  * @param task - Locator for the task element
@@ -35,7 +44,7 @@ export const openTaskDetailPanel = async (page: Page, task: Locator): Promise<vo
   } else {
     await task.click();
   }
-  await page.locator(BODY_WINDOW).first().waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator(DETAIL_PANEL).first().waitFor({ state: 'visible', timeout: 10000 });
 };
 
 /**

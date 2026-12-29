@@ -41,8 +41,11 @@ test.describe('Planner: add subtask from detail panel', () => {
     await input.fill('Sub from planner');
     await page.keyboard.press('Enter');
 
+    // Planner cards do not render subtask rows; the body window lists the child.
     await expect(
-      page.locator('task, planner-task').filter({ hasText: 'Sub from planner' }),
+      page.locator('task-body-window.is-open').getByRole('button', {
+        name: 'Sub from planner',
+      }),
     ).toBeVisible();
   });
 });

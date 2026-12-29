@@ -1,16 +1,14 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
 import { cssSelectors } from '../../constants/selectors';
-import {
-  openTaskDetailPanel,
-  scheduleTaskForDay,
-} from '../../utils/schedule-task-helper';
+import { scheduleTaskForDay } from '../../utils/schedule-task-helper';
 import {
   setRecurQuickSetting,
   setRecurStartDate,
 } from '../../utils/recurring-task-helpers';
 
-const { DIALOG_SCHEDULE_TASK, SCHEDULE_TASK_ITEM, TASK_SCHEDULE_BTN } = cssSelectors;
+const { DIALOG_SCHEDULE_TASK } = cssSelectors;
+const TABLE_DUE_TEXT = '.lt-due-text';
 
 const getDateWithDayOffset = (dayOffset: number): Date => {
   const date = new Date();
@@ -29,11 +27,27 @@ const toDdMmYyyy = (d: Date): string =>
     '0',
   )}/${d.getFullYear()}`;
 
-/** The persisted dueDay of the task with the given title. */
-const getPersistedDueDay = async (page: Page, title: string): Promise<string | null> =>
+type PersistedTask = {
+  title?: string | null;
+  dueDay?: string | null;
+  dueWithTime?: number | null;
+  remindAt?: number | null;
+};
+
+const getPersistedTask = async (
+  page: Page,
+  title: string,
+): Promise<PersistedTask | undefined> =>
   page.evaluate((taskTitle: string) => {
-    type TaskLike = { title?: string | null; dueDay?: string | null };
-    type StoreState = { tasks?: { entities?: Record<string, TaskLike | undefined> } };
+    type TaskLike = {
+      title?: string | null;
+      dueDay?: string | null;
+      dueWithTime?: number | null;
+      remindAt?: number | null;
+    };
+    type StoreState = {
+      tasks?: { entities?: Record<string, TaskLike | undefined> };
+    };
     type StoreLike = {
       subscribe: (next: (s: StoreState) => void) => { unsubscribe: () => void };
     };
@@ -48,11 +62,20 @@ const getPersistedDueDay = async (page: Page, title: string): Promise<string | n
         latest = s;
       })
       .unsubscribe();
-    const task = Object.values(latest?.tasks?.entities ?? {}).find(
+    return Object.values(latest?.tasks?.entities ?? {}).find(
       (t) => t?.title === taskTitle,
     );
-    return task?.dueDay ?? null;
   }, title);
+
+/** The persisted dueDay of the task with the given title. */
+const getPersistedDueDay = async (page: Page, title: string): Promise<string | null> =>
+  (await getPersistedTask(page, title))?.dueDay ?? null;
+
+const reopenScheduleDialog = async (page: Page, task: Locator): Promise<void> => {
+  await task.focus();
+  await page.keyboard.press('s');
+  await expect(page.locator(DIALOG_SCHEDULE_TASK)).toBeVisible({ timeout: 10000 });
+};
 
 /**
  * Clicks the dialog's "Unschedule" button (remove()), waits for the dialog to
@@ -95,20 +118,19 @@ test.describe('Schedule dialog: undo unschedule button', () => {
 
     await scheduleTaskForDay(page, task, targetDate);
 
-    const scheduleBtn = task.locator(TASK_SCHEDULE_BTN);
-    await expect(scheduleBtn).toBeVisible();
-    const badgeTextBefore = await scheduleBtn.locator('.time-badge').innerText();
+    const dueText = task.locator(TABLE_DUE_TEXT);
+    await expect(dueText).toBeVisible();
+    const dueTextBefore = await dueText.innerText();
+    expect(dueTextBefore.trim().length).toBeGreaterThan(0);
 
     // Reopen the dialog to unschedule it.
-    await task.focus();
-    await page.keyboard.press('s');
-    await expect(page.locator(DIALOG_SCHEDULE_TASK)).toBeVisible({ timeout: 10000 });
+    await reopenScheduleDialog(page, task);
 
     await clickUnscheduleAndUndo(page);
 
     // Undo should bring the day-only plan date back exactly as it was.
-    await expect(scheduleBtn).toBeVisible();
-    await expect(scheduleBtn.locator('.time-badge')).toHaveText(badgeTextBefore);
+    await expect(dueText).toBeVisible();
+    await expect(dueText).toHaveText(dueTextBefore);
   });
 
   test('restores a timed plan date (no reminder) when Undo is clicked', async ({
@@ -125,8 +147,7 @@ test.describe('Schedule dialog: undo unschedule button', () => {
     const task = taskPage.getTaskByText(title).first();
     await expect(task).toBeVisible();
 
-    await openTaskDetailPanel(page, task);
-    await page.locator(SCHEDULE_TASK_ITEM).first().click();
+    await reopenScheduleDialog(page, task);
 
     const scheduleDialog = page.locator(DIALOG_SCHEDULE_TASK);
     await expect(scheduleDialog).toBeVisible({ timeout: 10000 });
@@ -143,20 +164,25 @@ test.describe('Schedule dialog: undo unschedule button', () => {
     await scheduleDialog.locator('[data-test-id="schedule-submit-btn"]').click();
     await scheduleDialog.waitFor({ state: 'hidden', timeout: 10000 });
 
-    const scheduleBtn = task.locator(TASK_SCHEDULE_BTN);
-    await expect(scheduleBtn).toBeVisible();
-    const badgeTextBefore = await scheduleBtn.locator('.time-badge').innerText();
+    const dueText = task.locator(TABLE_DUE_TEXT);
+    await expect(dueText).toBeVisible();
+    await expect(dueText).toContainText('22:15');
+    const dueTextBefore = await dueText.innerText();
+    await expect
+      .poll(async () => (await getPersistedTask(page, title))?.remindAt ?? null)
+      .toBeFalsy();
 
-    // Reopen the dialog via the schedule button itself (always rendered once
-    // scheduled, no hover required).
-    await scheduleBtn.click();
-    await expect(scheduleDialog).toBeVisible({ timeout: 10000 });
+    // Table rows reopen the schedule dialog with the `s` shortcut.
+    await reopenScheduleDialog(page, task);
 
     await clickUnscheduleAndUndo(page);
 
-    // Undo should bring the exact scheduled time back, with no reminder badge.
-    await expect(scheduleBtn).toBeVisible();
-    await expect(scheduleBtn.locator('.time-badge')).toHaveText(badgeTextBefore);
+    // Undo should bring the exact scheduled time back, with no reminder.
+    await expect(dueText).toBeVisible();
+    await expect(dueText).toHaveText(dueTextBefore);
+    await expect
+      .poll(async () => (await getPersistedTask(page, title))?.remindAt ?? null)
+      .toBeFalsy();
   });
 
   test('restores a timed plan date with its reminder when Undo is clicked', async ({
@@ -173,8 +199,7 @@ test.describe('Schedule dialog: undo unschedule button', () => {
     const task = taskPage.getTaskByText(title).first();
     await expect(task).toBeVisible();
 
-    await openTaskDetailPanel(page, task);
-    await page.locator(SCHEDULE_TASK_ITEM).first().click();
+    await reopenScheduleDialog(page, task);
 
     const scheduleDialog = page.locator(DIALOG_SCHEDULE_TASK);
     await expect(scheduleDialog).toBeVisible({ timeout: 10000 });
@@ -187,22 +212,25 @@ test.describe('Schedule dialog: undo unschedule button', () => {
     await scheduleDialog.locator('[data-test-id="schedule-submit-btn"]').click();
     await scheduleDialog.waitFor({ state: 'hidden', timeout: 10000 });
 
-    const scheduleBtn = task.locator(TASK_SCHEDULE_BTN);
-    await expect(scheduleBtn).toBeVisible();
-    // The "alarm" icon (vs. "schedule"/"wb_sunny") is only rendered when
-    // task.remindAt is set.
-    await expect(scheduleBtn.locator('mat-icon')).toHaveText('alarm');
-    const badgeTextBefore = await scheduleBtn.locator('.time-badge').innerText();
+    const dueText = task.locator(TABLE_DUE_TEXT);
+    await expect(dueText).toBeVisible();
+    await expect(dueText).toContainText('22:30');
+    const dueTextBefore = await dueText.innerText();
+    // The table due cell has no alarm icon; remindAt is the reminder signal.
+    await expect
+      .poll(async () => (await getPersistedTask(page, title))?.remindAt ?? null)
+      .toBeTruthy();
 
-    await scheduleBtn.click();
-    await expect(scheduleDialog).toBeVisible({ timeout: 10000 });
+    await reopenScheduleDialog(page, task);
 
     await clickUnscheduleAndUndo(page);
 
-    // Undo should bring back the exact time and the reminder (alarm icon).
-    await expect(scheduleBtn).toBeVisible();
-    await expect(scheduleBtn.locator('mat-icon')).toHaveText('alarm');
-    await expect(scheduleBtn.locator('.time-badge')).toHaveText(badgeTextBefore);
+    // Undo should bring back the exact time and the reminder.
+    await expect(dueText).toBeVisible();
+    await expect(dueText).toHaveText(dueTextBefore);
+    await expect
+      .poll(async () => (await getPersistedTask(page, title))?.remindAt ?? null)
+      .toBeTruthy();
   });
 
   test('restores the plan date the repeat sub-dialog set while the dialog stayed open', async ({
