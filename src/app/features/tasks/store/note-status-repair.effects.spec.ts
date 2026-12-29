@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { LOCAL_ACTIONS } from '../../../util/local-actions.token';
 import { Action } from '@ngrx/store';
@@ -40,7 +40,10 @@ describe('NoteStatusRepairEffects', () => {
         },
         {
           provide: HydrationStateService,
-          useValue: { isInSyncWindow: () => false },
+          useValue: {
+            isInSyncWindow: () => false,
+            isHydrationInProgress: () => false,
+          },
         },
         {
           provide: SyncTriggerService,
@@ -51,36 +54,47 @@ describe('NoteStatusRepairEffects', () => {
     effects = TestBed.inject(NoteStatusRepairEffects);
   });
 
-  it('reopens a done note once after loadAllData', () => {
+  it('reopens a done note once after loadAllData', fakeAsync(() => {
     tasks$.next([
       task({ id: 'note', status: 'note', isDone: true, doneOn: 4 }),
       task({ id: 'done', status: 'done', isDone: true }),
     ]);
     const sub = effects.repairNoteDone$.subscribe();
     actions$.next(loadAllData({ appDataComplete: {} as never }));
-    expect(update).toHaveBeenCalledOnceWith('note', {
-      isDone: false,
-      doneOn: undefined,
-    });
+    tick(20);
+    expect(update).toHaveBeenCalledOnceWith('note', { isDone: false });
     sub.unsubscribe();
-  });
+  }));
 
-  it('does nothing when the note is already open', () => {
+  it('does nothing when the note is already open', fakeAsync(() => {
     tasks$.next([task({ id: 'note', status: 'note', isDone: false })]);
     const sub = effects.repairNoteDone$.subscribe();
     actions$.next(loadAllData({ appDataComplete: {} as never }));
+    tick(20);
     expect(update).not.toHaveBeenCalled();
     sub.unsubscribe();
-  });
+  }));
 
-  it('repairs after the initial sync gate opens', () => {
+  it('writes nothing on a second pass after the repair is already applied', fakeAsync(() => {
+    tasks$.next([task({ id: 'note', status: 'note', isDone: true, doneOn: 4 })]);
+    const sub = effects.repairNoteDone$.subscribe();
+    actions$.next(loadAllData({ appDataComplete: {} as never }));
+    tick(20);
+    expect(update).toHaveBeenCalledTimes(1);
+
+    tasks$.next([task({ id: 'note', status: 'note', isDone: false })]);
+    actions$.next(loadAllData({ appDataComplete: {} as never }));
+    tick(20);
+    expect(update).toHaveBeenCalledTimes(1);
+    sub.unsubscribe();
+  }));
+
+  it('repairs after the initial sync gate opens', fakeAsync(() => {
     tasks$.next([task({ id: 'note', status: 'note', isDone: true })]);
     const sub = effects.repairNoteDone$.subscribe();
     ready$.next(true);
-    expect(update).toHaveBeenCalledOnceWith('note', {
-      isDone: false,
-      doneOn: undefined,
-    });
+    tick(20);
+    expect(update).toHaveBeenCalledOnceWith('note', { isDone: false });
     sub.unsubscribe();
-  });
+  }));
 });
