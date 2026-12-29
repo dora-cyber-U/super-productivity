@@ -161,7 +161,7 @@ test.describe('Task multi-select (touch)', () => {
     await expect(bar).toBeHidden();
     await expect(a).not.toHaveClass(/cdk-drag-disabled/);
     await expect(b).not.toHaveClass(/cdk-drag-disabled/);
-    await expect(a.locator('task-status-square')).toBeVisible();
+    await expect(a.locator('done-toggle')).toBeVisible();
     await expect(page.locator('task-body-window.is-open')).toHaveCount(0);
   });
 });

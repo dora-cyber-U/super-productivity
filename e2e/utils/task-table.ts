@@ -29,7 +29,11 @@ export const markTaskDone = async (task: Locator): Promise<void> => {
     await pinned.hover();
     await legacyToggle.first().click();
   } else {
-    await pinned.locator('task-status-square .status-square').click();
+    await pinned
+      .locator('.first-line')
+      .first()
+      .locator('task-status-square .status-square')
+      .click();
     await page
       .locator('.lt-status-menu button')
       .filter({ hasText: /^(Done|Завершено)$/ })

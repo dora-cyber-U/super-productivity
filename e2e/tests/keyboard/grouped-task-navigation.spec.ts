@@ -20,11 +20,17 @@ test('navigates across project group headers with configured task shortcuts', as
   await workViewPage.waitForTaskList();
   await expect(projectTask).toHaveCount(1);
   await expect(projectTask).toBeVisible();
+  await expect(taskPage.getTaskByText('Inbox task')).toBeVisible();
 
-  const inboxTask = taskPage.getTaskByText('Inbox task');
-  await inboxTask.focus();
+  // Today is one flat table, so J/K walk the visible rows in display order.
+  const rows = page.locator('task-list.tour-undoneList task');
+  await expect(rows).toHaveCount(2);
+  const top = rows.nth(0);
+  const bottom = rows.nth(1);
+  await top.focus();
+  await expect(top).toBeFocused();
   await page.keyboard.press('j');
-  await expect(projectTask).toBeFocused();
+  await expect(bottom).toBeFocused();
   await page.keyboard.press('k');
-  await expect(inboxTask).toBeFocused();
+  await expect(top).toBeFocused();
 });

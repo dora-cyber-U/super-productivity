@@ -36,8 +36,9 @@ test.describe('Multi-task drag', () => {
       .locator('task.isMultiSelected .task-title')
       .allTextContents();
     await startDrag(page, row(names[0]).locator('done-toggle, .first-line'));
-    await expect(page.locator('.multi-task-drag-preview')).toContainText('2 selected');
-    await expect(page.locator('.multi-task-drag-preview-row')).toHaveText(order);
+    await expect(
+      page.locator('.task-drag-icon-preview.is-multi .task-drag-icon-preview-count'),
+    ).toHaveText('2');
     const testInfo = test.info();
     await testInfo.attach('group-drag-preview', {
       body: await page.screenshot(),
@@ -249,7 +250,9 @@ test.describe('Multi-task drag', () => {
         .click();
     await select(page, [names[0], names[1]]);
     await startDrag(page, row.locator('done-toggle, .first-line').first());
-    await expect(page.locator('.multi-task-drag-preview')).toContainText('2 selected');
+    await expect(
+      page.locator('.task-drag-icon-preview.is-multi .task-drag-icon-preview-count'),
+    ).toHaveText('2');
     await drop(page, target);
     await expect(page.locator('task').filter({ hasText: names[1] })).toHaveCount(0);
     await expect(page.locator('task').filter({ hasText: names[2] })).toHaveCount(1);
@@ -330,14 +333,9 @@ test.describe('Multi-task drag', () => {
         })
         .locator('done-toggle, .first-line'),
     );
-    await expect(page.locator('.multi-task-drag-preview-row')).toHaveCount(29);
-    await expect(page.locator('.multi-task-drag-preview-count')).toContainText(
-      '29 selected',
-    );
-    const previewBox = await page.locator('.multi-task-drag-preview').boundingBox();
-    const titlesBox = await page.locator('.multi-task-drag-preview-tasks').boundingBox();
-    expect(titlesBox!.height).toBeLessThanOrEqual(360);
-    expect(previewBox!.height - titlesBox!.height).toBeLessThan(100);
+    await expect(
+      page.locator('.task-drag-icon-preview.is-multi .task-drag-icon-preview-count'),
+    ).toHaveText('29');
     await page.keyboard.press('Escape');
     await drop(page, page.locator('.section-container task-list').first());
     await expect(page.locator('.no-section task')).toHaveCount(500);
@@ -352,6 +350,9 @@ test.describe('Multi-task drag', () => {
     const row496 = page.locator('task').filter({
       has: page.locator('task-title').getByText('Large 496', { exact: true }),
     });
+    await row496.scrollIntoViewIfNeeded();
+    await row496.focus();
+    await row496.press('d');
     // The open-list row keeps animating out while the done row renders (#10594):
     // wait for the done row, then for the open row to leave.
     await expect(row496).toHaveClass(/isDone/);
@@ -378,7 +379,9 @@ test.describe('Multi-task drag', () => {
       page,
       page.locator('task.isMultiSelected').first().locator('done-toggle, .first-line'),
     );
-    await expect(page.locator('.multi-task-drag-preview')).toContainText('2 selected');
+    await expect(
+      page.locator('.task-drag-icon-preview.is-multi .task-drag-icon-preview-count'),
+    ).toHaveText('2');
     await drop(page, page.locator('.section-container task-list').first());
     await expect(page.locator('.section-container task')).toHaveCount(3);
     await expect(page.locator('.no-section task')).toHaveCount(497);
@@ -455,23 +458,60 @@ test.describe('Multi-task drag', () => {
       .locator('nav-item[data-project-id]')
       .filter({ hasText: 'Today target' })
       .first();
-    if (!(await target.isVisible()))
+    if (!(await target.isVisible())) {
       await page
         .locator('nav-list-tree')
         .filter({ hasText: 'Projects' })
         .locator('nav-item button')
         .first()
         .click();
+    }
+    await expect(target).toBeVisible();
+    await target.scrollIntoViewIfNeeded();
     await select(page, [names[0], names[1]]);
     await startDrag(
       page,
       page.locator('task.isMultiSelected').first().locator('done-toggle, .first-line'),
     );
-    await expect(page.locator('.multi-task-drag-preview')).toContainText('2 selected');
+    await expect(
+      page.locator('.task-drag-icon-preview.is-multi .task-drag-icon-preview-count'),
+    ).toHaveText('2');
     await drop(page, target);
     // The move runs once CDK's drop animation ends; opening the project
     // earlier destroys the dragged row and the move never happens.
     await expect(page.locator('.cdk-drag-preview')).toBeHidden();
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          (titles) => {
+            const store = (
+              window as unknown as {
+                __e2eTestHelpers: {
+                  store: {
+                    subscribe: (n: (s: unknown) => void) => { unsubscribe: () => void };
+                  };
+                };
+              }
+            ).__e2eTestHelpers.store;
+            let state: {
+              tasks?: {
+                entities?: Record<
+                  string,
+                  { title?: string; projectId?: string } | undefined
+                >;
+              };
+            } = {};
+            store.subscribe((value) => (state = value as typeof state)).unsubscribe();
+            return titles.every((title) =>
+              Object.values(state.tasks?.entities ?? {}).some(
+                (task) => task?.title === title && task.projectId !== 'INBOX_PROJECT',
+              ),
+            );
+          },
+          names.slice(0, 2),
+        ),
+      )
+      .toBe(true);
     await projectPage.navigateToProjectByName('Today target');
     await expect(page.locator('task .task-title')).toHaveCount(2);
     for (const name of names.slice(0, 2))

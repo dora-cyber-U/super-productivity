@@ -84,8 +84,11 @@ test('duplicate attachment edits and deletion stay scoped to the copied task', a
     .poll(() => attachmentPath(page, copyId))
     .toBe('https://attachment.example.test/original');
   await showPanelFor(page, copyId);
-  await panel.locator('.attachment, task-attachment-list').first().hover();
-  await panel.locator('.edit-btn').click({ force: true });
+  const attachment = panel.locator('task-attachment-list .attachment').first();
+  await expect(attachment).toBeVisible();
+  await attachment.hover();
+  await attachment.locator('.edit-btn').click();
+  await expect(page.locator('dialog-edit-task-attachment')).toBeVisible();
   await saveAttachment(page, 'https://attachment.example.test/copied');
   await expect
     .poll(() => attachmentPath(page, copyId))
@@ -102,8 +105,9 @@ test('duplicate attachment edits and deletion stay scoped to the copied task', a
   await expect
     .poll(() => attachmentPath(page, copyId))
     .toBe('https://attachment.example.test/copied');
-  await panel.locator('.attachment, task-attachment-list').first().hover();
-  await panel.locator('.trash-btn').click();
+  const copyAttachment = panel.locator('task-attachment-list .attachment').first();
+  await copyAttachment.hover();
+  await copyAttachment.locator('.trash-btn').click();
   const confirm = page.locator('[e2e="confirmBtn"]');
   if (await confirm.isVisible()) await confirm.click();
   await expect(panel.locator('a.attachment-link')).toHaveCount(0);

@@ -42,16 +42,16 @@ test.describe('Detail Panel Focus Sync', () => {
     await workViewPage.addTask('Arrow Task B');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
-    const taskB = taskPage.getTaskByText('Arrow Task B');
-    await taskPage.openTaskDetail(taskB);
+    const taskA = taskPage.getTaskByText('Arrow Task A');
+    await taskPage.openTaskDetail(taskA);
 
     const panelTitle = page.locator(BODY_WINDOW_TITLE);
-    await expect(panelTitle).toContainText(/Arrow Task B/);
+    await expect(panelTitle).toContainText(/Arrow Task A/);
 
     await expect(async () => {
-      await taskB.focus();
+      await taskA.focus();
       await page.keyboard.press('ArrowDown');
-      await expect(panelTitle).toContainText(/Arrow Task A/, { timeout: 2000 });
+      await expect(panelTitle).toContainText(/Arrow Task B/, { timeout: 2000 });
     }).toPass({ timeout: 20000 });
   });
 
@@ -84,16 +84,16 @@ test.describe('Detail Panel Focus Sync', () => {
     await workViewPage.addTask('Focus Stay B');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
-    const taskB = taskPage.getTaskByText('Focus Stay B');
-    await taskPage.openTaskDetail(taskB);
+    const taskA = taskPage.getTaskByText('Focus Stay A');
+    await taskPage.openTaskDetail(taskA);
 
     const panelTitle = page.locator(BODY_WINDOW_TITLE);
-    await expect(panelTitle).toContainText(/Focus Stay B/);
+    await expect(panelTitle).toContainText(/Focus Stay A/);
 
     await expect(async () => {
-      await taskB.focus();
+      await taskA.focus();
       await page.keyboard.press('ArrowDown');
-      await expect(panelTitle).toContainText(/Focus Stay A/, { timeout: 2000 });
+      await expect(panelTitle).toContainText(/Focus Stay B/, { timeout: 2000 });
     }).toPass({ timeout: 20000 });
 
     const activeElement = await page.evaluate(() => {

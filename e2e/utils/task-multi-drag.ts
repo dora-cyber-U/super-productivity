@@ -33,8 +33,13 @@ export const dropTaskDrag = async (
   target: Locator,
   atStart = false,
 ): Promise<void> => {
-  const inner = target.locator('.task-list-inner');
-  const dropTarget = (await inner.count()) ? inner : target;
+  const parentInner = target.locator('.task-list-inner[data-list-id="PARENT"]');
+  const anyInner = target.locator('.task-list-inner');
+  const dropTarget = (await parentInner.count())
+    ? parentInner.first()
+    : (await anyInner.count())
+      ? anyInner.first()
+      : target;
   const box = await dropTarget.boundingBox();
   if (!box) throw new Error('Missing drop target');
   const halfWidth = box.width / 2;
@@ -52,6 +57,7 @@ export const dropTaskDrag = async (
       { steps: 5 },
     );
   await page.mouse.up();
+  await expect(page.locator('.cdk-drag-preview')).toHaveCount(0);
 };
 export const createDragSection = async (page: Page, name: string): Promise<void> => {
   const headerMenu = page.locator('.lt-view-actions button').filter({
