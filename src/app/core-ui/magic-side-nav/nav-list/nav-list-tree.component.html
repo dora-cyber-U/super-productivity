@@ -175,14 +175,26 @@
         class="archived-projects-link"
         [style.padding-left.px]="treeIndent()"
       >
-        <nav-item
-          [container]="'route'"
-          [navRoute]="ARCHIVED_PROJECTS_NAV_ITEM.route"
-          [icon]="ARCHIVED_PROJECTS_NAV_ITEM.icon"
-          [label]="`${(ARCHIVED_PROJECTS_NAV_ITEM.label | translate)} (${archivedProjectsCount()})`"
-          [showLabels]="showLabels()"
-          (clicked)="itemClick.emit(ARCHIVED_PROJECTS_NAV_ITEM)"
-        ></nav-item>
+        <button
+          type="button"
+          class="archive-section-toggle"
+          (click)="isArchiveSectionOpen.set(!isArchiveSectionOpen())"
+        >
+          {{ isArchiveSectionOpen() ? '▾' : '▸' }}
+          {{ T.F.PROJECT.FINISH.ARCHIVE_SECTION | translate }}
+        </button>
+        @if (isArchiveSectionOpen()) {
+          @for (project of archivedProjects(); track project.id) {
+            <nav-item
+              [workContext]="project"
+              [type]="WorkContextType.PROJECT"
+              [defaultIcon]="project.icon || DEFAULT_PROJECT_ICON"
+              [activeWorkContextId]="activeWorkContextId() || ''"
+              [variant]="'nav'"
+              [showLabels]="showLabels()"
+            ></nav-item>
+          }
+        }
       </div>
     }
   </div>

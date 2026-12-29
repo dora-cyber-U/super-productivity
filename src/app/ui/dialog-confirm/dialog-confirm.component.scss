@@ -4,6 +4,10 @@
   white-space: pre-line;
 }
 
+.finish-unfinished {
+  color: var(--status-overdue);
+}
+
 button.is-danger {
   --mdc-filled-button-container-color: var(--danger);
   --mdc-filled-button-label-text-color: #fff;

@@ -22,6 +22,9 @@ import { LeaderTaskTableService } from '../leader-task-table.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { LeaderTaskDayViewService } from '../leader-task-day-view.service';
+import { WorkContextMenuComponent } from '../../../core-ui/work-context-menu/work-context-menu.component';
+import { WorkContextType } from '../../work-context/work-context.model';
+import { INBOX_PROJECT } from '../../project/project.const';
 import {
   LeaderTaskCompletionFilter,
   LeaderTaskDateFilter,
@@ -44,6 +47,7 @@ import {
     MatMenuTrigger,
     MatTooltip,
     TranslatePipe,
+    WorkContextMenuComponent,
   ],
 })
 export class LeaderTaskTableHeaderComponent {
@@ -63,6 +67,19 @@ export class LeaderTaskTableHeaderComponent {
     this._config.appFeatures().isSchedulerEnabled;
   private readonly _contextTitle = toSignal(this._workContext.activeWorkContextTitle$, {
     initialValue: '',
+  });
+  readonly WorkContextType = WorkContextType;
+  private readonly _activeContext = toSignal(
+    this._workContext.activeWorkContextTypeAndId$,
+    { initialValue: { activeId: '', activeType: WorkContextType.PROJECT } },
+  );
+  readonly projectMenuId = computed(() => {
+    const ctx = this._activeContext();
+    return ctx.activeType === WorkContextType.PROJECT ? ctx.activeId : '';
+  });
+  readonly showProjectMenu = computed(() => {
+    const id = this.projectMenuId();
+    return !!id && id !== INBOX_PROJECT.id;
   });
   readonly viewTitle = computed(() => {
     const day = this._dayView.selectedDay();

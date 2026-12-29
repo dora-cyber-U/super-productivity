@@ -34,6 +34,21 @@
         <mat-icon>comment</mat-icon>
       </button>
     }
+    @if (showProjectMenu()) {
+      <button
+        type="button"
+        class="lt-util-btn"
+        [matMenuTriggerFor]="projectHeaderMenu.menu()"
+        [attr.aria-label]="T.MH.COMPLETE_PROJECT | translate"
+      >
+        <mat-icon>more_horiz</mat-icon>
+      </button>
+      <work-context-menu
+        #projectHeaderMenu
+        [contextId]="projectMenuId()"
+        [contextType]="WorkContextType.PROJECT"
+      ></work-context-menu>
+    }
     <button
       type="button"
       class="lt-collapse-btn"

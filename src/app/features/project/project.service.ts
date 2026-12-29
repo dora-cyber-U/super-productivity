@@ -18,7 +18,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TaskService } from '../tasks/task.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { addSubTask } from '../tasks/store/task.actions';
-import { Task, TaskState } from '../tasks/task.model';
+import { Task, TaskState, TaskWithSubTasks } from '../tasks/task.model';
 import { WorkContextService } from '../work-context/work-context.service';
 import {
   addProject,
@@ -232,6 +232,54 @@ export class ProjectService {
             msg: T.F.PROJECT.S.UNARCHIVED,
           },
     );
+  }
+
+  /**
+   * Appendix C: archive the project and every live task, keeping each task's
+   * current status. Restore puts the project and those tasks back.
+   */
+  async finishAndArchive(projectId: string): Promise<void> {
+    const project = await firstValueFrom(this.getByIdOnce$(projectId));
+    if (!project || projectId === INBOX_PROJECT.id) {
+      return;
+    }
+    const liveIds = [...(project.taskIds ?? []), ...(project.backlogTaskIds ?? [])];
+    const parents: TaskWithSubTasks[] = [];
+    for (const id of liveIds) {
+      const task = await firstValueFrom(this._taskService.getByIdWithSubTaskData$(id));
+      if (task && !task.parentId) {
+        parents.push(task);
+      }
+    }
+    if (parents.length) {
+      await this._taskService.moveToArchive(parents);
+    }
+    const doneOn = this._dateService.getLogicalTodayDate().getTime();
+    this.complete(projectId, doneOn);
+  }
+
+  async restoreFinishedProject(projectId: string): Promise<void> {
+    const archived = (await this._taskService.getArchivedTasks()).filter(
+      (task) => task.projectId === projectId,
+    );
+    const byId = new Map(archived.map((task) => [task.id, task]));
+    const collect = (task: Task): Task[] => {
+      const out: Task[] = [];
+      for (const subId of task.subTaskIds ?? []) {
+        const sub = byId.get(subId);
+        if (!sub) {
+          continue;
+        }
+        out.push(sub, ...collect(sub));
+      }
+      return out;
+    };
+    for (const task of archived) {
+      if (!task.parentId) {
+        this._taskService.restoreTask(task, collect(task));
+      }
+    }
+    this.reopen(projectId);
   }
 
   complete(projectId: string, doneOn: number): void {

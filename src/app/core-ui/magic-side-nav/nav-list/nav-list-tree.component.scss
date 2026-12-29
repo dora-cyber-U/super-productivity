@@ -241,8 +241,19 @@
 
 // Secondary text colour, so the link does not compete with the projects above
 // it. Hover and active states keep their own tokens.
+.archive-section-toggle {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
 .archived-projects-link {
-  --sidenav-text: var(--sidenav-text-secondary);
+  --sidenav-text: var(--text-secondary);
   // Not a tree row, so it takes the top-level rows' indent itself and moves
   // with them when the panel collapses (see `.item` in tree-dnd).
   transition: padding-left

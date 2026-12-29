@@ -1085,6 +1085,15 @@
         "L_THEME_COLOR": "Theme Color",
         "TITLE": "Theme"
       },
+      "FINISH": {
+        "TITLE": "Finish project “{{title}}”?",
+        "MSG": "The project and all its tasks ({{count}}) will move to the archive.",
+        "UNFINISHED": "Of these, {{count}} are not done. They will also go to the archive with their status.",
+        "OK": "Finish and archive",
+        "SNACK": "Project “{{title}}” moved to the archive",
+        "RESTORE": "Restore",
+        "ARCHIVE_SECTION": "Archive"
+      },
       "S": {
         "ARCHIVED": "Archived Project",
         "CREATED": "Created project <strong>{{title}}</strong>. You can select it from the sidebar.",
@@ -1101,7 +1110,8 @@
         "EMPTY": "No archived projects.",
         "NAV_LABEL": "Archived",
         "SEARCH": "Search archived projects",
-        "UNARCHIVE": "Restore project"
+        "UNARCHIVE": "Restore project",
+        "RESTORE": "Restore from archive"
       }
     },
     "PROJECT_FOLDER": {

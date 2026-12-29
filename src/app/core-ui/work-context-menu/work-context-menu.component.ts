@@ -22,20 +22,10 @@ import {
   ProjectCompletionInfo,
   ProjectService,
 } from '../../features/project/project.service';
-import { Project } from '../../features/project/project.model';
-import {
-  getProjectCompletionStats,
-  ProjectCompletionStats,
-} from '../../features/project/project-completion-stats.util';
-import { DialogProjectCompleteComponent } from '../../features/project/dialog-project-complete/dialog-project-complete.component';
-import {
-  DialogCompleteResolveTasksComponent,
-  ResolveUnfinishedTasksChoice,
-} from '../../features/project/dialog-complete-resolve-tasks/dialog-complete-resolve-tasks.component';
 import { SectionService } from '../../features/section/section.service';
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
 import { MatMenu, MatMenuContent, MatMenuItem } from '@angular/material/menu';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatIcon } from '@angular/material/icon';
 import { INBOX_PROJECT } from '../../features/project/project.const';
 import { SnackService } from '../../core/snack/snack.service';
@@ -46,7 +36,6 @@ import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { TaskWithSubTasks } from '../../features/tasks/task.model';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
-import { DateService } from '../../core/date/date.service';
 import { openWorkContextSettingsDialog } from '../../features/work-context/dialog-work-context-settings/open-work-context-settings-dialog';
 import { Log } from '../../core/log';
 import { PlainspaceShareService } from '../../features/issue/providers/plainspace/plainspace-share.service';
@@ -84,8 +73,8 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
   private _shareService = inject(ShareService);
   private _cd = inject(ChangeDetectorRef);
   private _store = inject(Store);
-  private _dateService = inject(DateService);
   private _plainspaceShareService = inject(PlainspaceShareService);
+  private _translate = inject(TranslateService);
 
   /** For a trigger: `[matMenuTriggerFor]="workContextMenu.menu()"`. */
   readonly menu = viewChild.required(MatMenu);
@@ -256,77 +245,50 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
       return;
     }
 
-    let resolution: ResolveUnfinishedTasksChoice | undefined;
-    // Auto-archiving would otherwise bury live, undone work — ask first.
-    if (info.unfinishedTasks.length) {
-      resolution = await this._promptResolveUnfinishedTasks(
-        project.title,
-        info.unfinishedTasks.length,
-      );
-      if (!resolution) {
-        return;
-      }
-    }
-
-    if (!(await this._confirmCompletion(project.title))) {
+    const unfinished = info.unfinishedTasks.length;
+    const message =
+      unfinished > 0
+        ? `${this._translate.instant(T.F.PROJECT.FINISH.MSG, {
+            count: info.allTasks.length,
+          })}<br><span class="finish-unfinished">${this._translate.instant(
+            T.F.PROJECT.FINISH.UNFINISHED,
+            { count: unfinished },
+          )}</span>`
+        : T.F.PROJECT.FINISH.MSG;
+    const isConfirm = await firstValueFrom(
+      this._matDialog
+        .open(DialogConfirmComponent, {
+          data: {
+            title: this._translate.instant(T.F.PROJECT.FINISH.TITLE, {
+              title: project.title,
+            }),
+            message,
+            translateParams: { count: info.allTasks.length },
+            okTxt: T.F.PROJECT.FINISH.OK,
+            cancelTxt: T.G.CANCEL,
+            isFocusConfirm: false,
+            isFocusCancel: true,
+          },
+        })
+        .afterClosed(),
+    );
+    if (!isConfirm) {
       return;
     }
 
-    // Resolve unfinished work via the normal per-task actions BEFORE completing,
-    // so every downstream effect (issue sync, reminders, repeat-cfg) and
-    // per-entity conflict detection fires naturally. Completion itself is then a
-    // plain single-entity project flag flip.
-    await this._applyResolution(resolution, info);
-
-    // Recompute after resolution so the stats reflect the final task list.
-    let statsInfo = info;
-    if (resolution) {
-      const refreshed = await this._getCompletionInfoOrNotify();
-      if (!refreshed) {
-        return;
-      }
-      statsInfo = refreshed;
-    }
-
-    const doneOn = this._dateService.getLogicalTodayDate().getTime();
-    const stats = getProjectCompletionStats(
-      statsInfo.topLevelTasks,
-      statsInfo.allTasks,
-      doneOn,
-    );
-
     const activeId = this._workContextService.activeWorkContextId;
-    this._projectService.complete(this.contextId, doneOn);
-
-    // Navigate away BEFORE opening the celebration: MatDialog's closeOnNavigation
-    // (default true) would otherwise dismiss the dialog the moment we leave the
-    // now-completed project's route.
+    await this._projectService.finishAndArchive(this.contextId);
     if (activeId === this.contextId) {
       await this._router.navigateByUrl('/');
     }
-
-    this._openCelebrationDialog(project, stats);
-  }
-
-  private async _applyResolution(
-    resolution: ResolveUnfinishedTasksChoice | undefined,
-    info: ProjectCompletionInfo,
-  ): Promise<void> {
-    if (resolution === 'inbox') {
-      await this._projectService.moveTasksToInbox(info.topLevelTasksWithUnfinishedWork);
-    } else if (resolution === 'markDone') {
-      await this._projectService.markTasksDone(info.unfinishedTasks);
-    }
-  }
-
-  private _openCelebrationDialog(project: Project, stats: ProjectCompletionStats): void {
-    // Fullscreen sizing lives in the .project-complete-fullscreen-dialog
-    // panelClass (handles dvh + mobile safe-areas); don't duplicate it here.
-    this._matDialog.open(DialogProjectCompleteComponent, {
-      restoreFocus: true,
-      panelClass: 'project-complete-fullscreen-dialog',
-      ariaLabelledBy: 'project-complete-title',
-      data: { project, stats },
+    this._snackService.open({
+      msg: T.F.PROJECT.FINISH.SNACK,
+      translateParams: { title: project.title },
+      actionStr: T.F.PROJECT.FINISH.RESTORE,
+      config: { duration: 6000 },
+      actionFn: () => {
+        void this._projectService.restoreFinishedProject(this.contextId);
+      },
     });
   }
 
@@ -340,37 +302,6 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
     }
   }
 
-  private _promptResolveUnfinishedTasks(
-    title: string,
-    nr: number,
-  ): Promise<ResolveUnfinishedTasksChoice | undefined> {
-    return firstValueFrom(
-      this._matDialog
-        .open(DialogCompleteResolveTasksComponent, {
-          restoreFocus: true,
-          data: { title, nr },
-        })
-        .afterClosed(),
-    );
-  }
-
-  private _confirmCompletion(title: string): Promise<boolean> {
-    return firstValueFrom(
-      this._matDialog
-        .open(DialogConfirmComponent, {
-          restoreFocus: true,
-          data: {
-            title: T.F.PROJECT.COMPLETE.CONFIRM.TITLE,
-            titleIcon: 'check_circle',
-            message: T.F.PROJECT.COMPLETE.CONFIRM.MSG,
-            translateParams: { title },
-            okTxt: T.MH.COMPLETE_PROJECT,
-          },
-        })
-        .afterClosed(),
-    );
-  }
-
   async restoreProject(): Promise<void> {
     const project = await firstValueFrom(
       this._projectService.getByIdOnce$(this.contextId),
@@ -378,11 +309,7 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
     if (!project) {
       return;
     }
-    if (project.isDone) {
-      this._projectService.reopen(this.contextId, project);
-    } else {
-      await this._projectService.unarchive(this.contextId);
-    }
+    await this._projectService.restoreFinishedProject(this.contextId);
   }
 
   async shareProjectOnPlainspace(): Promise<void> {
