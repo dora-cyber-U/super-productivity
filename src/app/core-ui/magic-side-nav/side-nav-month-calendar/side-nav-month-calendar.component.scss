@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  // Leave the sidebar collapse button its own corner.
+  padding: 36px var(--s) var(--s);
+}
+
+.month-cal-nav {
+  display: grid;
+  grid-template-columns: 24px 1fr 24px;
+  align-items: center;
+  margin-bottom: var(--s-quarter);
+}
+
+.month-cal-title {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.month-cal-shift,
+.month-cal-day {
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.month-cal-weekdays,
+.month-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.month-cal-weekday,
+.month-cal-day {
+  text-align: center;
+  font-size: 12px;
+  line-height: 22px;
+  min-height: 22px;
+}
+
+.month-cal-day.is-outside {
+  color: var(--text-color-muted);
+}
+
+.month-cal-day.has-tasks,
+.month-cal-weekday {
+  font-weight: 700;
+}
+
+.month-cal-day.is-saturday,
+.month-cal-weekday.is-saturday {
+  color: var(--c-primary);
+}
+
+.month-cal-day.is-sunday,
+.month-cal-weekday.is-sunday {
+  color: var(--color-danger);
+}
+
+.month-cal-day.is-today {
+  outline: 1px solid var(--text-color);
+  outline-offset: -1px;
+}
+
+.month-cal-day.is-selected {
+  background: color-mix(in srgb, var(--c-primary) 28%, var(--card-bg));
+}

@@ -47,6 +47,8 @@ import { TODAY_TAG } from '../tag/tag.const';
 import { LS } from '../../core/persistence/storage-keys.const';
 import { getDbDateStr } from '../../util/get-db-date-str';
 import { getEndOfTodayTime } from '../tasks/util/later-today-window';
+import { selectScheduledTasksByDay } from '../tasks/store/scheduled-day.selectors';
+import { LeaderTaskDayViewService } from '../tasks/leader-task-day-view.service';
 import { CollapsibleComponent } from '../../ui/collapsible/collapsible.component';
 import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
 import { ScheduledDateGroupPipe } from '../../ui/pipes/scheduled-date-group.pipe';
@@ -241,6 +243,7 @@ const overrideDefaultSelectors = (store: MockStore): void => {
   // live clock, so a frozen day would put every fixture in the past
   store.overrideSelector(selectTodayStr, getDbDateStr());
   store.overrideSelector(selectStartOfNextDayDiffMs, 0);
+  store.overrideSelector(selectScheduledTasksByDay, {});
 };
 
 describe('WorkViewComponent', () => {
@@ -1468,6 +1471,55 @@ describe('WorkViewComponent', () => {
     it('stays hidden while the overdue panel shows tasks', async () => {
       const component = await setup({ isTodayList: true, overdue: [buildTask('o1')] });
       expect(component.emptyStateHint()).toBeNull();
+    });
+  });
+
+  describe('sidebar day filter', () => {
+    afterEach(() => {
+      TestBed.inject(LeaderTaskDayViewService).clear();
+    });
+
+    it('shows only the tasks scheduled on the clicked day', async () => {
+      configureWorkViewTestBed({ isTodayList: true });
+      store = TestBed.inject(MockStore);
+      overrideDefaultSelectors(store);
+      const dayTask = buildTask('day-task');
+      store.overrideSelector(selectScheduledTasksByDay, {
+        ['2026-12-29']: [dayTask],
+      });
+      store.refreshState();
+
+      await TestBed.compileComponents();
+      const fixture = TestBed.createComponent(WorkViewComponent);
+      fixture.componentRef.setInput('undoneTasks', [buildTask('today-task')]);
+      fixture.componentRef.setInput('doneTasks', []);
+      fixture.componentRef.setInput('backlogTasks', []);
+      fixture.detectChanges();
+
+      TestBed.inject(LeaderTaskDayViewService).selectDay('2026-12-29');
+
+      expect(fixture.componentInstance.todayTableTasks().map((task) => task.id)).toEqual([
+        'day-task',
+      ]);
+    });
+
+    it('shows an empty table when the clicked day has no tasks', async () => {
+      configureWorkViewTestBed({ isTodayList: true });
+      store = TestBed.inject(MockStore);
+      overrideDefaultSelectors(store);
+      store.overrideSelector(selectScheduledTasksByDay, {});
+      store.refreshState();
+
+      await TestBed.compileComponents();
+      const fixture = TestBed.createComponent(WorkViewComponent);
+      fixture.componentRef.setInput('undoneTasks', [buildTask('today-task')]);
+      fixture.componentRef.setInput('doneTasks', []);
+      fixture.componentRef.setInput('backlogTasks', []);
+      fixture.detectChanges();
+
+      TestBed.inject(LeaderTaskDayViewService).selectDay('2026-12-31');
+
+      expect(fixture.componentInstance.todayTableTasks()).toEqual([]);
     });
   });
 });

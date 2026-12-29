@@ -103,6 +103,9 @@
     }
 
     @if (isDataLoaded()) {
+      @if (showText()) {
+        <side-nav-month-calendar></side-nav-month-calendar>
+      }
       <!-- Navigation Items -->
       <ul
         class="nav-list"

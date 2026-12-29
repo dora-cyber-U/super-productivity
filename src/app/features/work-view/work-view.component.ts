@@ -121,6 +121,8 @@ import { QuickAddRowComponent } from '../quick-add/quick-add-row/quick-add-row.c
 import { QuickAddSubtaskOutletComponent } from '../quick-add/quick-add-subtask-outlet.component';
 import { LeaderTaskTableHeaderComponent } from '../tasks/leader-task-table-header/leader-task-table-header.component';
 import { mergeTodayTableTasks } from './merge-today-table-tasks';
+import { LeaderTaskDayViewService } from '../tasks/leader-task-day-view.service';
+import { selectScheduledTasksByDay } from '../tasks/store/scheduled-day.selectors';
 
 // Stable reference used as the toSignal initial value below so the deselect
 // effect can tell "the customized list hasn't emitted yet" apart from a
@@ -339,7 +341,16 @@ export class WorkViewComponent implements OnInit, OnDestroy {
    * Today renders one table: current rows, overdue rows, and later-today rows.
    * Other views keep the customized undone list as-is.
    */
+  readonly dayView = inject(LeaderTaskDayViewService);
+  private readonly _scheduledTasksByDay = toSignal(
+    this._store.select(selectScheduledTasksByDay),
+    { initialValue: {} as Record<string, TaskWithSubTasks[]> },
+  );
   todayTableTasks = computed(() => {
+    const selectedDay = this.dayView.selectedDay();
+    if (selectedDay) {
+      return this._scheduledTasksByDay()?.[selectedDay] ?? [];
+    }
     const customized = this.customizedUndoneTasks();
     if (!this.isOnTodayList()) {
       return customized.list;

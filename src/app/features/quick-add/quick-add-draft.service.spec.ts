@@ -19,6 +19,7 @@ import { TaskService } from '../tasks/task.service';
 import { WorkContextType } from '../work-context/work-context.model';
 import { WorkContextService } from '../work-context/work-context.service';
 import { QuickAddDraftService } from './quick-add-draft.service';
+import { LeaderTaskDayViewService } from '../tasks/leader-task-day-view.service';
 import { QUICK_ADD_ARM_TIMEOUT_MS, QUICK_ADD_RESTORE_LOCK } from './quick-add.const';
 import { QuickAddDraftStore } from './quick-add-draft-store.service';
 import {
@@ -530,6 +531,21 @@ describe('QuickAddDraftService', () => {
         workContextId: 'projectA',
         workContextType: WorkContextType.PROJECT,
       });
+    });
+
+    it('sets the selected calendar day as the new task due day', () => {
+      TestBed.inject(LeaderTaskDayViewService).selectDay('2026-12-31');
+      service.open('UNDONE');
+      typeChars('Day task');
+
+      service.commit('enter');
+
+      expect(taskService.createNewTaskWithDefaults).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          additional: { dueDay: '2026-12-31' },
+        }),
+      );
+      TestBed.inject(LeaderTaskDayViewService).clear();
     });
 
     it('nothing is created by timers alone', () => {

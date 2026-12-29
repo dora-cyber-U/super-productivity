@@ -27,7 +27,8 @@
         <div class="task-list-wrapper">
           @if (
             !(workContextService.isHasTasksToWorkOn$ | async) &&
-            !(isOnTodayList() && todayTableTasks().length)
+            !(isOnTodayList() && todayTableTasks().length) &&
+            !dayView.selectedDay()
           ) {
             <!-- The archived count loads asynchronously (null until then). Wait
                  for it, so headline and hint render once in their final form
@@ -85,7 +86,7 @@
                whichever container holds the target, and it mirrors these
                conditions to know which ones are on screen. (#8780) -->
           @if (customizedUndoneTasks(); as customized) {
-            @if (!isOnTodayList() && customized.groups) {
+            @if (!dayView.selectedDay() && !isOnTodayList() && customized.groups) {
               @for (group of customized.groups; track group.key) {
                 <collapsible
                   class="task-section"
@@ -134,7 +135,10 @@
                 </collapsible>
               }
             } @else if (
-              !isOnTodayList() && sections().length && !customizerService.isCustomized()
+              !dayView.selectedDay() &&
+              !isOnTodayList() &&
+              sections().length &&
+              !customizerService.isCustomized()
             ) {
               @let bySection = undoneTasksBySection();
               <div
@@ -231,7 +235,11 @@
             } @else {
               <task-list
                 class="tour-undoneList"
-                [tasks]="isOnTodayList() ? todayTableTasks() : customized.list"
+                [tasks]="
+                  dayView.selectedDay() || isOnTodayList()
+                    ? todayTableTasks()
+                    : customized.list
+                "
                 listId="PARENT"
                 listModelId="UNDONE"
               ></task-list>
@@ -244,7 +252,9 @@
             }
           }
 
-          @if (isOnTodayList() && laterTodayCalendarEvents().length) {
+          @if (
+            isOnTodayList() && !dayView.selectedDay() && laterTodayCalendarEvents().length
+          ) {
             <div class="later-today-cal-events">
               @for (calEv of laterTodayCalendarEvents(); track calEv.id) {
                 <planner-calendar-event
@@ -255,7 +265,7 @@
             </div>
           }
 
-          @if (hasDoneTasks()) {
+          @if (hasDoneTasks() && !dayView.selectedDay()) {
             @let nrOfDoneArchived =
               doneTasks()?.length === 0
                 ? (workContextService.doneTodayArchived$ | async)

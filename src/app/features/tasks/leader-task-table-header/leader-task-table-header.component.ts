@@ -2,6 +2,7 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   viewChild,
@@ -20,6 +21,7 @@ import { QuickAddDraftService } from '../../quick-add/quick-add-draft.service';
 import { LeaderTaskTableService } from '../leader-task-table.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { GlobalConfigService } from '../../config/global-config.service';
+import { LeaderTaskDayViewService } from '../leader-task-day-view.service';
 import {
   LeaderTaskCompletionFilter,
   LeaderTaskDateFilter,
@@ -52,14 +54,23 @@ export class LeaderTaskTableHeaderComponent {
   private readonly _quickAdd = inject(QuickAddDraftService);
   readonly layout = inject(LayoutService);
   private readonly _config = inject(GlobalConfigService);
+  private readonly _dayView = inject(LeaderTaskDayViewService);
 
   readonly T = T;
   readonly isProjectNotesEnabled = (): boolean =>
     this._config.appFeatures().isProjectNotesEnabled;
   readonly isSchedulePanelEnabled = (): boolean =>
     this._config.appFeatures().isSchedulerEnabled;
-  readonly viewTitle = toSignal(this._workContext.activeWorkContextTitle$, {
+  private readonly _contextTitle = toSignal(this._workContext.activeWorkContextTitle$, {
     initialValue: '',
+  });
+  readonly viewTitle = computed(() => {
+    const day = this._dayView.selectedDay();
+    if (!day) {
+      return this._contextTitle();
+    }
+    const [year, month, date] = day.split('-');
+    return `${date}.${month}.${year}`;
   });
   readonly projects = this._projects.list;
   readonly tags = this._tags.tags;

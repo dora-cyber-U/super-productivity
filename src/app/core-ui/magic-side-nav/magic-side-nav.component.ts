@@ -48,6 +48,8 @@ import { DataInitStateService } from '../../core/data-init/data-init-state.servi
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../t.const';
 import { EdgeSwipeOpenDetector } from './edge-swipe-open';
+import { SideNavMonthCalendarComponent } from './side-nav-month-calendar/side-nav-month-calendar.component';
+import { LeaderTaskDayViewService } from '../../features/tasks/leader-task-day-view.service';
 
 // 56px = 24px icon + 16px (var(--s2)) padding on each side, so the left-aligned
 // nav icons sit centered in the collapsed rail.
@@ -85,6 +87,7 @@ const elementUnderTooltips = (point: { x: number; y: number }): Element | null =
     SwipeDirective,
     CdkTrapFocus,
     TranslatePipe,
+    SideNavMonthCalendarComponent,
   ],
   templateUrl: './magic-side-nav.component.html',
   styleUrl: './magic-side-nav.component.scss',
@@ -109,6 +112,7 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   private readonly _router = inject(Router);
   private _dragDropRegistry = inject(DragDropRegistry);
   private _multiDrag = inject(TaskMultiDragService);
+  private readonly _dayView = inject(LeaderTaskDayViewService);
   private _externalDragService = inject(ScheduleExternalDragService);
   private _pointerUpSubscription: Subscription | null = null;
   private _removeEdgeSwipeListeners: (() => void) | null = null;
@@ -473,6 +477,7 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   }
 
   onItemClick(item: NavItem): void {
+    this._dayView.clear();
     if (item.type === 'tree' || item.type === 'viewGroup') {
       // All groups now handled consistently through service
       if (item.action) {

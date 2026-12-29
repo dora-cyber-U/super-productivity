@@ -26,6 +26,7 @@ import {
   resolveQuickAddSurface,
 } from './quick-add.model';
 import { resolveTypeAnywhereParentId } from './is-type-anywhere-key';
+import { LeaderTaskDayViewService } from '../tasks/leader-task-day-view.service';
 
 /**
  * idle    — нічого не відбувається;
@@ -66,6 +67,7 @@ export class QuickAddDraftService implements OnDestroy {
   private readonly _store = inject(Store);
   private readonly _taskService = inject(TaskService);
   private readonly _workContextService = inject(WorkContextService);
+  private readonly _dayView = inject(LeaderTaskDayViewService);
   private readonly _snackService = inject(SnackService);
   private readonly _draftStore = inject(QuickAddDraftStore);
   private readonly _opLogFlush = inject(OperationWriteFlushService);
@@ -475,11 +477,13 @@ export class QuickAddDraftService implements OnDestroy {
   ): string {
     const { workContextId, workContextType, parentId } = this._resolveTarget(target);
     // id задачі = id чернетки: повторне відновлення тієї самої чернетки впізнається
+    const selectedDay = this._dayView.selectedDay();
     const task = this._taskService.createNewTaskWithDefaults({
       title,
       id,
       workContextId,
       workContextType,
+      ...(!parentId && selectedDay ? { additional: { dueDay: selectedDay } } : {}),
     });
     if (parentId) {
       this._store.dispatch(addSubTask({ task, parentId }));
