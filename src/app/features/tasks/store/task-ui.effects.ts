@@ -48,6 +48,19 @@ import { skipWhileApplyingRemoteOps } from '../../../util/skip-during-sync.opera
 import { DateService } from '../../../core/date/date.service';
 import { isBlankTask } from '../util/is-blank-task';
 import { countTaskDescendants } from '../util/get-task-delete-confirm';
+
+/** Українська множина: 1 підзадачу, 2 підзадачі, 5 підзадач. */
+export const deletedWithSubsKey = (count: number): string => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) {
+    return T.F.TASK.S.DELETED_WITH_SUBS_ONE;
+  }
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return T.F.TASK.S.DELETED_WITH_SUBS_FEW;
+  }
+  return T.F.TASK.S.DELETED_WITH_SUBS_MANY;
+};
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { RECENTLY_DELETED_RETENTION_DAYS } from '../recently-deleted/recently-deleted.util';
 
@@ -367,7 +380,7 @@ export class TaskUiEffects {
   private _getDeletedSnackMsg(task: TaskWithSubTasks): string {
     const subCount = countTaskDescendants(task);
     if (subCount > 0) {
-      return T.F.TASK.S.DELETED_WITH_SUBS;
+      return deletedWithSubsKey(subCount);
     }
     return T.F.TASK.S.DELETED_SHORT;
   }

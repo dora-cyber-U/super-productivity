@@ -173,7 +173,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '[id]': 'taskIdWithPrefix()',
     '[attr.data-task-id]': 'task().id',
     '[tabindex]': '0',
-    '[class.isDone]': 'task().isDone',
+    '[class.isDone]': 'isShownDone()',
     '[class.isCurrent]': 'isCurrent()',
     '[class.isSelected]': 'isSelected()',
     '[class.isMultiSelected]': 'isMultiSelected()',
@@ -331,6 +331,12 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isRepeatTaskCreatedToday = computed(
     () => !!(this.task().repeatCfgId && this._dateService.isToday(this.task().created)),
   );
+  /** Закреслення лише для done/canceled. Замітка не закреслюється навіть із сирим isDone. */
+  isShownDone = computed(() => {
+    const status = normalizeTaskStatus(this.task());
+    return status === 'done' || status === 'canceled';
+  });
+
   isOverdue = computed(() => {
     const t = this.task();
     const todayStr = this.globalTrackingIntervalService.todayDateStr();

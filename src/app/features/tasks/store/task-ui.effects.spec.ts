@@ -500,7 +500,7 @@ describe('TaskUiEffects', () => {
             subTasks: [createMockTask({ id: 'sub', title: 'Real subtask' })],
           }),
         ),
-      ).toBe(T.F.TASK.S.DELETED_WITH_SUBS);
+      ).toBe(T.F.TASK.S.DELETED_WITH_SUBS_ONE);
     });
 
     it('gives no trash hint for a Plainspace task, which is not trashed', () => {

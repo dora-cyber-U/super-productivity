@@ -41,8 +41,8 @@ export class TaskStatusSquareComponent {
   setStatus(status: TaskLtStatus): void {
     const task = this.task();
     if (status === 'done') {
-      this._tasks.update(task.id, { status: 'done' });
-      this._tasks.setDone(task.id);
+      // Один HU: статус і завершення пишемо разом.
+      this._tasks.update(task.id, { status: 'done', isDone: true });
       return;
     }
     if (status === 'canceled') {
@@ -52,8 +52,9 @@ export class TaskStatusSquareComponent {
       });
       return;
     }
-    if (task.isDone) {
-      this._tasks.setUnDone(task.id);
+    if (task.isDone || status === 'note') {
+      this._tasks.update(task.id, { status, isDone: false });
+      return;
     }
     this._tasks.update(task.id, { status });
   }
