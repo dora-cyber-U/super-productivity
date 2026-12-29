@@ -415,6 +415,7 @@ body {
   // `--sidenav-active-text` historical comment); fixes a pre-existing
   // light-mode contrast issue.
   --brand: var(--palette-primary-600);
+  --accent: #2f5fb3;
   --focus-ring: var(--brand);
   // Must resolve to an opaque solid color: native Android uses this behind
   // its transparent system bars. `--bg` lets legacy themes participate while
@@ -461,6 +462,7 @@ body.isDarkTheme {
   --bg-overlay: rgba(0, 0, 0, 0.8);
 
   --brand: var(--palette-primary-400);
+  --accent: #8fb4f0;
   --focus-ring: var(--brand);
   --system-surface: var(--bg, #131314);
 
@@ -590,9 +592,9 @@ body.isDarkTheme {
   --grid-dot: var(--lt-grid-line);
   --tree-indent: 20px;
   --task-grid-cols: 28px minmax(240px, 1fr) 72px 128px 28px;
-  --lt-zebra-bg: color-mix(in srgb, var(--c-primary) 7%, var(--card-bg));
-  --lt-selected-bg: color-mix(in srgb, var(--c-primary) 16%, var(--card-bg));
-  --lt-selected-border: var(--c-primary);
+  --lt-zebra-bg: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  --lt-selected-bg: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
+  --lt-selected-border: var(--accent);
 
   // Task shadows (Cat A — same in both modes)
   --task-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;

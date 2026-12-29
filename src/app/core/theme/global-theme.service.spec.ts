@@ -147,7 +147,7 @@ describe('resolveBackground()', () => {
     });
   });
 
-  ['/tag/TODAY/tasks', '/project/project-1/tasks'].forEach((url) => {
+  ['/tag/TODAY/tasks'].forEach((url) => {
     it(`uses the context image + context styling on ${url}`, () => {
       const res = resolveBackground(contextTheme, globalCfg, false, url);
       expect(res.imageUrl).toBe('ctx-light.jpg');
@@ -172,6 +172,17 @@ describe('resolveBackground()', () => {
         'global-light.jpg',
       );
     });
+  });
+
+  it('keeps a project view on the global wallpaper instead of the project image', () => {
+    const res = resolveBackground(
+      contextTheme,
+      globalCfg,
+      false,
+      '/project/project-1/tasks',
+    );
+    expect(res.imageUrl).toBe('global-light.jpg');
+    expect(res.overlayOpacity).toBe(0.3);
   });
 
   it('does not misclassify a non-context route that mentions /tag/ in its query', () => {

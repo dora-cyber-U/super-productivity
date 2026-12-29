@@ -167,7 +167,8 @@ export const resolveBackground = (
 ): ResolvedBackground => {
   // Anchor to the path start so a query/fragment containing "/tag/" or
   // "/project/" can't misclassify a non-context route.
-  const isWorkContextUrl = /^\/(tag|project)\//.test(url);
+  // Колір і фон проєкту лишаються лише на іконці. Вигляд проєкту не фарбує застосунок.
+  const isWorkContextUrl = /^\/tag\//.test(url);
   const contextImg = isDarkMode
     ? contextTheme.backgroundImageDark
     : contextTheme.backgroundImageLight;
@@ -351,6 +352,23 @@ export class GlobalThemeService {
     this._materialCssVarsService.setWarnColor(theme.warn!);
   }
 
+  /** У вигляді проєкту кнопки й виділення лишаються на --accent, без кольору проєкту. */
+  private _themeForChrome(
+    theme: WorkContextThemeCfg,
+    contextType: string | undefined,
+  ): WorkContextThemeCfg {
+    if (contextType !== 'PROJECT') {
+      return theme;
+    }
+    return {
+      ...theme,
+      primary: '#2f5fb3',
+      isDisableBackgroundTint: true,
+      backgroundImageDark: null,
+      backgroundImageLight: null,
+    };
+  }
+
   private _setBackgroundTint(isDisableBackgroundTint: boolean): void {
     // Simplify: toggle only the disable flag; CSS handles the rest
     this.document.body.classList.toggle(
@@ -433,9 +451,14 @@ export class GlobalThemeService {
 
   private _initThemeWatchers(): void {
     // init theme watchers
-    this._workContextService.currentTheme$
+    combineLatest([
+      this._workContextService.currentTheme$,
+      this._workContextService.activeWorkContextTypeAndId$,
+    ])
       .pipe(takeUntilDestroyed(this._destroyRef))
-      .subscribe((theme: WorkContextThemeCfg) => this._setColorTheme(theme));
+      .subscribe(([theme, ctx]) =>
+        this._setColorTheme(this._themeForChrome(theme, ctx.activeType)),
+      );
     this._isDarkThemeObs$
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((isDarkTheme) => this._setDarkTheme(isDarkTheme));
