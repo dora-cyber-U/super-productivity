@@ -11,6 +11,9 @@
     [innerHtml]="data.message | translate: data.translateParams"
     class="content"
   ></div>
+  @if (data.warning) {
+    <div class="finish-unfinished">{{ data.warning }}</div>
+  }
 </mat-dialog-content>
 
 @if (data.showDontShowAgain) {

@@ -246,15 +246,13 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
     }
 
     const unfinished = info.unfinishedTasks.length;
-    const message =
+    const message = T.F.PROJECT.FINISH.MSG;
+    const warning =
       unfinished > 0
-        ? `${this._translate.instant(T.F.PROJECT.FINISH.MSG, {
-            count: info.allTasks.length,
-          })}<br><span class="finish-unfinished">${this._translate.instant(
-            T.F.PROJECT.FINISH.UNFINISHED,
-            { count: unfinished },
-          )}</span>`
-        : T.F.PROJECT.FINISH.MSG;
+        ? this._translate.instant(T.F.PROJECT.FINISH.UNFINISHED, {
+            count: unfinished,
+          })
+        : undefined;
     const isConfirm = await firstValueFrom(
       this._matDialog
         .open(DialogConfirmComponent, {
@@ -263,6 +261,7 @@ export class WorkContextMenuComponent implements OnInit, OnChanges {
               title: project.title,
             }),
             message,
+            warning,
             translateParams: { count: info.allTasks.length },
             okTxt: T.F.PROJECT.FINISH.OK,
             cancelTxt: T.G.CANCEL,

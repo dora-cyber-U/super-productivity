@@ -212,8 +212,8 @@ describe('WorkContextMenuComponent', () => {
         .all()
         .find((call) => call.args[0] === DialogConfirmComponent);
       expect(
-        (confirmCall?.args[1] as { data: { message: string } }).data.message,
-      ).toContain('finish-unfinished');
+        (confirmCall?.args[1] as { data: { warning?: string } }).data.warning,
+      ).toBeTruthy();
     });
 
     it('fetches completion info only once when there is no unfinished work', async () => {
