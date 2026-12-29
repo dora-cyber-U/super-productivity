@@ -1,6 +1,6 @@
 import { TaskWithSubTasks } from '../task.model';
-import { isTaskInProgress } from './task-progress-bar.util';
 import { getTaskDueTimestampMs } from './task-progress-bar.util';
+import { normalizeTaskStatus, TaskLtStatus } from './normalize-task-status';
 
 export type LeaderTaskSortColumn = 'assignee' | 'status' | 'title' | 'due' | 'comment';
 export type LeaderTaskSortDir = 'asc' | 'desc';
@@ -45,16 +45,17 @@ export const taskMatchesLeaderTaskFilters = (
   nowMs: number,
   currentTaskId: string | null,
 ): boolean => {
-  if (filters.completion === 'incomplete' && task.isDone) {
-    return false;
-  }
-  if (filters.completion === 'completed' && !task.isDone) {
-    return false;
-  }
+  const status = normalizeTaskStatus(task);
   if (
-    filters.completion === 'inProgress' &&
-    !isTaskInProgress(task, currentTaskId === task.id)
+    filters.completion === 'incomplete' &&
+    (status === 'done' || status === 'canceled')
   ) {
+    return false;
+  }
+  if (filters.completion === 'completed' && status !== 'done' && status !== 'canceled') {
+    return false;
+  }
+  if (filters.completion === 'inProgress' && status !== 'in_progress') {
     return false;
   }
   if (filters.projectId && task.projectId !== filters.projectId) {
@@ -79,7 +80,9 @@ export const taskMatchesLeaderTaskFilters = (
     return false;
   }
   if (filters.date === 'overdue') {
-    return !task.isDone && dueMs < nowMs;
+    return (
+      status !== 'done' && status !== 'canceled' && status !== 'note' && dueMs < nowMs
+    );
   }
   if (filters.date === 'today') {
     if (task.dueDay) {
@@ -106,8 +109,17 @@ const compareTasks = (
   if (column === 'title') {
     cmp = titleOf(a).localeCompare(titleOf(b), 'uk');
   } else if (column === 'status') {
-    const rank = (t: TaskWithSubTasks): number =>
-      t.isDone ? 2 : isTaskInProgress(t, currentTaskId === t.id) ? 0 : 1;
+    const rank = (t: TaskWithSubTasks): number => {
+      const order: Record<TaskLtStatus, number> = {
+        in_progress: 0,
+        not_started: 1,
+        postponed: 2,
+        note: 3,
+        done: 4,
+        canceled: 5,
+      };
+      return order[normalizeTaskStatus(t)];
+    };
     cmp = rank(a) - rank(b);
   } else if (column === 'due') {
     const aDue = dueMsOf(a);

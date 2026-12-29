@@ -50,6 +50,31 @@ describe('leader-task-table.util', () => {
     expect(filtered[0].subTasks.map((t) => t.id)).toEqual(['c1']);
   });
 
+  it('фільтр «В роботі» бере status=in_progress, а не лише таймер', () => {
+    const filtered = filterLeaderTaskTree(
+      [task({ id: 'work', title: 'Монтаж', status: 'in_progress' })],
+      { ...DEFAULT_LEADER_TASK_FILTERS, completion: 'inProgress' },
+      today,
+      now,
+      null,
+    );
+    expect(filtered.map((t) => t.id)).toEqual(['work']);
+  });
+
+  it('прострочений фільтр не бере замітку з минулим строком', () => {
+    const filtered = filterLeaderTaskTree(
+      [
+        task({ id: 'late', title: 'Кабель', dueDay: '2026-12-27' }),
+        task({ id: 'note', title: 'Нотатка', status: 'note', dueDay: '2026-12-27' }),
+      ],
+      { ...DEFAULT_LEADER_TASK_FILTERS, date: 'overdue' },
+      today,
+      now,
+      null,
+    );
+    expect(filtered.map((t) => t.id)).toEqual(['late']);
+  });
+
   it('фільтр прострочених лишає лише задачі з минулим строком', () => {
     const filtered = filterLeaderTaskTree(
       tree,
