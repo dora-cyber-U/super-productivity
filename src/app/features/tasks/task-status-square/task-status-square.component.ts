@@ -38,23 +38,6 @@ export class TaskStatusSquareComponent {
     return T.F.TASK_TABLE.LT_STATUS[status];
   }
 
-  glyph(status: TaskLtStatus): string {
-    switch (status) {
-      case 'in_progress':
-        return '▶';
-      case 'postponed':
-        return '‖';
-      case 'canceled':
-        return '✕';
-      case 'done':
-        return '✓';
-      case 'note':
-        return '▤';
-      default:
-        return '';
-    }
-  }
-
   setStatus(status: TaskLtStatus): void {
     const task = this.task();
     if (status === 'done') {

@@ -5,6 +5,9 @@
 }
 
 .status-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 14px;
   height: 14px;
   padding: 0;
@@ -12,9 +15,17 @@
   border-radius: 2px;
   background: transparent;
   color: var(--text-color);
-  font-size: 9px;
-  line-height: 12px;
   cursor: pointer;
+}
+
+.status-square svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .status-square:hover {
@@ -24,13 +35,4 @@
 .status-label {
   color: var(--text-secondary);
   font-size: 12px;
-}
-
-.menu-glyph {
-  display: inline-block;
-  width: 16px;
-}
-
-.menu-check {
-  margin-left: auto;
 }
