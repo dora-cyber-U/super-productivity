@@ -36,11 +36,11 @@ test.describe('Reopen archived project from its page', () => {
       await expect(celebration).toBeHidden();
     }
 
+    await expect(projectPage.archivedProjectsLink).toBeVisible();
     await projectPage.archivedProjectsLink.click();
-    await expect(page).toHaveURL(/\/#\/archived-projects$/);
-    await projectPage
-      .archivedProjectRow('Reopen Details')
-      .locator('.project-link')
+    await page
+      .locator('magic-side-nav .archived-projects-link nav-item')
+      .filter({ hasText: 'Reopen Details' })
       .click();
     await expect(page).toHaveURL(/\/#\/project\/.+\/tasks/);
 

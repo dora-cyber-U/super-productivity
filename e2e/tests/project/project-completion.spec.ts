@@ -46,14 +46,22 @@ test.describe('Project completion', () => {
       await expect(celebration).toBeHidden();
     }
 
-    // The sidebar links to the archived projects below the project list (#10473).
-    await expect(projectPage.archivedProjectsLink).toContainText('Archived (1)');
+    // Finished projects land in the sidebar Archive section.
+    await expect(projectPage.archivedProjectsLink).toBeVisible();
     await projectPage.archivedProjectsLink.click();
+    await expect(
+      page
+        .locator('magic-side-nav .archived-projects-link nav-item')
+        .filter({ hasText: 'Test Project' }),
+    ).toBeVisible();
+    await page.goto('/#/archived-projects');
     await expect(page).toHaveURL(/\/#\/archived-projects$/);
     await expect(projectPage.archivedProjectRow('Test Project')).toBeVisible();
 
     await projectPage.reopenArchivedProject('Test Project');
-    // Nothing is archived any more, so the link goes away.
+    await page.goto('/#/tag/TODAY/tasks');
+    await workViewPage.waitForTaskList();
+    // Nothing is archived any more, so the Archive section goes away.
     await expect(projectPage.archivedProjectsLink).toBeHidden();
     await projectPage.navigateToProjectByName('Test Project');
     await expect(page).toHaveURL(/\/#\/project\/.+\/tasks/);
