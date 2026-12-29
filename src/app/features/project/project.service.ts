@@ -17,7 +17,10 @@ import { MatDialog } from '@angular/material/dialog';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { TaskService } from '../tasks/task.service';
 import { ArchiveService } from '../archive/archive.service';
-import { collectProjectArchiveSet } from './util/project-archive-set';
+import {
+  collectProjectArchiveSet,
+  isUnfinishedArchiveTask,
+} from './util/project-archive-set';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { addSubTask } from '../tasks/store/task.actions';
 import { Task, TaskState } from '../tasks/task.model';
@@ -355,9 +358,25 @@ export class ProjectService {
         topLevelTasksWithUnfinishedWork: [],
       };
     }
-    const stats = await this._getCompletionStatsTasks(projectId, project);
-    const resolvable = await this._getResolvableTasks(project);
-    return { ...stats, ...resolvable };
+    // Лічильники діалогу — той самий набір, який піде в архів.
+    const taskState = await firstValueFrom(this._store$.select(selectTaskFeatureState));
+    const live = Object.values(taskState.entities).filter((task): task is Task => !!task);
+    const archivedSet = collectProjectArchiveSet(projectId, live);
+    const unfinishedTasks = archivedSet.tasks.filter((task) =>
+      isUnfinishedArchiveTask(task),
+    );
+    const archivedIds = new Set(archivedSet.tasks.map((task) => task.id));
+    const topLevelTasks = archivedSet.tasks.filter(
+      (task) => !task.parentId || !archivedIds.has(task.parentId),
+    );
+    return {
+      topLevelTasks,
+      allTasks: archivedSet.tasks,
+      unfinishedTasks,
+      topLevelTasksWithUnfinishedWork: topLevelTasks.filter((task) =>
+        unfinishedTasks.some((item) => item.id === task.id || item.parentId === task.id),
+      ),
+    };
   }
 
   /**

@@ -882,18 +882,8 @@ describe('ProjectService', () => {
 
       const info = await service.getCompletionInfo('project-1');
 
-      expect(info.topLevelTasks.map((t) => t.id)).toEqual([
-        'task-1',
-        'task-2',
-        'archived-task',
-      ]);
-      expect(info.allTasks.map((t) => t.id)).toEqual([
-        'task-1',
-        'sub-task-1',
-        'task-2',
-        'archived-task',
-        'archived-sub-task',
-      ]);
+      expect(info.topLevelTasks.map((t) => t.id)).toEqual(['task-1', 'task-2']);
+      expect(info.allTasks.map((t) => t.id)).toEqual(['task-1', 'sub-task-1', 'task-2']);
       expect(info.unfinishedTasks.map((t) => t.id)).toEqual([
         'task-1',
         'sub-task-1',

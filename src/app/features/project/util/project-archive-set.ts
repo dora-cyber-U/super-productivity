@@ -58,9 +58,30 @@ export const collectProjectArchiveSet = (
     }
   }
 
-  const tasks = liveTasks
-    .filter((task) => selected.has(task.id))
-    .map((task) => ({ ...task }));
+  const ordered: Task[] = [];
+  const seen = new Set<string>();
+  const walk = (task: Task): void => {
+    if (!selected.has(task.id) || seen.has(task.id)) {
+      return;
+    }
+    seen.add(task.id);
+    ordered.push({ ...task });
+    for (const childId of task.subTaskIds ?? []) {
+      const child = byId.get(childId);
+      if (child) {
+        walk(child);
+      }
+    }
+    for (const child of childrenByParent.get(task.id) ?? []) {
+      walk(child);
+    }
+  };
+  for (const task of liveTasks) {
+    if (selected.has(task.id) && (!task.parentId || !selected.has(task.parentId))) {
+      walk(task);
+    }
+  }
+  const tasks = ordered;
   const detachments: ProjectArchiveDetachment[] = [];
   for (const task of tasks) {
     if (!task.parentId || selected.has(task.parentId)) {
@@ -78,11 +99,18 @@ export const collectProjectArchiveSet = (
   return { tasks, detachments };
 };
 
-/** Невиконана задача для лічильника: нормалізований статус не done/canceled/note. */
+/**
+ * Невиконана задача для лічильника. Правило те саме, що normalizeTaskStatus:
+ * isDone головніший, замітка ніколи не вважається виконаною.
+ */
 export const isUnfinishedArchiveTask = (
   task: Pick<Task, 'isDone' | 'doneOn' | 'wontDoOn' | 'status'>,
-  normalize: (task: Pick<Task, 'isDone' | 'doneOn' | 'wontDoOn' | 'status'>) => string,
 ): boolean => {
-  const status = normalize(task);
-  return status !== 'done' && status !== 'canceled' && status !== 'note';
+  if (task.status === 'note') {
+    return false;
+  }
+  if (task.isDone) {
+    return false;
+  }
+  return task.status !== 'done' && task.status !== 'canceled';
 };
