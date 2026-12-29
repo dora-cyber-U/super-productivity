@@ -75,6 +75,8 @@ export enum ActionType {
   TASK_SHARED_PLAN_DEADLINE_FOR_TODAY = '[Task Shared] planDeadlineTasksForToday',
   TASK_SHARED_REMOVE_DEADLINE = '[Task Shared] removeDeadline',
   TASK_SHARED_CLEAR_DEADLINE_REMINDER = '[Task Shared] clearDeadlineReminder',
+  TASK_SHARED_ARCHIVE_FINISHED_PROJECT = '[Task Shared] archiveFinishedProject',
+  TASK_SHARED_RESTORE_FINISHED_PROJECT = '[Task Shared] restoreFinishedProject',
 
   // Task feature action carrying persisted _hideSubTasksMode (issue #8781)
   TASK_UPDATE_UI = '[Task] Update Task Ui',
