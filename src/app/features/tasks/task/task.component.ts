@@ -65,6 +65,8 @@ import {
 import { TaskAttachmentService } from '../task-attachment/task-attachment.service';
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { ProjectService } from '../../project/project.service';
+import { INBOX_PROJECT } from '../../project/project.const';
+import { Router } from '@angular/router';
 import { Project } from '../../project/project.model';
 import { DEFAULT_PROJECT_ICON } from '../../project/project.const';
 import { T } from '../../../t.const';
@@ -223,6 +225,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _dateAdapter = inject(DateAdapter);
   private readonly _store = inject(Store);
   private readonly _projectService = inject(ProjectService);
+  private readonly _router = inject(Router);
   private readonly _taskFocusService = inject(TaskFocusService);
   private readonly _dateService = inject(DateService);
   private readonly _destroyRef = inject(DestroyRef);
@@ -555,14 +558,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   });
 
   private readonly _projectChipTitle = signal<string | null>(null);
-  /** Project name on a subtask row when it differs from the parent project. */
+  /** Project name on a table row when the task is not in Inbox. */
   subtaskProjectChip = computed(() => {
     const t = this.task();
-    if (!this.isLeaderTaskTable() || !t.parentId || !t.projectId) {
-      return null;
-    }
-    const parentProjectId = this.parentProjectId();
-    if (!parentProjectId || parentProjectId === t.projectId) {
+    if (!this.isLeaderTaskTable() || !t.projectId || t.projectId === INBOX_PROJECT.id) {
       return null;
     }
     return this._projectChipTitle();
@@ -586,14 +585,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
 
   private readonly _projectChipEffect = effect((onCleanup) => {
     const t = this.task();
-    const parentProjectId = this.parentProjectId();
-    if (
-      !this.isLeaderTaskTable() ||
-      !t.parentId ||
-      !t.projectId ||
-      !parentProjectId ||
-      parentProjectId === t.projectId
-    ) {
+    if (!this.isLeaderTaskTable() || !t.projectId || t.projectId === INBOX_PROJECT.id) {
       this._projectChipTitle.set(null);
       return;
     }
@@ -820,6 +812,15 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     window.clearTimeout(this._doneAnimationTimeout);
     this._touchListenerCleanups.forEach((fn) => fn());
     this._moveToProjectListSub?.unsubscribe();
+  }
+
+  openTaskProject(ev: Event): void {
+    ev.stopPropagation();
+    const projectId = this.task().projectId;
+    if (!projectId || projectId === INBOX_PROJECT.id) {
+      return;
+    }
+    void this._router.navigate(['/project', projectId, 'tasks']);
   }
 
   scheduleTask(): void {

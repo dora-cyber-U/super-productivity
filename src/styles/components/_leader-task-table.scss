@@ -183,9 +183,11 @@ task.isLeaderTaskTable {
     padding: 0 4px;
     border: 1px solid var(--border);
     border-radius: 2px;
+    background: transparent;
     color: var(--text-color-muted);
     font-size: 11px;
     line-height: 16px;
+    cursor: pointer;
   }
 
   .all-controls-wrapper,

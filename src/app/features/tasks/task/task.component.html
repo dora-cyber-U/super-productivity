@@ -129,11 +129,14 @@
             class="task-title"
           ></task-title>
           @if (subtaskProjectChip(); as projectTitle) {
-            <span
+            <button
+              type="button"
               class="lt-project-chip"
               [attr.title]="projectTitle"
-              >{{ projectTitle }}</span
+              (click)="openTaskProject($event)"
             >
+              {{ projectTitle }}
+            </button>
           }
 
           @if (t.tagIds?.length || t.projectId || t.repeatCfgId || t.issueId) {
