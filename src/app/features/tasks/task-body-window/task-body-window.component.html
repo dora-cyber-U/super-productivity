@@ -9,22 +9,10 @@
   ></div>
 
   <header class="toolbar">
-    <button
-      mat-icon-button
-      type="button"
-      class="done-btn"
-      (click)="toggleDone()"
-      [matTooltip]="
-        (task.isDone ? T.F.TASK.BODY_WINDOW.MARK_UNDONE : T.F.TASK.BODY_WINDOW.MARK_DONE)
-          | translate
-      "
-      [attr.aria-label]="
-        (task.isDone ? T.F.TASK.BODY_WINDOW.MARK_UNDONE : T.F.TASK.BODY_WINDOW.MARK_DONE)
-          | translate
-      "
-    >
-      <mat-icon>{{ task.isDone ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-    </button>
+    <task-status-square
+      [task]="task"
+      [showLabel]="true"
+    ></task-status-square>
 
     <div class="title-block">
       <div

@@ -1,0 +1,36 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-square {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--text-secondary);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-color);
+  font-size: 9px;
+  line-height: 12px;
+  cursor: pointer;
+}
+
+.status-square:hover {
+  background: var(--row-hover, var(--lt-selected-bg));
+}
+
+.status-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.menu-glyph {
+  display: inline-block;
+  width: 16px;
+}
+
+.menu-check {
+  margin-left: auto;
+}

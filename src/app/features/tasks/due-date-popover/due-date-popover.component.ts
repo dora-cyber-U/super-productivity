@@ -81,7 +81,13 @@ export class DueDatePopoverComponent {
       today: boolean;
     }[][] = [];
     for (let w = 0; w < 6; w++) {
-      const row = [];
+      const row: {
+        day: string;
+        num: number;
+        outside: boolean;
+        selected: boolean;
+        today: boolean;
+      }[] = [];
       for (let i = 0; i < 7; i++) {
         const d = new Date(start);
         const dayOffset = w * 7;

@@ -168,6 +168,11 @@ export interface TaskCopy
    * won't do again.
    */
   wontDoOn?: number;
+  /**
+   * Optional LeaderTask status. Missing or unknown values are treated as
+   * `not_started`, except that `isDone` wins when the two disagree.
+   */
+  status?: 'not_started' | 'in_progress' | 'postponed' | 'canceled' | 'done' | 'note';
   parentId?: string;
   remindAt?: number;
   repeatCfgId?: string;

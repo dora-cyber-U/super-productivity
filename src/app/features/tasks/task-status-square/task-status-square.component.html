@@ -1,0 +1,32 @@
+<button
+  type="button"
+  class="status-square"
+  [class.is-in_progress]="status() === 'in_progress'"
+  [class.is-done]="status() === 'done'"
+  [class.is-canceled]="status() === 'canceled'"
+  [class.is-note]="status() === 'note'"
+  [class.is-postponed]="status() === 'postponed'"
+  [matMenuTriggerFor]="statusMenu"
+  [attr.aria-label]="labelKey(status()) | translate"
+  (click)="$event.stopPropagation()"
+>
+  {{ glyph(status()) }}
+</button>
+@if (showLabel()) {
+  <span class="status-label">{{ labelKey(status()) | translate }}</span>
+}
+<mat-menu #statusMenu="matMenu">
+  @for (item of statuses; track item) {
+    <button
+      mat-menu-item
+      type="button"
+      (click)="setStatus(item)"
+    >
+      <span class="menu-glyph">{{ glyph(item) }}</span>
+      <span>{{ labelKey(item) | translate }}</span>
+      @if (item === status()) {
+        <span class="menu-check">✓</span>
+      }
+    </button>
+  }
+</mat-menu>

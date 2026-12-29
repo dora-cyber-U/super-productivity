@@ -58,6 +58,8 @@
             [class.isOn]="isMultiSelected()"
             aria-hidden="true"
           ></div>
+        } @else if (isLeaderTaskTable()) {
+          <task-status-square [task]="t"></task-status-square>
         } @else {
           <done-toggle
             [isDone]="t.isDone"

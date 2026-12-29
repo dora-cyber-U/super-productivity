@@ -29,6 +29,7 @@ import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edi
 import { TaskService } from '../task.service';
 import { TaskBodyWindowStateService } from './task-body-window-state.service';
 import { DueDatePopoverComponent } from '../due-date-popover/due-date-popover.component';
+import { TaskStatusSquareComponent } from '../task-status-square/task-status-square.component';
 import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
 import {
   countTaskDescendants,
@@ -57,6 +58,7 @@ const DRAG_THROTTLE_MS = 16;
     TranslatePipe,
     TaskAttachmentListComponent,
     DueDatePopoverComponent,
+    TaskStatusSquareComponent,
   ],
   host: {
     // eslint-disable-next-line @typescript-eslint/naming-convention

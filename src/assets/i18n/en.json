@@ -1920,6 +1920,14 @@
       "FILTER_STATUS": "Completion status",
       "STATUS_INCOMPLETE": "Incomplete",
       "STATUS_IN_PROGRESS": "In progress",
+      "LT_STATUS": {
+        "not_started": "Not started",
+        "in_progress": "In progress",
+        "postponed": "Postponed",
+        "canceled": "Canceled",
+        "done": "Done",
+        "note": "Note"
+      },
       "DATE_TODAY": "Today",
       "DATE_TOMORROW": "Tomorrow",
       "DATE_YESTERDAY": "Yesterday",

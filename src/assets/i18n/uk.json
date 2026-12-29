@@ -1809,6 +1809,14 @@
       "FILTER_STATUS": "Статус виконання",
       "STATUS_INCOMPLETE": "Невиконані",
       "STATUS_IN_PROGRESS": "В роботі",
+      "LT_STATUS": {
+        "not_started": "Не почато",
+        "in_progress": "В роботі",
+        "postponed": "Відкладено",
+        "canceled": "Скасовано",
+        "done": "Завершено",
+        "note": "Замітка"
+      },
       "DATE_TODAY": "Сьогодні",
       "DATE_TOMORROW": "Завтра",
       "DATE_YESTERDAY": "Вчора",

@@ -104,6 +104,8 @@ import { isDeadlineOverdue as isDeadlineOverdueFn } from '../util/is-deadline-ov
 import { isDeadlineApproaching as isDeadlineApproachingFn } from '../util/is-deadline-approaching';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
 import { DueDatePopoverComponent } from '../due-date-popover/due-date-popover.component';
+import { TaskStatusSquareComponent } from '../task-status-square/task-status-square.component';
+import { normalizeTaskStatus } from '../util/normalize-task-status';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../issue/issue.const';
 import {
@@ -199,6 +201,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     forwardRef(() => TaskListComponent),
     TaskContextMenuComponent,
     DueDatePopoverComponent,
+    TaskStatusSquareComponent,
     MatMenu,
     MatMenuContent,
     MatMenuItem,
@@ -408,7 +411,8 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isDuePopoverOpen = signal(false);
   isDueOverdue = computed(() => {
     const t = this.task();
-    if (t.isDone) {
+    const status = normalizeTaskStatus(t);
+    if (status === 'done' || status === 'canceled' || status === 'note') {
       return false;
     }
     const today = this.globalTrackingIntervalService.todayDateStr();
