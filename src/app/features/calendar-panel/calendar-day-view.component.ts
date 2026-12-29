@@ -238,6 +238,7 @@ export class CalendarDayViewComponent {
 
   private _nowTimer: number | null = null;
   private _scrolledForDay: string | null = null;
+  private _autoScrollTop: number | null = null;
   private readonly _scrollRetryIds: number[] = [];
   private _longPressTimer: number | null = null;
   private _moveFrame = 0;
@@ -495,11 +496,26 @@ export class CalendarDayViewComponent {
       const thirdVisible = scroller.clientHeight / 3;
       const target = Math.max(0, nowTop - thirdVisible);
       scroller.scrollTop = target;
+      this._autoScrollTop = scroller.scrollTop;
     };
     apply();
     // Overlay і flex-розкладка можуть дати остаточну висоту пізніше за перший кадр.
+    // Якщо користувач уже прокрутив шкалу, повтор не повертає її до «зараз».
     for (const delay of [50, 250]) {
-      this._scrollRetryIds.push(window.setTimeout(apply, delay));
+      this._scrollRetryIds.push(
+        window.setTimeout(() => {
+          const host = this._host.nativeElement;
+          const scale = host.querySelector('.scale') as HTMLElement | null;
+          const scroller = scale ?? (host as HTMLElement);
+          if (
+            this._autoScrollTop != null &&
+            Math.abs(scroller.scrollTop - this._autoScrollTop) > 1
+          ) {
+            return;
+          }
+          apply();
+        }, delay),
+      );
     }
   }
 
