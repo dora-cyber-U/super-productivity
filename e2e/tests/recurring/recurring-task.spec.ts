@@ -86,21 +86,17 @@ const addTaskWithoutWaitingForTodayList = async (
   page: Page,
   rawTaskInput: string,
 ): Promise<void> => {
-  const inputEl = page.locator('add-task-bar.global .main-input');
-  const isInputVisible = await inputEl
-    .first()
-    .isVisible()
-    .catch(() => false);
+  const inputEl = page.locator('textarea.e2e-quick-add-input').first();
+  const isInputVisible = await inputEl.isVisible().catch(() => false);
   if (!isInputVisible) {
-    await page.locator('.tour-addBtn').click();
+    await page.locator('.lt-add-btn').first().click();
   }
 
-  const input = inputEl.first();
-  await input.waitFor({ state: 'visible', timeout: 10000 });
-  await input.click();
-  await input.clear();
-  await input.fill(rawTaskInput);
-  await page.locator('.e2e-add-task-submit').click();
+  await inputEl.waitFor({ state: 'visible', timeout: 10000 });
+  await inputEl.click();
+  await inputEl.fill(rawTaskInput);
+  await page.locator('.e2e-quick-add-submit').first().click();
+  await page.keyboard.press('Escape');
 };
 
 /**

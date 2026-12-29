@@ -68,20 +68,17 @@ test.describe('@video hero', () => {
     markBeatsStart();
     await hold(900);
 
-    const addButton = page.locator('main-header button.tour-addBtn');
-    const bar = page.locator('add-task-bar.global');
+    const addButton = page.locator('.lt-add-btn');
+    const quickAdd = page.locator('textarea.e2e-quick-add-input');
     for (const line of LINES) {
       markScene(page, line.title);
-      // A fresh bar per task: consecutive adds keep the last project, date
-      // and estimate, which would blur what each line sets.
       await pointer.glideTo(addButton);
       await addButton.click();
-      await expect(bar.locator('.main-input')).toBeFocused();
+      await expect(quickAdd).toBeFocused();
       await hold(250);
       await typeText(page, line.text, { delayMs: 70 });
-      // Let the highlighted tokens and chips register before they apply.
       await hold(800);
-      await page.keyboard.press('Enter');
+      await page.keyboard.press('Shift+Enter');
       // Repeating tasks are added asynchronously; closing first would drop them.
       await expect(
         page.locator('task').filter({ hasText: line.title }).first(),

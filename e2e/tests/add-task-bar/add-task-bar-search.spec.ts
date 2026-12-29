@@ -13,7 +13,7 @@ import { expect, test } from '../../fixtures/test.fixture';
 const openSearch = async (page: Page): Promise<void> => {
   const input = page.locator('add-task-bar.global .main-input');
   if (!(await input.isVisible())) {
-    await page.locator('.tour-addBtn').click();
+    await page.keyboard.press('Shift+A');
   }
   await expect(input).toBeVisible();
   const toggle = page.locator('add-task-bar.global .search-toggle-btn');

@@ -40,12 +40,7 @@ test.describe('Recurring Task - Start Date Epoch Bug (#6860)', () => {
     await expect(task).toBeVisible({ timeout: 10000 });
 
     // 2. Open task detail panel and click the repeat item
-    await task.hover();
-    const detailBtn = page.getByRole('button', {
-      name: 'Show/hide task panel',
-    });
-    await expect(detailBtn).toBeVisible({ timeout: 5000 });
-    await detailBtn.click();
+    await taskPage.openTaskDetail(task);
 
     const repeatDialog = await openRecurDialog(page);
 
@@ -102,12 +97,7 @@ test.describe('Recurring Task - Start Date Epoch Bug (#6860)', () => {
     await expect(task).toBeVisible({ timeout: 10000 });
 
     // 2. Open task detail panel and click the repeat item
-    await task.hover();
-    const detailBtn = page.getByRole('button', {
-      name: 'Show/hide task panel',
-    });
-    await expect(detailBtn).toBeVisible({ timeout: 5000 });
-    await detailBtn.click();
+    await taskPage.openTaskDetail(task);
 
     await openRecurDialog(page);
 

@@ -21,8 +21,8 @@ export const safeIsVisible = async (
 
 /**
  * Ensures the global add task bar is open and returns the input locator.
- * If the bar is closed, it will click the add button to open it.
- * Uses proper condition-based waiting to avoid race conditions.
+ * The work-view header no longer shows the old add button, so the bar is
+ * opened with the add-task shortcut when it is closed.
  *
  * @param page - Playwright page object
  * @returns Promise<Locator> - The add task input locator, ready for interaction
@@ -33,9 +33,7 @@ export const ensureGlobalAddTaskBarOpen = async (page: Page): Promise<Locator> =
   const isVisible = await addTaskInput.isVisible().catch(() => false);
 
   if (!isVisible) {
-    const addBtn = page.locator('.tour-addBtn').first();
-    await addBtn.waitFor({ state: 'visible', timeout: 10000 });
-    await addBtn.click();
+    await page.keyboard.press('Shift+A');
   }
 
   await addTaskInput.waitFor({ state: 'visible', timeout: 10000 });

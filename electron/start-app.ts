@@ -157,6 +157,14 @@ export const startApp = (): void => {
   // On snap, main.ts already moved userData to the common dir, before the
   // single-instance lock (#11049).
 
+  // Назва вікна — Task Manager. Теку даних фіксуємо на поточному шляху,
+  // щоб productName / package name і далі відкривали ті самі дані.
+  // `--user-data-dir` уже виставив шлях вище і його не перезаписуємо.
+  if (!process.argv.some((arg) => arg.includes('--user-data-dir='))) {
+    const pinnedUserData = app.getPath('userData');
+    app.setPath('userData', pinnedUserData);
+  }
+
   if (process.platform === 'linux') {
     // Pin the .desktop filename rather than letting Electron infer it. Since
     // Electron 42 the XDG app id derived from this value sets BOTH the X11

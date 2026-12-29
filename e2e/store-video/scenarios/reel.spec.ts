@@ -117,19 +117,17 @@ test.describe('@video reel', () => {
     // ── Beat 1 — Capture in seconds. ─────────────────────────────────────
     markScene(page, 'Capture in seconds.');
     const b1 = await showOverlay(page, 'Capture in seconds.');
-    const addTaskButton = page.locator('main-header button.tour-addBtn');
+    const addTaskButton = page.locator('.lt-add-btn');
     await expect(addTaskButton).toBeVisible();
     await addTaskButton.click();
-    const globalInput = page.locator('add-task-bar.global .main-input').first();
+    const globalInput = page.locator('textarea.e2e-quick-add-input').first();
     await expect(globalInput).toBeFocused({ timeout: 5_000 });
     await page.waitForTimeout(250);
     await globalInput.click();
-    // Hide the cursor highlight during typing — it sits in the middle of
-    // the focused input and reads as a stray white dot. Restored after.
     await setCursorVisible(page, false);
     await globalInput.pressSequentially(CAPTURED_TASK_TITLE, { delay: 55 });
     await page.waitForTimeout(450);
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Enter');
     await page.waitForTimeout(500);
     const capturedTask = page
       .locator('task')

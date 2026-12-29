@@ -67,7 +67,7 @@ test.describe('Work View', () => {
     await workViewPage.waitForTaskList();
 
     // Click the add button in the header to open global add task input
-    const headerAddBtn = page.locator('.tour-addBtn');
+    const headerAddBtn = page.locator('.lt-add-btn');
     await headerAddBtn.waitFor({ state: 'visible', timeout: 10000 });
     await headerAddBtn.click();
 
@@ -77,7 +77,7 @@ test.describe('Work View', () => {
     // Add first task
     await workViewPage.addTaskGlobalInput.clear();
     await workViewPage.addTaskGlobalInput.fill('4 test task hohoho');
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Enter');
 
     // Wait for first task to be created
     await page.locator('task').first().waitFor({ state: 'visible', timeout: 10000 });
@@ -85,7 +85,7 @@ test.describe('Work View', () => {
     // Add second task
     await workViewPage.addTaskGlobalInput.clear();
     await workViewPage.addTaskGlobalInput.fill('5 some other task xoxo');
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Enter');
 
     // Wait for second task to be created
     await page.waitForFunction(() => document.querySelectorAll('task').length >= 2, {
@@ -105,13 +105,13 @@ test.describe('Work View', () => {
     const tasks = page.locator('task');
     await expect(tasks).toHaveCount(2, { timeout: 10000 });
 
-    // NOTE: global adds to top rather than bottom
-    await expect(tasks.nth(0).locator('task-title')).toContainText(
+    // Швидке додавання ставить нову задачу в кінець списку.
+    await expect(tasks.nth(0).locator('task-title')).toContainText('4 test task hohoho', {
+      timeout: 5000,
+    });
+    await expect(tasks.nth(1).locator('task-title')).toContainText(
       '5 some other task xoxo',
       { timeout: 5000 },
     );
-    await expect(tasks.nth(1).locator('task-title')).toContainText('4 test task hohoho', {
-      timeout: 5000,
-    });
   });
 });

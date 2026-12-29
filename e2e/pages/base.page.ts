@@ -155,36 +155,24 @@ export abstract class BasePage {
     // Dismiss any blocking dialogs/overlays before interacting
     await this.ensureOverlaysClosed();
 
-    const inputEl = this.page.locator('add-task-bar.global .main-input');
-
-    // Check if input is visible - if not, try clicking the add button
-    const isInputVisible = await inputEl
-      .first()
-      .isVisible()
-      .catch(() => false);
+    // Нова таблиця: «+ Додати» у шапці виду відкриває рядок швидкого додавання.
+    const inputEl = this.page.locator('textarea.e2e-quick-add-input').first();
+    const isInputVisible = await inputEl.isVisible().catch(() => false);
     if (!isInputVisible) {
-      const addBtn = this.page.locator('.tour-addBtn');
-      // Wait for add button with longer timeout - it depends on config loading
+      const addBtn = this.page.locator('.lt-add-btn').first();
       await addBtn.waitFor({ state: 'visible', timeout: 20000 });
       await addBtn.click();
     }
 
-    // Ensure input is visible - Playwright auto-waits for actionability
-    const input = inputEl.first();
+    const input = inputEl;
     await input.waitFor({ state: 'visible', timeout: 10000 });
-
-    // Clear and fill input - Playwright handles waiting for interactability
     await input.click();
-    await input.clear();
     await input.fill(prefixedTaskName);
 
-    // Store the initial count before submission
     const initialCount = await this.page.locator('task').count();
     const expectedCount = initialCount + 1;
 
-    // Click submit button
-    const submitBtn = this.page.locator('.e2e-add-task-submit');
-    await submitBtn.click();
+    await this.page.locator('.e2e-quick-add-submit').first().click();
 
     // Check if a dialog appeared (e.g., create tag dialog)
     const dialogExists = await safeIsVisible(this.page.locator('mat-dialog-container'));
@@ -223,15 +211,14 @@ export abstract class BasePage {
     }
 
     if (!skipClose) {
-      // Close the add task bar by clicking the backdrop
-      // Use force: true to bypass element coverage checks (overlays may cover backdrop)
-      const backdropVisible = await safeIsVisible(this.backdrop);
-      if (backdropVisible) {
-        await this.backdrop.click({ force: true });
-        await this.backdrop.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {
-          // Non-fatal: backdrop might auto-hide
+      await this.page.keyboard.press('Escape');
+      await this.page
+        .locator('textarea.e2e-quick-add-input')
+        .first()
+        .waitFor({ state: 'hidden', timeout: 3000 })
+        .catch(() => {
+          // Рядок міг уже закритися.
         });
-      }
     }
   }
 }

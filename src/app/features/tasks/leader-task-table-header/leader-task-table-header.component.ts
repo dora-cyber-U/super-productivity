@@ -24,6 +24,9 @@ import { GlobalConfigService } from '../../config/global-config.service';
 import { LeaderTaskDayViewService } from '../leader-task-day-view.service';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { WorkContextMenuComponent } from '../../../core-ui/work-context-menu/work-context-menu.component';
+import { PlayButtonComponent } from '../../../core-ui/main-header/play-button/play-button.component';
+import { TaskService } from '../task.service';
+import { map } from 'rxjs/operators';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { INBOX_PROJECT } from '../../project/project.const';
 import {
@@ -49,6 +52,7 @@ import {
     MatTooltip,
     TranslatePipe,
     WorkContextMenuComponent,
+    PlayButtonComponent,
   ],
 })
 export class LeaderTaskTableHeaderComponent {
@@ -61,6 +65,16 @@ export class LeaderTaskTableHeaderComponent {
   private readonly _config = inject(GlobalConfigService);
   private readonly _dayView = inject(LeaderTaskDayViewService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
+  private readonly _tasks = inject(TaskService);
+
+  readonly currentTaskId = this._tasks.currentTaskId;
+  readonly isTimeTrackingEnabled = computed(
+    () => this._config.appFeatures().isTimeTrackingEnabled,
+  );
+  readonly hasTrackableTasks = toSignal(
+    this._workContext.undoneTasks$.pipe(map((tasks) => tasks.length > 0)),
+    { initialValue: true },
+  );
 
   readonly allVisibleSelected = computed(() => {
     // Спочатку читаємо selectedIds, щоб computed завжди залежав від виділення.

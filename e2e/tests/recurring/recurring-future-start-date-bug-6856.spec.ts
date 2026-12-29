@@ -33,12 +33,7 @@ test.describe('Recurring Task - Future Start Date (#6856)', () => {
     await expect(task).toBeVisible({ timeout: 10000 });
 
     // 2. Open task detail and click on recur to open the repeat dialog
-    await task.hover();
-    const detailBtn = page.getByRole('button', {
-      name: 'Show/hide task panel',
-    });
-    await expect(detailBtn).toBeVisible({ timeout: 5000 });
-    await detailBtn.click();
+    await taskPage.openTaskDetail(task);
 
     // 3. Wait for the repeat dialog and set a future start date via calendar
     await openRecurDialog(page);

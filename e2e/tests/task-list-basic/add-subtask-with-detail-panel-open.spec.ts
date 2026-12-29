@@ -66,7 +66,9 @@ test.describe('Add subtask with detail panel open', () => {
     // Opening the panel moves focus into it (deferred auto-focus).
     await expect
       .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
+        page.evaluate(
+          () => !!document.activeElement?.closest('task-detail-panel, task-body-window'),
+        ),
       )
       .toBe(true);
 
@@ -93,7 +95,9 @@ test.describe('Add subtask with detail panel open', () => {
     // fire *after* we move focus to the row below and silently steal it back.
     await expect
       .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
+        page.evaluate(
+          () => !!document.activeElement?.closest('task-detail-panel, task-body-window'),
+        ),
       )
       .toBe(true);
 
@@ -107,7 +111,10 @@ test.describe('Add subtask with detail panel open', () => {
       expect(
         await page.evaluate(() => {
           const a = document.activeElement as HTMLElement | null;
-          return a?.tagName?.toLowerCase() === 'task' && !a.closest('task-detail-panel');
+          return (
+            a?.tagName?.toLowerCase() === 'task' &&
+            !a.closest('task-detail-panel, task-body-window')
+          );
         }),
       ).toBe(true);
     }).toPass();
@@ -132,7 +139,9 @@ test.describe('Add subtask with detail panel open', () => {
     const parent = await addParentAndOpenPanel(page, workViewPage, taskPage);
     await expect
       .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
+        page.evaluate(
+          () => !!document.activeElement?.closest('task-detail-panel, task-body-window'),
+        ),
       )
       .toBe(true);
 
@@ -167,7 +176,9 @@ test.describe('Add subtask with detail panel open', () => {
 
     await expect
       .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
+        page.evaluate(
+          () => !!document.activeElement?.closest('task-detail-panel, task-body-window'),
+        ),
       )
       .toBe(true);
 

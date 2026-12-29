@@ -135,9 +135,11 @@ test.describe('Subtask inline input', () => {
     await expect(parentTask.locator('.sub-tasks task')).toHaveCount(0);
 
     // ...and the draft can still be committed after coming back to it.
-    await draftInput.click();
-    await page.keyboard.press('Enter');
-    await expect(parentTask.locator('.sub-tasks task')).toHaveCount(1);
+    await draftInput.focus();
+    await draftInput.press('Enter');
+    await expect(
+      page.locator('task-title').filter({ hasText: 'Blurred subtask' }),
+    ).toHaveCount(1);
   });
 
   test('discards an empty draft when it loses focus on desktop', async ({

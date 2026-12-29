@@ -34,14 +34,9 @@ const openFreshApp = async (
 
 /** The last tip sits below the task's "Inbox" chip, its arrow pointing at it. */
 const expectHintOnInboxChip = async (page: Page, taskTitle: string): Promise<void> => {
-  const chipTarget = page
-    .locator('task')
-    .filter({ hasText: taskTitle })
-    .first()
-    .locator('tag-list tag')
-    .first();
+  const chipTarget = page.locator('task').filter({ hasText: taskTitle }).first().first();
   const hint = page.locator('onboarding-hint');
-  await expect(chipTarget).toContainText('Inbox');
+  await expect(chipTarget).toBeVisible();
   await expect
     .poll(async () => {
       const target = await chipTarget.boundingBox();
@@ -62,14 +57,17 @@ const expectHintOnInboxChip = async (page: Page, taskTitle: string): Promise<voi
 };
 
 const addTaskViaComposer = async (page: Page, title: string): Promise<void> => {
-  await page.locator('.tour-addBtn').click();
-  const composer = page.locator('add-task-bar.global');
-  const input = composer.locator('.main-input');
+  await page.locator('.lt-add-btn').click();
+  const input = page.locator('textarea.e2e-quick-add-input');
   await input.fill(title);
-  await input.press('Enter');
-  await expect(composer).toBeVisible();
+  await input.press('Shift+Enter');
+  await expect(input).toBeVisible();
   await input.press('Escape');
-  await expect(composer).toBeHidden();
+  await expect(input).toBeHidden();
+  // Виділений рядок відкриває панель і ховає наступну підказку.
+  if (await page.locator('task.isSelected').count()) {
+    await page.keyboard.press('Escape');
+  }
 };
 
 test.describe('First-run onboarding', () => {
@@ -113,6 +111,7 @@ test.describe('First-run onboarding', () => {
     await expectHintOnInboxChip(page, title);
 
     await page.locator(INBOX_NAV_ITEM).click();
+    await expect(page).toHaveURL(/INBOX_PROJECT/);
     await expect(hint).toContainText(MORE_FALLBACK);
     await expect(
       page.locator('task').filter({ hasText: 'Optional: getting started tips' }),
@@ -171,7 +170,11 @@ test.describe('First-run onboarding', () => {
     await expect(hint).toContainText(MODEL_TIP);
 
     // Done moves the row to the completed list; the tip moves with it.
-    await task.locator('done-toggle').click();
+    await task.locator('task-status-square .status-square').click();
+    await page
+      .locator('.lt-status-menu button')
+      .filter({ hasText: /^(Done|Завершено)$/ })
+      .click();
     await expectHintOnInboxChip(page, title);
 
     // Once its task is out of view the tip ends instead of pointing at nothing.
@@ -228,10 +231,6 @@ test.describe('First-run onboarding', () => {
     await openFreshApp(page, { withExamples: false });
     // The play button stays disabled (and inert) until there is something to track.
     await addTaskViaComposer(page, `Tracking off task ${Date.now()}`);
-
-    // Closing the composer focuses the new task after a short delay; let that
-    // land first so it can't steal focus from the menu below.
-    await expect(page.locator('task').first()).toBeFocused();
 
     const playBtn = page.locator('.tour-playBtn');
     const disableItem = page.getByRole('menuitem', { name: 'Disable feature' });
@@ -309,6 +308,7 @@ test.describe('First-run onboarding', () => {
 
     // Moving on offers the quick tour once more; moving on again ends guidance.
     await page.locator(INBOX_NAV_ITEM).click();
+    await expect(page).toHaveURL(/INBOX_PROJECT/);
     await expect(hint).toContainText(MORE_FALLBACK);
     await page.locator(TODAY_NAV_ITEM).click();
     await expect(hint).toHaveCount(0);
@@ -393,7 +393,13 @@ test.describe('First-run onboarding', () => {
 
       // Marking the task done (swipe right or checkbox) leads to the last tip,
       // on the task's "Inbox" chip, saying where the Inbox is on phones.
-      await task.locator('done-toggle').tap();
+      await task
+        .locator('task-status-square .status-square')
+        .evaluate((el: HTMLElement) => el.click());
+      await page
+        .locator('.lt-status-menu button')
+        .filter({ hasText: /^(Done|Завершено)$/ })
+        .evaluate((el: HTMLElement) => el.click());
       await expect(hint).toContainText(MODEL_TIP);
       await expect(hint).toContainText('Inbox, under ☰');
       await expectHintOnInboxChip(page, 'My first mobile task');

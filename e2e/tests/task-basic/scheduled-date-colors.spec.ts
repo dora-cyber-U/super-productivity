@@ -166,19 +166,13 @@ test('updates elapsed dates and suppresses color while tracking', async ({
   for (const delayMs of [-60_000, -24 * 60 * 60 * 1000]) {
     await schedule(delayMs);
     await expect(button).toHaveAttribute('data-scheduled-date-color', 'overdue');
-    await row.hover();
-    await row.locator('.start-task-btn').click();
+    await row.click();
+    await page.locator('.tour-playBtn').click();
     await expect(row).toHaveClass(/isCurrent/);
     await expect(button).toHaveAttribute('data-scheduled-date-color', '');
     await expect(icon).not.toHaveCSS('color', red);
     await expect(badge).not.toHaveCSS('color', red);
-    await row.hover();
-    await row
-      .locator('task-hover-controls button')
-      .filter({
-        has: page.locator('mat-icon', { hasText: /^pause$/ }),
-      })
-      .click();
+    await page.locator('.tour-playBtn').click();
     await expect(row).not.toHaveClass(/isCurrent/);
     await expect(button).toHaveAttribute('data-scheduled-date-color', 'overdue');
     await expect(icon).toHaveCSS('color', red);

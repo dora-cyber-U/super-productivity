@@ -141,8 +141,7 @@ test.describe('Recurring task occurrence and series removal persistence', () => 
     await gotoHashRoute(page, '/#/tag/TODAY/tasks', task);
     await taskPage.openTaskDetail(task);
 
-    const repeatValue = page.locator('task-detail-item .schedule-value__repeat');
-    await expect(repeatValue).toContainText('Every day');
+    await expect(task).toContainText('Every day');
 
     const repeatDialog = await openRecurDialog(page);
     await repeatDialog.getByRole('button', { name: 'Remove', exact: true }).click();
@@ -156,7 +155,7 @@ test.describe('Recurring task occurrence and series removal persistence', () => 
     await expect(removeConfirmation).toBeHidden({ timeout: 10000 });
 
     await expect(task).toBeVisible();
-    await expect(repeatValue).toHaveCount(0, {
+    await expect(task).not.toContainText('Every day', {
       timeout: 10000,
     });
     await page.keyboard.press('Escape');

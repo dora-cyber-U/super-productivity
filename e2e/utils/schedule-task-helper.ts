@@ -39,8 +39,11 @@ export const openTaskDetailPanel = async (page: Page, task: Locator): Promise<vo
   await task.hover();
 
   const detailBtn = task.locator(DETAIL_PANEL_BTN).first();
-  await detailBtn.waitFor({ state: 'visible', timeout: 5000 });
-  await detailBtn.click();
+  if (await detailBtn.isVisible().catch(() => false)) {
+    await detailBtn.click();
+  } else {
+    await task.click();
+  }
 
   // Wait for detail panel to be visible
   await page

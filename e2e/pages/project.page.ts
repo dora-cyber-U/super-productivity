@@ -33,7 +33,7 @@ export class ProjectPage extends BasePage {
     this.workCtxMenu = page.locator('.work-context-menu-panel');
     // Use more specific selector to avoid matching titles in other areas
     this.workCtxTitle = page
-      .locator('main .page-title, .route-wrapper .page-title')
+      .locator('main .page-title, .route-wrapper .page-title, .lt-view-title')
       .first();
     this.projectSettingsBtn = this.workCtxMenu
       .locator('button[aria-label="Project Settings"]')

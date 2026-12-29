@@ -8,6 +8,13 @@
   </button>
   <div class="lt-view-title">{{ viewTitle() }}</div>
   <div class="lt-view-actions">
+    @if (isTimeTrackingEnabled()) {
+      <play-button
+        [isMobile]="layout.isXs()"
+        [currentTaskId]="currentTaskId()"
+        [hasTrackableTasks]="hasTrackableTasks()"
+      ></play-button>
+    }
     @if (!layout.isXs() && isSchedulePanelEnabled()) {
       <button
         type="button"

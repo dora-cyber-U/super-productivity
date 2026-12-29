@@ -82,7 +82,7 @@ export const HINT_ICON_PARAMS_EMPTY: Record<string, string> = Object.fromEntries
 const NAV_GROUP_ROW = '.g-multi-btn-wrapper';
 
 // The host is display: contents and has no box to point at.
-const PAGE_TITLE = 'page-title .page-title';
+const PAGE_TITLE = 'page-title .page-title, .lt-view-title';
 
 const UNDONE_TASK_ROW_SELECTOR = 'task-list .task-list-inner > task:not(.isDone)';
 
@@ -96,16 +96,14 @@ const taskFirstLine = (taskId: string | null): string[] =>
     : [];
 
 const firstTaskInboxChip = (firstTaskId: string | null): string[] =>
-  firstTaskId ? [`${taskRow(firstTaskId)} tag-list tag`] : [];
+  firstTaskId ? [`${taskRow(firstTaskId)} tag-list tag`, taskRow(firstTaskId)] : [];
 
 export const HINT_STEP_CONFIGS = new Map<HintStep, HintStepConfig>([
   [
     'create-task',
     {
-      // The header + on wide layouts, the bottom-nav + at phone width. Which one
-      // exists follows the layout, not the input: a mouse in a narrow window, or a
-      // touch device that switches to a mouse, only has the bottom-nav +.
-      candidates: () => ['.tour-addBtn', '.add-task-button'],
+      // «+ Додати» у шапці таблиці на широких екранах, кнопка в нижній навігації на телефоні.
+      candidates: () => ['.lt-add-btn', '.tour-addBtn', '.add-task-button'],
       message: ({ isTouch }) =>
         isTouch ? T.ONBOARDING.HINTS.CREATE_TASK_TOUCH : T.ONBOARDING.HINTS.CREATE_TASK,
       shortcut: 'addNewTask',
