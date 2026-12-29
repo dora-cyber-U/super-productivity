@@ -250,6 +250,17 @@ export class TaskMultiSelectService {
     );
   }
 
+  /** Виділяє передані видимі рядки таблиці. Порожній список знімає виділення. */
+  selectVisible(ids: readonly string[]): void {
+    if (!ids.length) {
+      this.clear();
+      return;
+    }
+    this._selectedIds.set(new Set(ids));
+    const anchorId = ids[0];
+    this._setAnchor(anchorId, this._findRowEl(anchorId));
+  }
+
   /** Ctrl/Cmd+A: select every row of the focused row's list; it becomes the anchor. */
   selectAllInListOfFocused(): void {
     const focused = this._focusedRow();

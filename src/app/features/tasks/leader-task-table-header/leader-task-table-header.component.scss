@@ -123,15 +123,25 @@
   border-right: 1px dotted var(--grid-dot);
 }
 
-.lt-col-status {
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
+/* Чекбокс «Виділити все»: більший за квадратик статусу і з галочкою. */
+.lt-select-all {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
   margin-right: 6px;
-  border: 1px solid var(--text-secondary);
-  border-radius: 2px;
-  background: transparent;
+  padding: 0;
+  border: 1px solid var(--text-color);
+  border-radius: 3px;
+  background: var(--card-bg);
+  color: var(--card-bg);
+  font-size: 11px;
+  line-height: 14px;
   cursor: pointer;
+}
+
+.lt-select-all.is-checked {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .lt-col-title-btn {

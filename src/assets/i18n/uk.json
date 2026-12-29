@@ -1781,6 +1781,8 @@
       "COL_COMMENT": "Коментар",
       "COL_ASSIGNEE": "Виконавець",
       "COL_STATUS": "Статус",
+      "SELECT_ALL": "Виділити всі задачі",
+      "DESELECT_ALL": "Зняти виділення",
       "DELETE_CONFIRM": "Видалити задачу «{{title}}» і {{count}} підзадач?",
       "DELETE_CONFIRM_MANY": "Видалити вибрані задачі ({{count}}) і їхні підзадачі?",
       "IN_PROGRESS": "В роботі",

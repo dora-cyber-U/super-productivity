@@ -22,6 +22,7 @@ import { LeaderTaskTableService } from '../leader-task-table.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { LeaderTaskDayViewService } from '../leader-task-day-view.service';
+import { TaskMultiSelectService } from '../task-multi-select.service';
 import { WorkContextMenuComponent } from '../../../core-ui/work-context-menu/work-context-menu.component';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { INBOX_PROJECT } from '../../project/project.const';
@@ -59,6 +60,12 @@ export class LeaderTaskTableHeaderComponent {
   readonly layout = inject(LayoutService);
   private readonly _config = inject(GlobalConfigService);
   private readonly _dayView = inject(LeaderTaskDayViewService);
+  private readonly _multiSelect = inject(TaskMultiSelectService);
+
+  readonly allVisibleSelected = computed(() => {
+    const ids = this._visibleTaskIds();
+    return ids.length > 0 && ids.every((id) => this._multiSelect.selectedIds().has(id));
+  });
 
   readonly T = T;
   readonly isProjectNotesEnabled = (): boolean =>
@@ -114,6 +121,26 @@ export class LeaderTaskTableHeaderComponent {
 
   setDate(value: LeaderTaskDateFilter): void {
     this.table.setDate(value);
+  }
+
+  toggleSelectAll(): void {
+    const ids = this._visibleTaskIds();
+    if (this.allVisibleSelected()) {
+      this._multiSelect.clear();
+      return;
+    }
+    this._multiSelect.selectVisible(ids);
+  }
+
+  /** Видимі рядки поточної таблиці, включно з розгорнутими підзадачами. */
+  private _visibleTaskIds(): string[] {
+    return Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'work-view task[data-task-id], .task-list-inner task[data-task-id]',
+      ),
+    )
+      .map((el) => el.getAttribute('data-task-id'))
+      .filter((id): id is string => !!id);
   }
 
   onTitleSearchInput(ev: Event): void {

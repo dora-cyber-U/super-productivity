@@ -583,6 +583,11 @@ describe('TaskMultiSelectService', () => {
       expect(service.anchorId()).toBeNull();
     });
 
+    it('selectVisible selects every given visible row', () => {
+      service.selectVisible(['a', 'b', 'c']);
+      expect(selected()).toEqual(['a', 'b', 'c']);
+    });
+
     it('clear empties everything including a pending menu request', () => {
       service.toggle('a');
       service.requestMenuOpen({ x: 1, y: 2 });

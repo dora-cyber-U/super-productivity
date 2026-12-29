@@ -1892,6 +1892,8 @@
       "COL_COMMENT": "Comment",
       "COL_ASSIGNEE": "Assignee",
       "COL_STATUS": "Status",
+      "SELECT_ALL": "Select all tasks",
+      "DESELECT_ALL": "Clear selection",
       "DELETE_CONFIRM": "Delete task \"{{title}}\" and {{count}} subtasks?",
       "DELETE_CONFIRM_MANY": "Delete {{count}} selected tasks and their subtasks?",
       "IN_PROGRESS": "In progress",

@@ -354,13 +354,21 @@
   <div class="lt-col lt-col-title">
     <button
       type="button"
-      class="lt-col-status"
-      (click)="table.cycleSort('status')"
-      [matTooltip]="T.F.TASK_TABLE.COL_STATUS | translate"
-      [attr.aria-label]="T.F.TASK_TABLE.COL_STATUS | translate"
+      class="lt-select-all"
+      [class.is-checked]="allVisibleSelected()"
+      (click)="toggleSelectAll()"
+      [matTooltip]="
+        (allVisibleSelected() ? T.F.TASK_TABLE.DESELECT_ALL : T.F.TASK_TABLE.SELECT_ALL)
+          | translate
+      "
+      [attr.aria-label]="
+        (allVisibleSelected() ? T.F.TASK_TABLE.DESELECT_ALL : T.F.TASK_TABLE.SELECT_ALL)
+          | translate
+      "
+      [attr.aria-pressed]="allVisibleSelected()"
     >
-      @if (table.sortColumn() === 'status') {
-        <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
+      @if (allVisibleSelected()) {
+        <span aria-hidden="true">✓</span>
       }
     </button>
     <button
