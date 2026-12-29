@@ -351,18 +351,18 @@
   >
     <mat-icon>person</mat-icon>
   </button>
-  <button
-    type="button"
-    class="lt-col lt-col-status"
-    (click)="table.cycleSort('status')"
-    [matTooltip]="T.F.TASK_TABLE.COL_STATUS | translate"
-  >
-    <mat-icon>check_box</mat-icon>
-    @if (table.sortColumn() === 'status') {
-      <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
-    }
-  </button>
   <div class="lt-col lt-col-title">
+    <button
+      type="button"
+      class="lt-col-status"
+      (click)="table.cycleSort('status')"
+      [matTooltip]="T.F.TASK_TABLE.COL_STATUS | translate"
+      [attr.aria-label]="T.F.TASK_TABLE.COL_STATUS | translate"
+    >
+      @if (table.sortColumn() === 'status') {
+        <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
+      }
+    </button>
     <button
       type="button"
       class="lt-col-title-btn"

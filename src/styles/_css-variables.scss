@@ -589,7 +589,7 @@ body.isDarkTheme {
   --lt-grid-line: color-mix(in srgb, var(--text-color) 28%, transparent);
   --grid-dot: var(--lt-grid-line);
   --tree-indent: 20px;
-  --task-grid-cols: 28px 40px minmax(240px, 1fr) 72px 128px 28px;
+  --task-grid-cols: 28px minmax(240px, 1fr) 72px 128px 28px;
   --lt-zebra-bg: color-mix(in srgb, var(--c-primary) 7%, var(--card-bg));
   --lt-selected-bg: color-mix(in srgb, var(--c-primary) 16%, var(--card-bg));
   --lt-selected-border: var(--c-primary);

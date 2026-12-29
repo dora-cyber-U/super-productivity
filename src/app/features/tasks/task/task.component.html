@@ -39,15 +39,15 @@
               @if (continues) {
                 <span
                   class="lt-tree-vline"
-                  [style.left.px]="$index * 20 + 32"
+                  [style.left.px]="$index * 20 + 25"
                 ></span>
               }
             }
             <span
               class="lt-tree-elbow"
               [class.is-last]="isLastSibling()"
-              [style.left.px]="(nestingLevel() - 1) * 20 + 32"
-              [style.width.px]="12"
+              [style.left.px]="(nestingLevel() - 1) * 20 + 25"
+              [style.width.px]="13"
             ></span>
           </span>
         }
@@ -58,9 +58,7 @@
             [class.isOn]="isMultiSelected()"
             aria-hidden="true"
           ></div>
-        } @else if (isLeaderTaskTable()) {
-          <task-status-square [task]="t"></task-status-square>
-        } @else {
+        } @else if (!isLeaderTaskTable()) {
           <done-toggle
             [isDone]="t.isDone"
             [isWontDo]="isWontDo()"
@@ -103,6 +101,9 @@
                 aria-hidden="true"
               ></span>
             }
+          }
+          @if (isLeaderTaskTable() && !isTouchSelectionMode()) {
+            <task-status-square [task]="t"></task-status-square>
           }
           @if (collapsedSubTaskCount(); as hiddenCount) {
             <span

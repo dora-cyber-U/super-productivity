@@ -14,7 +14,6 @@ task.isLeaderTaskTable {
     border-radius: 0 !important;
     box-shadow: none !important;
     background: transparent;
-    border-bottom: 1px dotted var(--grid-dot);
   }
 
   &.isSelected .box,
@@ -54,11 +53,10 @@ task.isLeaderTaskTable {
     }
   }
 
-  // Status + name share one flex cell that starts on the status track.
-  // The name cell keeps a fixed status width, so tree indent stays inside
-  // «Найменування» and the due column does not shift with depth.
+  // Квадратик статусу стоїть на початку клітинки «Найменування».
+  // Окремої колонки чекбокса SP більше немає.
   .title-and-left-btns-wrapper {
-    grid-column: 2 / 4;
+    grid-column: 2;
     display: flex;
     align-items: center;
     min-width: 0;
@@ -120,13 +118,17 @@ task.isLeaderTaskTable {
     );
   }
 
-  done-toggle,
-  task-status-square,
   .select-ring {
-    flex: 0 0 40px;
-    width: 40px;
+    flex: 0 0 20px;
+    width: 20px;
     justify-content: center;
     margin: 0 !important;
+  }
+
+  task-status-square {
+    flex: 0 0 14px;
+    width: 14px;
+    margin: 0 4px 0 0;
   }
 
   .title-and-tags-wrapper {
@@ -136,7 +138,6 @@ task.isLeaderTaskTable {
     min-width: 0;
     flex: 1 1 auto;
     padding-left: 6px;
-    border-left: 1px dotted var(--grid-dot);
   }
 
   .in-progress-indicator {
@@ -160,7 +161,7 @@ task.isLeaderTaskTable {
   }
 
   .lt-progress {
-    grid-column: 4;
+    grid-column: 3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -199,7 +200,7 @@ task.isLeaderTaskTable {
   }
 
   .lt-due {
-    grid-column: 5;
+    grid-column: 4;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -243,7 +244,7 @@ task.isLeaderTaskTable {
   }
 
   .lt-comment-slot {
-    grid-column: 6;
+    grid-column: 5;
     display: flex;
     align-items: center;
     justify-content: center;

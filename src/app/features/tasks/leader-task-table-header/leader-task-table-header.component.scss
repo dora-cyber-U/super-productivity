@@ -123,6 +123,17 @@
   border-right: 1px dotted var(--grid-dot);
 }
 
+.lt-col-status {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .lt-col-title-btn {
   flex: 1 1 auto;
   text-align: left;
