@@ -732,7 +732,7 @@ describe('TaskContextMenuInnerComponent', () => {
       expect(openSpy).toHaveBeenCalledWith(
         jasmine.anything(),
         jasmine.objectContaining({
-          data: jasmine.objectContaining({ isFocusConfirm: true }),
+          data: jasmine.objectContaining({ isFocusCancel: true }),
         }),
       );
     });

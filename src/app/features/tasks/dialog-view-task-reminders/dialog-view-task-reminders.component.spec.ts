@@ -1617,7 +1617,7 @@ describe('DialogViewTaskRemindersComponent single-task delete', () => {
     expect(matDialogSpy.open).toHaveBeenCalledWith(
       jasmine.anything(),
       jasmine.objectContaining({
-        data: jasmine.objectContaining({ isFocusConfirm: true }),
+        data: jasmine.objectContaining({ isFocusCancel: true }),
       }),
     );
   });
