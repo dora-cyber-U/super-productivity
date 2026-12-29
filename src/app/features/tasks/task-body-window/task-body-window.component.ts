@@ -20,6 +20,10 @@ import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { T } from '../../../t.const';
 import { openScheduleTaskDialog } from '../../planner/open-schedule-task-dialog';
 import { ProjectService } from '../../project/project.service';
+import { INBOX_PROJECT } from '../../project/project.const';
+import { TranslateService } from '@ngx-translate/core';
+import { DateService } from '../../../core/date/date.service';
+import { normalizeTaskStatus } from '../util/normalize-task-status';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { selectTaskEntities } from '../store/task.selectors';
@@ -81,6 +85,8 @@ export class TaskBodyWindowComponent {
   private readonly _dialog = inject(MatDialog);
   private readonly _store = inject(Store);
   private readonly _dt = inject(DateTimeFormatService);
+  private readonly _translate = inject(TranslateService);
+  private readonly _date = inject(DateService);
   private readonly _entities = this._store.selectSignal(selectTaskEntities);
 
   readonly selectedTask = toSignal(this._taskService.selectedTask$, {
@@ -115,10 +121,29 @@ export class TaskBodyWindowComponent {
     if (!task?.projectId) {
       return '';
     }
+    if (task.projectId === INBOX_PROJECT.id) {
+      return this._translate.instant(T.G.INBOX_PROJECT_TITLE);
+    }
     return (
       this._projectService.list().find((project) => project.id === task.projectId)
         ?.title ?? ''
     );
+  });
+
+  readonly isDueOverdue = computed(() => {
+    const task = this.selectedTask();
+    if (!task) {
+      return false;
+    }
+    const status = normalizeTaskStatus(task);
+    if (status === 'done' || status === 'canceled' || status === 'note') {
+      return false;
+    }
+    const today = this._date.todayStr();
+    if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+      return task.dueWithTime < Date.now();
+    }
+    return !!task.dueDay && task.dueDay < today;
   });
 
   readonly parentTask = computed(() => {

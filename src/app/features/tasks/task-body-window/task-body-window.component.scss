@@ -15,6 +15,10 @@
   cursor: pointer;
 }
 
+.schedule-label.is-overdue {
+  color: var(--status-overdue);
+}
+
 :host {
   display: none;
   flex-direction: column;
