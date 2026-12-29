@@ -1770,6 +1770,8 @@
       "COL_COMMENT": "Коментар",
       "COL_ASSIGNEE": "Виконавець",
       "COL_STATUS": "Статус",
+      "DELETE_CONFIRM": "Видалити задачу «{{title}}» і {{count}} підзадач?",
+      "DELETE_CONFIRM_MANY": "Видалити вибрані задачі ({{count}}) і їхні підзадачі?",
       "IN_PROGRESS": "В роботі",
       "HAS_COMMENT": "Є коментар",
       "PROGRESS_OVERDUE": "Прострочено",

@@ -321,7 +321,8 @@ export class TaskTitleComponent implements OnDestroy {
   }
 
   private _sanitizeForEditing(value: string = ''): string {
-    return value?.replace(/\r/g, '').replace(/\n/g, '');
+    // Newlines become spaces so a pasted or Enter-split title does not glue words.
+    return value?.replace(/\r\n|\r|\n/g, ' ').replace(/ {2,}/g, ' ');
   }
 
   private _extractExternalValue(value: unknown): string | undefined {

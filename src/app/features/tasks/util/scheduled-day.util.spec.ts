@@ -73,4 +73,23 @@ describe('tasksScheduledOnDay', () => {
     const parent = task('parent', { dueDay: '2026-12-29' });
     expect(tasksScheduledOnDay([parent], '2026-12-31', 0)).toEqual([]);
   });
+
+  it('ignores an unsafe due time and falls back to dueDay', () => {
+    expect(scheduledDayKey({ dueDay: '2026-12-28', dueWithTime: Number.NaN }, 0)).toBe(
+      '2026-12-28',
+    );
+  });
+
+  it('stops walking a cyclic subtask tree', () => {
+    const parent = task('parent', { dueDay: '2026-12-29' });
+    const child = task('child', {
+      dueDay: '2026-12-29',
+      parentId: 'parent',
+      subTasks: [parent],
+    });
+    const cyclicParent = { ...parent, subTasks: [child] };
+
+    const result = tasksScheduledOnDay([cyclicParent], '2026-12-29', 0);
+    expect(Array.isArray(result)).toBe(true);
+  });
 });

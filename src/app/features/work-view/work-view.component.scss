@@ -173,6 +173,15 @@ finish-day-btn,
   }
 }
 
+.task-list-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border-color: var(--border);
+}
+
 .today {
   overflow-x: hidden;
   @include scrollYImportant();

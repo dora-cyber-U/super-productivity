@@ -2,6 +2,9 @@ import { Task, TaskWithSubTasks } from '../task.model';
 
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { isDBDateStr } from '../../../util/get-db-date-str';
+import { isSafeDueWithTime } from '../../../util/is-today.util';
+
+const MAX_TREE_DEPTH = 32;
 
 export type ScheduledDayTask = Pick<
   Task,
@@ -19,7 +22,7 @@ export const scheduledDayKey = (
   task: Pick<Task, 'dueDay' | 'dueWithTime'>,
   startOfNextDayDiffMs: number,
 ): string | null => {
-  if (task.dueWithTime) {
+  if (isSafeDueWithTime(task.dueWithTime)) {
     return getDbDateStr(new Date(task.dueWithTime - startOfNextDayDiffMs));
   }
   if (task.dueDay && isDBDateStr(task.dueDay)) {
@@ -53,18 +56,26 @@ export const tasksScheduledOnDay = (
   startOfNextDayDiffMs: number,
 ): TaskWithSubTasks[] => {
   const onDay = new Map<string, TaskWithSubTasks>();
-  const walk = (nodes: readonly Task[]): void => {
+  const seen = new Set<string>();
+  const walk = (nodes: readonly Task[], depth: number): void => {
+    if (depth > MAX_TREE_DEPTH) {
+      return;
+    }
     for (const task of nodes) {
+      if (!task?.id || seen.has(task.id)) {
+        continue;
+      }
+      seen.add(task.id);
       if (scheduledDayKey(task, startOfNextDayDiffMs) === day) {
         onDay.set(task.id, task as TaskWithSubTasks);
       }
       const nested = (task as TaskWithSubTasks).subTasks;
       if (nested?.length) {
-        walk(nested);
+        walk(nested, depth + 1);
       }
     }
   };
-  walk(tasks);
+  walk(tasks, 0);
 
   const childIds = new Set<string>();
   const nested = new Map<string, TaskWithSubTasks>();

@@ -346,6 +346,16 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     this._store.select(selectScheduledTasksByDay),
     { initialValue: {} as Record<string, TaskWithSubTasks[]> },
   );
+  /** Project view keeps completed rows in the same table, struck through. */
+  projectTableTasks = computed(() => {
+    const open = this.customizedUndoneTasks().list;
+    const done = this.doneTasks();
+    if (!done.length) {
+      return open;
+    }
+    const seen = new Set(open.map((task) => task.id));
+    return [...open, ...done.filter((task) => !seen.has(task.id))];
+  });
   todayTableTasks = computed(() => {
     const selectedDay = this.dayView.selectedDay();
     if (selectedDay) {

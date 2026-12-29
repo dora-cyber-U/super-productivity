@@ -1,7 +1,8 @@
 :host {
   display: block;
-  background: var(--main-header-bg);
-  border-bottom: 1px solid var(--column-header-border);
+  width: 100%;
+  background: linear-gradient(to bottom, var(--bg-header-top), var(--bg-header-bottom));
+  border-bottom: 1px solid var(--border-header);
 }
 
 .lt-view-bar {
@@ -84,12 +85,17 @@
 
 .lt-col-header {
   display: grid;
-  grid-template-columns: 28px 36px minmax(0, 1fr) 118px 32px;
+  grid-template-columns: var(--task-grid-cols);
   align-items: center;
   min-height: 26px;
+  padding: 0;
   background: var(--surface-2);
   font-size: 12px;
   font-weight: 600;
+}
+
+.lt-col-progress {
+  border-right: 1px dotted var(--grid-dot);
 }
 
 .lt-col {
@@ -113,7 +119,8 @@
   align-items: center;
   min-width: 0;
   padding: 0 6px;
-  border-right: 1px dotted var(--lt-grid-line);
+  border-left: 1px dotted var(--grid-dot);
+  border-right: 1px dotted var(--grid-dot);
 }
 
 .lt-col-title-btn {

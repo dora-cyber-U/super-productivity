@@ -9,6 +9,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { DateService } from '../../../core/date/date.service';
 import { LanguageService } from '../../../core/language/language.service';
+import { Router } from '@angular/router';
 import { LeaderTaskDayViewService } from '../../../features/tasks/leader-task-day-view.service';
 import { selectScheduledDayKeys } from '../../../features/tasks/store/scheduled-day.selectors';
 
@@ -33,6 +34,7 @@ export class SideNavMonthCalendarComponent {
   private readonly _dates = inject(DateService);
   private readonly _language = inject(LanguageService);
   readonly dayView = inject(LeaderTaskDayViewService);
+  private readonly _router = inject(Router);
 
   private readonly _scheduledDays = toSignal(this._store.select(selectScheduledDayKeys), {
     initialValue: [] as readonly string[],
@@ -92,7 +94,14 @@ export class SideNavMonthCalendarComponent {
   }
 
   selectDay(day: string): void {
-    this.dayView.selectDay(day);
+    if (this.dayView.selectedDay() === day) {
+      this.dayView.clear();
+    } else {
+      this.dayView.selectDay(day);
+    }
+    if (!this._router.url.includes('/tasks')) {
+      void this._router.navigateByUrl('/active/tasks');
+    }
   }
 
   private _monthStart(day: string): Date {

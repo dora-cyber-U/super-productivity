@@ -189,6 +189,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   isBacklog = input(false);
   isSubTaskList = input(false);
   nestingLevel = input(0);
+  parentProjectId = input<string | null>(null);
 
   currentTaskId = toSignal(this._taskService.currentTaskId$);
   dropModelDataForList = computed<DropModelDataForList>(() => {
@@ -523,6 +524,15 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   ): Promise<void> {
     const srcListData = ev.previousContainer.data;
     const targetListData = ev.container.data;
+    // Sidebar project rows are drop lists too. Their own handler moves the task.
+    if (
+      targetListData &&
+      typeof targetListData === 'object' &&
+      'kind' in targetListData &&
+      (targetListData as { kind?: string }).kind === 'PROJECT_NAV'
+    ) {
+      return;
+    }
     const draggedTask = ev.item.data;
     TaskLog.log('drop', {
       listId: this.listId(),

@@ -63,27 +63,26 @@
           </span>
         }
 
-        @if (t.subTasks?.length) {
-          <button
-            type="button"
-            class="lt-tree-toggle"
-            (click)="toggleSubTaskMode(); $event.stopPropagation()"
-            [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
-          >
-            {{ t._hideSubTasksMode === ShowSubTasksMode.HideAll ? '▸' : '▾' }}
-          </button>
-        }
-        @if (collapsedSubTaskCount(); as hiddenCount) {
-          <span
-            class="collapsed-subtask-count-badge"
-            [attr.aria-label]="
-              T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }
-            "
-            >{{ hiddenCount }}</span
-          >
-        }
-
         <div class="title-and-tags-wrapper">
+          @if (t.subTasks?.length) {
+            <button
+              type="button"
+              class="lt-tree-toggle"
+              (click)="toggleSubTaskMode(); $event.stopPropagation()"
+              [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
+            >
+              {{ t._hideSubTasksMode === ShowSubTasksMode.HideAll ? '▸' : '▾' }}
+            </button>
+          }
+          @if (collapsedSubTaskCount(); as hiddenCount) {
+            <span
+              class="collapsed-subtask-count-badge"
+              [attr.aria-label]="
+                T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }
+              "
+              >{{ hiddenCount }}</span
+            >
+          }
           @if (!isInSubTaskList() && t.parentId) {
             <div class="parent-title">
               <div class="title">{{ parentTitle() }}</div>
@@ -101,20 +100,12 @@
             [value]="t.title"
             class="task-title"
           ></task-title>
-          @if (isLeaderTaskTable() && progressBarState().visible) {
-            <div
-              class="task-progress-strip is-inline"
-              [attr.data-progress-tone]="progressBarState().tone"
-              role="progressbar"
-              [attr.aria-valuenow]="progressBarState().percent"
-              aria-valuemin="0"
-              aria-valuemax="100"
+          @if (subtaskProjectChip(); as projectTitle) {
+            <span
+              class="lt-project-chip"
+              [attr.title]="projectTitle"
+              >{{ projectTitle }}</span
             >
-              <div
-                class="task-progress-strip-fill"
-                [style.width.%]="progressBarState().percent"
-              ></div>
-            </div>
           }
 
           @if (t.tagIds?.length || t.projectId || t.repeatCfgId || t.issueId) {
@@ -378,6 +369,23 @@
         }
       </div>
       @if (isLeaderTaskTable()) {
+        <span class="lt-progress">
+          @if (progressBarState().visible) {
+            <span
+              class="task-progress-strip is-inline"
+              [attr.data-progress-tone]="progressBarState().tone"
+              role="progressbar"
+              [attr.aria-valuenow]="progressBarState().percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span
+                class="task-progress-strip-fill"
+                [style.width.%]="progressBarState().percent"
+              ></span>
+            </span>
+          }
+        </span>
         <button
           type="button"
           class="lt-due"
@@ -469,6 +477,7 @@
           [isHideDone]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
           [isSubTaskList]="true"
           [nestingLevel]="nestingLevel() + 1"
+          [parentProjectId]="t.projectId"
           [listModelId]="t.id"
           [parentId]="t.id"
           [tasks]="t.subTasks"

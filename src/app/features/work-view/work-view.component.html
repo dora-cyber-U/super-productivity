@@ -28,6 +28,7 @@
           @if (
             !(workContextService.isHasTasksToWorkOn$ | async) &&
             !(isOnTodayList() && todayTableTasks().length) &&
+            !(!isOnTodayList() && projectTableTasks().length) &&
             !dayView.selectedDay()
           ) {
             <!-- The archived count loads asynchronously (null until then). Wait
@@ -238,7 +239,7 @@
                 [tasks]="
                   dayView.selectedDay() || isOnTodayList()
                     ? todayTableTasks()
-                    : customized.list
+                    : projectTableTasks()
                 "
                 listId="PARENT"
                 listModelId="UNDONE"
@@ -265,7 +266,7 @@
             </div>
           }
 
-          @if (hasDoneTasks() && !dayView.selectedDay()) {
+          @if (hasDoneTasks() && !dayView.selectedDay() && isOnTodayList()) {
             @let nrOfDoneArchived =
               doneTasks()?.length === 0
                 ? (workContextService.doneTodayArchived$ | async)
@@ -313,6 +314,19 @@
                   }
                 </div>
               </collapsible>
+            </div>
+          }
+
+          @if (!isOnTodayList() && hasDoneTasks() && !dayView.selectedDay()) {
+            <div class="finish-day-button-wrapper">
+              <button
+                class="e2e-move-done-to-archive"
+                mat-stroked-button
+                (click)="moveDoneToArchive()"
+              >
+                <mat-icon>done_all</mat-icon>
+                {{ T.WW.MOVE_DONE_TO_ARCHIVE | translate }}
+              </button>
             </div>
           }
 

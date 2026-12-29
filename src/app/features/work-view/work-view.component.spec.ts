@@ -1416,7 +1416,7 @@ describe('WorkViewComponent', () => {
     it('creates no done task-list in the template until the first expand', async () => {
       localStorage.setItem(LS.DONE_TASKS_HIDDEN, 'true');
       createdTaskListIds.length = 0;
-      configureWorkViewTestBed({ isTemplateRendered: true });
+      configureWorkViewTestBed({ isTemplateRendered: true, isTodayList: true });
       store = TestBed.inject(MockStore);
       overrideDefaultSelectors(store);
 

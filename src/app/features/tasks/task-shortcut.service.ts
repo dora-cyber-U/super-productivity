@@ -156,6 +156,18 @@ export class TaskShortcutService {
       }
     }
 
+    // Delete works on the focused row, the selected row, or the multi-selection,
+    // and never while a text field has focus (ShortcutService already skips inputs).
+    if (ev.key === 'Delete' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey) {
+      const deleteId =
+        focusedTaskId ?? this._taskService.selectedTaskId() ?? shortcutTargetId;
+      if (deleteId || this._multiSelect.isActive()) {
+        void this._bulkActions.deleteFromKeyboard(deleteId);
+        ev.preventDefault();
+        return true;
+      }
+    }
+
     // All other shortcuts require a focused task
     if (!focusedTaskId) {
       return false;

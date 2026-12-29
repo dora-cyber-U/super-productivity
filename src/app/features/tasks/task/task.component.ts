@@ -247,6 +247,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isInSubTaskList = input<boolean>(false);
   isLeaderTaskTable = input(false);
   nestingLevel = input(0);
+  parentProjectId = input<string | null>(null);
   isZebraOdd = input(false);
   showDoneAnimation = signal(false);
   showUndoneAnimation = signal(false);
@@ -546,6 +547,20 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     return this._parentTaskTitle();
   });
 
+  private readonly _projectChipTitle = signal<string | null>(null);
+  /** Project name on a subtask row when it differs from the parent project. */
+  subtaskProjectChip = computed(() => {
+    const t = this.task();
+    if (!this.isLeaderTaskTable() || !t.parentId || !t.projectId) {
+      return null;
+    }
+    const parentProjectId = this.parentProjectId();
+    if (!parentProjectId || parentProjectId === t.projectId) {
+      return null;
+    }
+    return this._projectChipTitle();
+  });
+
   isProjectMenuLoaded = signal(false);
 
   private _parentTitleEffect = effect((onCleanup) => {
@@ -558,6 +573,25 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     // Only subscribe when this task has a parentId and is NOT in a subtask list
     const sub = this._taskService.getByIdLive$(t.parentId).subscribe((parent) => {
       this._parentTaskTitle.set(parent?.title ?? null);
+    });
+    onCleanup(() => sub.unsubscribe());
+  });
+
+  private readonly _projectChipEffect = effect((onCleanup) => {
+    const t = this.task();
+    const parentProjectId = this.parentProjectId();
+    if (
+      !this.isLeaderTaskTable() ||
+      !t.parentId ||
+      !t.projectId ||
+      !parentProjectId ||
+      parentProjectId === t.projectId
+    ) {
+      this._projectChipTitle.set(null);
+      return;
+    }
+    const sub = this._projectService.getByIdLive$(t.projectId).subscribe((project) => {
+      this._projectChipTitle.set(project?.title ?? null);
     });
     onCleanup(() => sub.unsubscribe());
   });

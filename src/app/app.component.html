@@ -111,10 +111,10 @@
           <right-panel>
             <header
               [class.isNotScrolled]="!layoutService.isWorkViewScrolled()"
-              [class.is-work-view-header]="isWorkViewPage()"
+              [class.is-work-view-header]="hidesLegacyHeader()"
               class="header-wrapper"
             >
-              @if (!isWorkViewPage()) {
+              @if (!hidesLegacyHeader()) {
                 <main-header></main-header>
               }
 

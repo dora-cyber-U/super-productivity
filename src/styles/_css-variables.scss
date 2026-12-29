@@ -421,13 +421,17 @@ body {
   // modern themes can override this token directly.
   --system-surface: var(--bg, #f8f8f7);
 
-  // Desktop title bar: half a tone darker than the sidebar so the drag strip
-  // reads as its own band. Gradient stops stay close to the base fill.
-  --window-title-bar-bg: #b7c0ce;
-  --window-title-bar-bg-top: #c3cad6;
-  --window-title-bar-bg-bottom: #a8b2c2;
-  --window-title-bar-border: #6b7688;
-  --main-header-bg: #c5cedb;
+  // Window and table headers. One definition per theme; every header reads these.
+  --bg-header-top: #dce0e8;
+  --bg-header-bottom: #cfd5df;
+  --border-header: #9ea6b4;
+  --border: #c9ced6;
+  --border-strong: #9ea6b4;
+  --window-title-bar-bg: var(--bg-header-bottom);
+  --window-title-bar-bg-top: var(--bg-header-top);
+  --window-title-bar-bg-bottom: var(--bg-header-bottom);
+  --window-title-bar-border: var(--border-header);
+  --main-header-bg: var(--bg-header-bottom);
 
   // Input fields
   --input-bg: rgba(var(--ink-on-channel), 0.04);
@@ -456,12 +460,16 @@ body.isDarkTheme {
   --focus-ring: var(--brand);
   --system-surface: var(--bg, #131314);
 
-  // Slightly lighter than the black sidebar so the title bar stays separated.
-  --window-title-bar-bg: #1c2026;
-  --window-title-bar-bg-top: #232830;
-  --window-title-bar-bg-bottom: #181c22;
-  --window-title-bar-border: #5c6574;
-  --main-header-bg: #1a1e24;
+  --bg-header-top: #2b313b;
+  --bg-header-bottom: #232830;
+  --border-header: #5c6574;
+  --border: #343b45;
+  --border-strong: #5c6574;
+  --window-title-bar-bg: var(--bg-header-bottom);
+  --window-title-bar-bg-top: var(--bg-header-top);
+  --window-title-bar-bg-bottom: var(--bg-header-bottom);
+  --window-title-bar-border: var(--border-header);
+  --main-header-bg: var(--bg-header-bottom);
 
   // Input fields
   --input-bg: rgba(var(--ink-on-channel), 0.06);
@@ -571,6 +579,9 @@ body.isDarkTheme {
   --task-selected-edge: 3px solid color-mix(in srgb, var(--text-color) 65%, transparent);
   --task-list-row-gap: 0px;
   --lt-grid-line: color-mix(in srgb, var(--text-color) 28%, transparent);
+  --grid-dot: var(--lt-grid-line);
+  --tree-indent: 20px;
+  --task-grid-cols: 28px 40px minmax(240px, 1fr) 72px 128px 28px;
   --lt-zebra-bg: color-mix(in srgb, var(--c-primary) 7%, var(--card-bg));
   --lt-selected-bg: color-mix(in srgb, var(--c-primary) 16%, var(--card-bg));
   --lt-selected-border: var(--c-primary);

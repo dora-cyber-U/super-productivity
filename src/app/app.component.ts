@@ -502,6 +502,15 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     return page === 'tag-tasks' || page === 'project-tasks';
   }
 
+  /** Task table and the finish-day page use the LeaderTask chrome, not the old strip. */
+  hidesLegacyHeader(): boolean {
+    if (!this._routerOutlet) {
+      return false;
+    }
+    const page = this.getPage(this._routerOutlet);
+    return page === 'tag-tasks' || page === 'project-tasks' || page === 'daily-summary';
+  }
+
   getActiveWorkContextId(): string | null {
     return this._activeWorkContextId() ?? null;
   }

@@ -1881,6 +1881,8 @@
       "COL_COMMENT": "Comment",
       "COL_ASSIGNEE": "Assignee",
       "COL_STATUS": "Status",
+      "DELETE_CONFIRM": "Delete task \"{{title}}\" and {{count}} subtasks?",
+      "DELETE_CONFIRM_MANY": "Delete {{count}} selected tasks and their subtasks?",
       "IN_PROGRESS": "In progress",
       "HAS_COMMENT": "Has a comment",
       "PROGRESS_OVERDUE": "Overdue",

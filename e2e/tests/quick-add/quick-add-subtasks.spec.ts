@@ -47,7 +47,7 @@ const openQuickAdd = async (page: Page): Promise<void> => {
 };
 
 test.describe('Quick-add Alt+Enter subtasks', () => {
-  test('creates an indented subtask and stays at two levels', async ({
+  test('creates nested subtasks without a depth limit', async ({
     page,
     workViewPage,
   }, testInfo) => {
@@ -83,19 +83,29 @@ test.describe('Quick-add Alt+Enter subtasks', () => {
       parent.locator('.sub-tasks task-title').filter({ hasText: 'Надіслати запрошення' }),
     ).toBeVisible();
 
-    // Alt+Enter на 2-му рівні не створює онука — лише сусіда
-    await page.locator('textarea.e2e-quick-add-subtask').fill('Зарезервувати залу');
+    // Alt+Enter на порожньому рядку 2-го рівня відкриває онука: глибина не обмежена.
+    await page.locator('textarea.e2e-quick-add-subtask').fill('');
     await page.keyboard.press('Alt+Enter');
+    await page.locator('textarea.e2e-quick-add-subtask').fill('Зарезервувати залу');
+    await page.keyboard.press('Shift+Enter');
+    const secondLevel = parent
+      .locator('.sub-tasks task')
+      .filter({ hasText: 'Надіслати запрошення' })
+      .first();
     await expect(
-      parent.locator('.sub-tasks task-title').filter({ hasText: 'Зарезервувати залу' }),
+      secondLevel
+        .locator('.sub-tasks task-title')
+        .filter({ hasText: 'Зарезервувати залу' }),
     ).toBeVisible();
-    await expect(parent.locator('.sub-tasks task .sub-tasks')).toHaveCount(0);
     await expect(page.locator('textarea.e2e-quick-add-subtask')).toBeVisible();
 
-    // Порожній Esc піднімає на верхній рівень
-    await page.locator('textarea.e2e-quick-add-subtask').fill('');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('textarea.e2e-quick-add-subtask')).toHaveCount(0);
+    // Порожній Esc піднімає на один рівень. З онука другий Esc повертає на верх.
+    const subtaskInput = page.locator('textarea.e2e-quick-add-subtask');
+    await subtaskInput.fill('');
+    await subtaskInput.press('Escape');
+    await expect(subtaskInput).toBeVisible();
+    await subtaskInput.press('Escape');
+    await expect(subtaskInput).toHaveCount(0);
     await expect(page.locator('textarea.e2e-quick-add-input')).toBeVisible();
 
     // Повернути рядок підзадачі для скріна: Alt+Enter на порожньому верхньому рядку
