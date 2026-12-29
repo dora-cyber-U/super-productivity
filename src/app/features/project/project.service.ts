@@ -16,9 +16,11 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { TaskService } from '../tasks/task.service';
+import { ArchiveService } from '../archive/archive.service';
+import { collectProjectArchiveSet } from './util/project-archive-set';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { addSubTask } from '../tasks/store/task.actions';
-import { Task, TaskState, TaskWithSubTasks } from '../tasks/task.model';
+import { Task, TaskState } from '../tasks/task.model';
 import { WorkContextService } from '../work-context/work-context.service';
 import {
   addProject,
@@ -124,6 +126,7 @@ export class ProjectService {
   private readonly _actions$ = inject(LOCAL_ACTIONS);
   private readonly _timeTrackingService = inject(TimeTrackingService);
   private readonly _taskService = inject(TaskService);
+  private readonly _archiveService = inject(ArchiveService);
   private readonly _taskTimeSync = inject(TaskTimeSyncService);
   private readonly _translate = inject(TranslateService);
   private readonly _matDialog = inject(MatDialog);
@@ -243,43 +246,40 @@ export class ProjectService {
     if (!project || projectId === INBOX_PROJECT.id) {
       return;
     }
-    const liveIds = [...(project.taskIds ?? []), ...(project.backlogTaskIds ?? [])];
-    const parents: TaskWithSubTasks[] = [];
-    for (const id of liveIds) {
-      const task = await firstValueFrom(this._taskService.getByIdWithSubTaskData$(id));
-      if (task && !task.parentId) {
-        parents.push(task);
-      }
-    }
-    if (parents.length) {
-      await this._taskService.moveToArchive(parents);
+    const live = await firstValueFrom(this._taskService.allTasks$);
+    const archivedSet = collectProjectArchiveSet(projectId, live);
+    // Спочатку архів на диску, потім один op знімає задачі. Після kill -9
+    // повторне відтворення того самого op лишає стан узгодженим.
+    if (archivedSet.tasks.length) {
+      await this._archiveService.storeTasksPreservingState(archivedSet.tasks);
     }
     const doneOn = this._dateService.getLogicalTodayDate().getTime();
-    this.complete(projectId, doneOn);
+    this._store$.dispatch(
+      TaskSharedActions.archiveFinishedProject({
+        projectId,
+        tasks: archivedSet.tasks,
+        detachments: archivedSet.detachments,
+        doneOn,
+      }),
+    );
   }
 
   async restoreFinishedProject(projectId: string): Promise<void> {
-    const archived = (await this._taskService.getArchivedTasks()).filter(
-      (task) => task.projectId === projectId,
-    );
+    const project = await firstValueFrom(this.getByIdOnce$(projectId));
+    const recordedIds = project?.finishedArchiveTaskIds ?? [];
+    const archived = await this._taskService.getArchivedTasks();
     const byId = new Map(archived.map((task) => [task.id, task]));
-    const collect = (task: Task): Task[] => {
-      const out: Task[] = [];
-      for (const subId of task.subTaskIds ?? []) {
-        const sub = byId.get(subId);
-        if (!sub) {
-          continue;
-        }
-        out.push(sub, ...collect(sub));
-      }
-      return out;
-    };
-    for (const task of archived) {
-      if (!task.parentId) {
-        this._taskService.restoreTask(task, collect(task));
-      }
-    }
-    this.reopen(projectId);
+    // Відновлюємо рівно записані id, включно з онуками і чужими підзадачами.
+    const tasks = recordedIds
+      .map((id) => byId.get(id))
+      .filter((task): task is Task => !!task);
+    this._store$.dispatch(
+      TaskSharedActions.restoreFinishedProject({
+        projectId,
+        tasks,
+        detachments: project?.finishedArchiveDetachments ?? [],
+      }),
+    );
   }
 
   complete(projectId: string, doneOn: number): void {

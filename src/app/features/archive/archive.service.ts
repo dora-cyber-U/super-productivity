@@ -197,6 +197,28 @@ export class ArchiveService {
     );
   }
 
+  /**
+   * Архів завершеного проєкту зберігає задачу як є: isDone, doneOn, status,
+   * wontDoOn і розклад не переписуються. Повторний запис тих самих id безпечний.
+   */
+  storeTasksPreservingState(tasks: Task[]): Promise<void> {
+    return this._runTaskArchiveMutation(() => this._storeTasksPreservingState(tasks));
+  }
+
+  private async _storeTasksPreservingState(tasks: Task[]): Promise<void> {
+    if (!tasks.length) {
+      return;
+    }
+    const archiveYoung =
+      (await this._archiveDbAdapter.loadArchiveYoung()) || DEFAULT_ARCHIVE;
+    const taskArchiveState = archiveYoung.task || createEmptyEntity();
+    const copies = tasks.map((task) => ({ ...task }));
+    await this._archiveDbAdapter.saveArchiveYoung({
+      ...archiveYoung,
+      task: replaceTasksInArchive(copies, taskArchiveState),
+    });
+  }
+
   private async _moveTasksToArchiveAndFlushArchiveIfDue(
     tasks: TaskWithSubTasks[],
   ): Promise<void> {

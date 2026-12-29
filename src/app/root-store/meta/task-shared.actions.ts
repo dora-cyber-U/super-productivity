@@ -196,6 +196,50 @@ export const TaskSharedActions = createActionGroup({
       } satisfies PersistentActionMeta,
     }),
 
+    /**
+     * Завершення проєкту: один op знімає записаний набір задач і архівує проєкт.
+     * Повний знімок задач потрібен віддаленому клієнту, щоб записати архів без зміни статусів.
+     */
+    archiveFinishedProject: (props: {
+      projectId: string;
+      tasks: Task[];
+      detachments: { taskId: string; parentId: string; index: number }[];
+      doneOn: number;
+    }) => ({
+      ...props,
+      meta: {
+        isPersistent: true,
+        entityType: 'PROJECT',
+        entityId: props.projectId,
+        entityIds: [props.projectId, ...props.tasks.map((task) => task.id)].slice(
+          0,
+          SUPER_SYNC_MAX_ENTITY_IDS_PER_OP,
+        ),
+        opType: OpType.Update,
+        isBulk: true,
+      } satisfies PersistentActionMeta,
+    }),
+
+    /** Повертає рівно записаний набір задач і відкриває проєкт одним op. */
+    restoreFinishedProject: (props: {
+      projectId: string;
+      tasks: Task[];
+      detachments: { taskId: string; parentId: string; index: number }[];
+    }) => ({
+      ...props,
+      meta: {
+        isPersistent: true,
+        entityType: 'PROJECT',
+        entityId: props.projectId,
+        entityIds: [props.projectId, ...props.tasks.map((task) => task.id)].slice(
+          0,
+          SUPER_SYNC_MAX_ENTITY_IDS_PER_OP,
+        ),
+        opType: OpType.Update,
+        isBulk: true,
+      } satisfies PersistentActionMeta,
+    }),
+
     restoreTask: (taskProps: {
       task: Task | TaskWithSubTasks;
       subTasks: Task[];

@@ -393,6 +393,18 @@ const ACTION_HANDLERS: Record<string, Handler> = {
     const { taskIds } = action as ReturnType<typeof TaskSharedActions.deleteTasks>;
     return handleTaskRemoval(state, taskIds);
   },
+  [TaskSharedActions.archiveFinishedProject.type]: (state, action) => {
+    const { tasks } = action as ReturnType<
+      typeof TaskSharedActions.archiveFinishedProject
+    >;
+    return withSectionStateUpdate(
+      state,
+      cleanupSectionTaskIds(
+        state[SECTION_FEATURE_NAME],
+        tasks.map((task) => task.id),
+      ),
+    );
+  },
   [TaskSharedActions.moveToArchive.type]: (state, action) => {
     // Union payload-subTasks with state-derived subtasks: payload covers
     // the replay-with-missing-state case; state covers callers who pass
