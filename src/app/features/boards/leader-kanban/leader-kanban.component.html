@@ -1,0 +1,124 @@
+<header class="lt-view-bar">
+  <button
+    type="button"
+    class="lt-add-btn"
+    (click)="addTo('not_started')"
+  >
+    + {{ T.F.TASK_TABLE.ADD | translate }}
+  </button>
+  <div class="lt-view-title">{{ T.F.BOARDS.KANBAN_TITLE | translate }}</div>
+  <div class="lt-view-actions">
+    <a
+      class="lt-util-btn"
+      routerLink="/project/INBOX_PROJECT/tasks"
+      [attr.aria-label]="T.F.BOARDS.VIEW_TABLE | translate"
+    >
+      {{ T.F.BOARDS.VIEW_TABLE | translate }}
+    </a>
+    <span class="lt-util-btn is-active">{{ T.F.BOARDS.VIEW_KANBAN | translate }}</span>
+    <button
+      type="button"
+      class="lt-util-btn"
+      [matMenuTriggerFor]="kanbanMenu"
+      [attr.aria-label]="T.F.BOARDS.SHOW_COLUMNS | translate"
+    >
+      ⋯
+    </button>
+    <mat-menu #kanbanMenu="matMenu">
+      <button
+        mat-menu-item
+        type="button"
+        (click)="toggleHidden()"
+      >
+        {{ T.F.BOARDS.SHOW_COLUMNS | translate }}
+      </button>
+    </mat-menu>
+  </div>
+</header>
+
+<div class="kanban-filters">
+  <button
+    type="button"
+    (click)="table.setProjectId(null)"
+  >
+    {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+  </button>
+  @for (project of projects(); track project.id) {
+    <button
+      type="button"
+      (click)="table.setProjectId(project.id)"
+    >
+      {{ projectLabelFor(project) }}
+    </button>
+  }
+</div>
+
+<div
+  class="kanban-board"
+  cdkDropListGroup
+>
+  @for (status of columns(); track status) {
+    <section
+      class="kanban-column"
+      cdkDropList
+      [cdkDropListData]="status"
+      (cdkDropListDropped)="drop($event)"
+    >
+      <div class="kanban-column-head">
+        <span
+          class="status-dot"
+          [attr.data-status]="status"
+        ></span>
+        <span class="kanban-column-title">{{ labelKey(status) | translate }}</span>
+        <span class="kanban-count">{{ cards(status).length }}</span>
+        <button
+          type="button"
+          class="kanban-add"
+          [attr.aria-label]="
+            T.F.BOARDS.ADD_TO_COLUMN | translate: { column: labelKey(status) | translate }
+          "
+          (click)="addTo(status)"
+        >
+          +
+        </button>
+      </div>
+      @for (task of cards(status); track task.id) {
+        <article
+          class="kanban-card"
+          [class.is-selected]="selectedId() === task.id"
+          cdkDrag
+          [cdkDragData]="task"
+          (click)="select(task)"
+          (dblclick)="startEdit(task, $event)"
+        >
+          <div class="kanban-card-title">
+            <task-status-square [task]="task"></task-status-square>
+            @if (editingId() === task.id) {
+              <input
+                class="kanban-title-edit"
+                [value]="task.title"
+                (keydown.enter)="saveTitle(task, $event)"
+                (blur)="saveTitle(task, $event)"
+              />
+            } @else {
+              <span
+                class="kanban-title"
+                [class.is-done]="task.isDone"
+                >{{ task.title }}</span
+              >
+            }
+          </div>
+          <div class="kanban-card-meta">
+            <span>{{ projectLabel(task) }}</span>
+            @if (dueLabel(task); as due) {
+              <span [class.is-overdue]="isOverdue(task)">{{ due }}</span>
+            }
+            @if (progressLabel(task); as progress) {
+              <span>{{ progress }}</span>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>

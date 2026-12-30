@@ -510,7 +510,12 @@ export class AppComponent implements OnDestroy, AfterViewInit {
       return false;
     }
     const page = this.getPage(this._routerOutlet);
-    return page === 'tag-tasks' || page === 'project-tasks' || page === 'daily-summary';
+    return (
+      page === 'tag-tasks' ||
+      page === 'project-tasks' ||
+      page === 'daily-summary' ||
+      page === 'boards'
+    );
   }
 
   getActiveWorkContextId(): string | null {

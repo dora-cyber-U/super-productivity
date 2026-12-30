@@ -15,7 +15,7 @@ import {
   TASK_LT_STATUSES,
   TaskLtStatus,
 } from '../util/normalize-task-status';
-import { getWontDoChanges } from '../util/is-wont-do-task';
+import { taskStatusChanges } from '../util/apply-task-status';
 
 @Component({
   selector: 'task-status-square',
@@ -40,22 +40,7 @@ export class TaskStatusSquareComponent {
 
   setStatus(status: TaskLtStatus): void {
     const task = this.task();
-    if (status === 'done') {
-      // Один HU: статус і завершення пишемо разом.
-      this._tasks.update(task.id, { status: 'done', isDone: true });
-      return;
-    }
-    if (status === 'canceled') {
-      this._tasks.update(task.id, {
-        status: 'canceled',
-        ...getWontDoChanges(Date.now()),
-      });
-      return;
-    }
-    if (task.isDone || status === 'note') {
-      this._tasks.update(task.id, { status, isDone: false });
-      return;
-    }
-    this._tasks.update(task.id, { status });
+    // Один запис: статус і завершення йдуть разом.
+    this._tasks.update(task.id, taskStatusChanges(task, status));
   }
 }

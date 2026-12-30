@@ -148,6 +148,11 @@
       }
     },
     "BOARDS": {
+      "ADD_TO_COLUMN": "Add task to “{{column}}”",
+      "KANBAN_TITLE": "Канбан",
+      "SHOW_COLUMNS": "Show columns",
+      "VIEW_KANBAN": "Канбан",
+      "VIEW_TABLE": "Таблиця",
       "DEFAULT": {
         "DONE": "Done",
         "EISENHAUER_MATRIX": "Eisenhower Matrix",

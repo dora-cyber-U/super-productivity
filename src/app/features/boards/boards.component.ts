@@ -16,6 +16,7 @@ import { CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../t.const';
 import { BoardComponent } from './board/board.component';
+import { LeaderKanbanComponent } from './leader-kanban/leader-kanban.component';
 import { LS } from '../../core/persistence/storage-keys.const';
 import { setSelectedTask } from '../tasks/store/task.actions';
 import { TaskMultiSelectService } from '../tasks/task-multi-select.service';
@@ -38,7 +39,14 @@ import { getViewLayout } from './boards.util';
 @Component({
   selector: 'boards',
   standalone: true,
-  imports: [BoardComponent, CdkDropListGroup, MatButton, MatIcon, TranslatePipe],
+  imports: [
+    BoardComponent,
+    LeaderKanbanComponent,
+    CdkDropListGroup,
+    MatButton,
+    MatIcon,
+    TranslatePipe,
+  ],
   templateUrl: './boards.component.html',
   styleUrl: './boards.component.scss',
   animations: [viewSwitchAnimation],

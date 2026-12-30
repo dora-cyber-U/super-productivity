@@ -1,4 +1,6 @@
-@if (board(); as board) {
+@if (board()?.id === 'KANBAN_DEFAULT') {
+  <leader-kanban></leader-kanban>
+} @else if (board(); as board) {
   <board
     [@viewSwitch]="{ value: switchState(), params: switchParams() }"
     (@viewSwitch.done)="onSwitchDone($event.toState)"

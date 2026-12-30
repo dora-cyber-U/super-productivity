@@ -13,6 +13,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { RouterLink } from '@angular/router';
 import { T } from '../../../t.const';
 import { ProjectService } from '../../project/project.service';
 import { TagService } from '../../tag/tag.service';
@@ -51,6 +52,7 @@ import {
     MatMenuTrigger,
     MatTooltip,
     TranslatePipe,
+    RouterLink,
     WorkContextMenuComponent,
   ],
 })
