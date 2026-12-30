@@ -29,7 +29,7 @@
 
 .month-cal-shift,
 .month-cal-day {
-  border: 0;
+  border: 1.5px solid transparent;
   background: transparent;
   color: var(--cal-weekday);
   cursor: pointer;
@@ -92,14 +92,22 @@
   color: var(--cal-outside);
 }
 
+.month-cal-day.has-tasks {
+  font-weight: 600;
+}
+
 .month-cal-day.is-selected:not(.is-today) {
+  background: var(--day-selected);
   border-color: transparent;
   outline: none;
   box-shadow: none;
 }
 
 .month-cal-day.is-today {
+  background: var(--day-today-bg);
+  border-color: var(--day-today-border);
   color: var(--day-today-text);
+  font-weight: 700;
 }
 
 .month-cal-day.is-drop-flash {
