@@ -20,6 +20,8 @@ import { LayoutService } from '../../core-ui/layout/layout.service';
 import { Project } from '../../features/project/project.model';
 import { Tag } from '../../features/tag/tag.model';
 import { ProjectService } from '../../features/project/project.service';
+import { projectDisplayTitle } from '../../features/project/project-display-title';
+import { TranslateService } from '@ngx-translate/core';
 import { TagService } from '../../features/tag/tag.service';
 import { Task } from '../../features/tasks/task.model';
 import { resolveDisplayTagIds } from '../../features/tasks/util/resolve-display-tag-ids.util';
@@ -75,6 +77,7 @@ const MIN_DELETED_RESULTS = 5;
 export class SearchPageComponent implements OnInit {
   private _taskService = inject(TaskService);
   private _projectService = inject(ProjectService);
+  private readonly _translateService = inject(TranslateService);
   private _tagService = inject(TagService);
   private _navigateToTaskService = inject(NavigateToTaskService);
   private _matDialog = inject(MatDialog);
@@ -330,7 +333,10 @@ export class SearchPageComponent implements OnInit {
   private _mapProjectsToSearchItems(projects: Project[]): SearchItem[] {
     return projects.map((project) => ({
       id: project.id,
-      title: project.title,
+      title: projectDisplayTitle(
+        project,
+        this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+      ),
       taskNotes: '',
       searchText: project.title.toLowerCase(),
       projectId: project.id,

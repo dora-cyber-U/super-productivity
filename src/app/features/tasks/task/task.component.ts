@@ -17,6 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TaskService } from '../task.service';
+import { projectDisplayTitle } from '../../project/project-display-title';
 import { DropStayService } from '../drop-stay.service';
 import { TaskDuplicateService } from '../task-duplicate.service';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
@@ -242,6 +243,13 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _menuTreeService = inject(MenuTreeService);
   private readonly _snackService = inject(SnackService);
   private readonly _translateService = inject(TranslateService);
+
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(
+      project,
+      this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+    );
+  }
   private readonly _datePipe = inject(LocaleDatePipe);
   private readonly _plannerService = inject(PlannerService);
   private readonly _addSubtaskInputService = inject(AddSubtaskInputService);

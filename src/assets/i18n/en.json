@@ -2757,7 +2757,7 @@
     "EXTENSION_INFO": "Please <a target=\"_blank\" href=\"https://chrome.google.com/webstore/detail/super-productivity/ljkbjodfmekklcoibdnhahlaalhihmlb\"> download the Chrome extension</a> to allow communication with the Jira API and Idle Time Handling. Note that this doesn't work for mobile. <strong>Without the extension, the features will not work!</strong>",
     "HIDE": "Hide",
     "ICON_INP_DESCRIPTION": "All UTF-8 emojis are also supported!",
-    "INBOX_PROJECT_TITLE": "Inbox",
+    "INBOX_PROJECT_TITLE": "Вхідні",
     "MINUTES": "{{m}} minutes",
     "MORE_ACTIONS": "More actions",
     "MOVE_BACKWARD": "Move backward",

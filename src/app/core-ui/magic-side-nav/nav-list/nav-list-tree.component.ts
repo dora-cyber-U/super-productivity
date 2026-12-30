@@ -28,6 +28,8 @@ import { SidebarProjectDropTargetService } from '../sidebar-project-drop-target.
 import { NavItem, NavRouteItem, NavTreeItem } from '../magic-side-nav.model';
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import { T } from '../../../t.const';
+import { TranslateService } from '@ngx-translate/core';
+import { projectDisplayTitle } from '../../../features/project/project-display-title';
 import {
   MenuTreeKind,
   MenuTreeViewFolderNode,
@@ -94,6 +96,14 @@ export class NavListTreeComponent {
   readonly dropStay = inject(DropStayService);
   readonly dropTarget = inject(SidebarProjectDropTargetService);
   private readonly _projectService = inject(ProjectService);
+  private readonly _translateService = inject(TranslateService);
+
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(
+      project,
+      this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+    );
+  }
 
   item = input.required<NavTreeItem>();
   showLabels = input<boolean>(true);

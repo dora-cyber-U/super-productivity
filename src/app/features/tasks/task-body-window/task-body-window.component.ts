@@ -22,6 +22,8 @@ import { T } from '../../../t.const';
 import { openScheduleTaskDialog } from '../../planner/open-schedule-task-dialog';
 import { ProjectService } from '../../project/project.service';
 import { INBOX_PROJECT } from '../../project/project.const';
+import { projectDisplayTitle } from '../../project/project-display-title';
+import { Project } from '../../project/project.model';
 import { TranslateService } from '@ngx-translate/core';
 import { DateService } from '../../../core/date/date.service';
 import { normalizeTaskStatus } from '../util/normalize-task-status';
@@ -125,6 +127,10 @@ export class TaskBodyWindowComponent {
     const viewport = typeof window !== 'undefined' ? window.innerHeight : 900;
     return clampTaskBodyWindowHeight(this._state.heightPx(), viewport);
   });
+
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(project, this._translate.instant(T.G.INBOX_PROJECT_TITLE));
+  }
 
   readonly projectTitle = computed(() => {
     const task = this.selectedTask();

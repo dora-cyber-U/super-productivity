@@ -38,6 +38,8 @@ import {
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { AppFeaturesConfig } from '../../features/config/global-config.model';
 import { SnackService } from '../../core/snack/snack.service';
+import { TranslateService } from '@ngx-translate/core';
+import { projectDisplayTitle } from '../../features/project/project-display-title';
 import { IS_DONATION_UI_RESTRICTED } from '../../app.constants';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 import { openBuildPluginDialog } from '../../plugins/ui/dialog-build-plugin/open-build-plugin-dialog';
@@ -57,6 +59,7 @@ export class MagicNavConfigService {
   private readonly _menuTreeService = inject(MenuTreeService);
   private readonly _configService = inject(GlobalConfigService);
   private readonly _snackService = inject(SnackService);
+  private readonly _translateService = inject(TranslateService);
   private readonly _router = inject(Router);
 
   // Simple state signals
@@ -405,7 +408,10 @@ export class MagicNavConfigService {
       items.push({
         type: 'workContext',
         id: `inbox-${inboxContext.id}`,
-        label: inboxContext.title,
+        label: projectDisplayTitle(
+          inboxContext,
+          this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+        ),
         icon: inboxContext.icon || 'inbox',
         route: `/project/${inboxContext.id}/tasks`,
         workContext: inboxContext,

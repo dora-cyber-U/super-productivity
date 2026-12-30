@@ -184,7 +184,7 @@
             data.node.data?.k === MenuTreeKind.FOLDER
               ? data.node.data.name
               : data.node.data?.k === MenuTreeKind.PROJECT
-                ? data.node.data.project.title
+                ? projectLabel(data.node.data.project)
                 : data.node.data?.tag.title
           }}</span>
         </div>
@@ -244,7 +244,7 @@
         [style.color]="getProjectVisibilityIconColor(project)"
         >{{ projectIcon }}</mat-icon
       >
-      {{ project.title }}
+      {{ projectLabel(project) }}
     </button>
   }
 </mat-menu>

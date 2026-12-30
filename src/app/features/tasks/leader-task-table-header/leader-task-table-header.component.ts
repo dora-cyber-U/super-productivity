@@ -26,6 +26,9 @@ import { TaskMultiSelectService } from '../task-multi-select.service';
 import { WorkContextMenuComponent } from '../../../core-ui/work-context-menu/work-context-menu.component';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { INBOX_PROJECT } from '../../project/project.const';
+import { projectDisplayTitle } from '../../project/project-display-title';
+import { Project } from '../../project/project.model';
+import { TranslateService } from '@ngx-translate/core';
 import {
   LeaderTaskCompletionFilter,
   LeaderTaskDateFilter,
@@ -61,6 +64,11 @@ export class LeaderTaskTableHeaderComponent {
   private readonly _config = inject(GlobalConfigService);
   private readonly _dayView = inject(LeaderTaskDayViewService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
+  private readonly _translate = inject(TranslateService);
+
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(project, this._translate.instant(T.G.INBOX_PROJECT_TITLE));
+  }
   readonly allVisibleSelected = computed(() => {
     // Спочатку читаємо selectedIds, щоб computed завжди залежав від виділення.
     const selected = this._multiSelect.selectedIds();

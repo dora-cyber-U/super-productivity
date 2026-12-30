@@ -24,6 +24,7 @@ import { ContextMenuComponent } from '../../../ui/context-menu/context-menu.comp
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import { TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
+import { projectDisplayTitle } from '../../../features/project/project-display-title';
 import { CdkDragPlaceholder } from '@angular/cdk/drag-drop';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -78,6 +79,16 @@ export class NavItemComponent {
   private readonly _globalThemeService = inject(GlobalThemeService);
   private readonly _navConfigService = inject(MagicNavConfigService);
   private readonly _translateService = inject(TranslateService);
+  readonly workContextLabel = computed(() => {
+    const ctx = this.workContext();
+    if (!ctx) {
+      return '';
+    }
+    return projectDisplayTitle(
+      ctx,
+      this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+    );
+  });
   private readonly _iconRegistrationEffect = effect(() => {
     const svgUrl = this.svgIcon();
     if (svgUrl && svgUrl.startsWith('assets/')) {
