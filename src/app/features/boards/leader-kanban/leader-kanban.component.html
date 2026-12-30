@@ -13,9 +13,21 @@
       routerLink="/project/INBOX_PROJECT/tasks"
       [attr.aria-label]="T.F.BOARDS.VIEW_TABLE | translate"
     >
-      {{ T.F.BOARDS.VIEW_TABLE | translate }}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M3 9h18M3 15h18M9 3v18" />
+      </svg>
     </a>
-    <span class="lt-util-btn is-active">{{ T.F.BOARDS.VIEW_KANBAN | translate }}</span>
+    <span
+      class="lt-util-btn is-active"
+      [attr.aria-label]="T.F.BOARDS.VIEW_KANBAN | translate"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="5" height="18" rx="1" />
+        <rect x="10" y="3" width="5" height="12" rx="1" />
+        <rect x="17" y="3" width="5" height="15" rx="1" />
+      </svg>
+    </span>
     <button
       type="button"
       class="lt-util-btn"
@@ -39,18 +51,55 @@
 <div class="kanban-filters">
   <button
     type="button"
-    (click)="table.setProjectId(null)"
+    class="kanban-filter-icon"
+    [matMenuTriggerFor]="projectMenu"
+    [attr.aria-label]="T.F.TASK_TABLE.FILTER_PROJECT | translate"
   >
-    {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 7h7l2 2h9v10H3z" />
+    </svg>
   </button>
-  @for (project of projects(); track project.id) {
+  <mat-menu #projectMenu="matMenu">
+    <button
+      mat-menu-item
+      type="button"
+      (click)="table.setProjectId(null)"
+    >
+      {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+    </button>
+    @for (project of projects(); track project.id) {
+      <button
+        mat-menu-item
+        type="button"
+        (click)="table.setProjectId(project.id)"
+      >
+        {{ projectLabelFor(project) }}
+      </button>
+    }
+  </mat-menu>
+  <div class="kanban-filter-seg">
     <button
       type="button"
-      (click)="table.setProjectId(project.id)"
+      [class.is-active]="table.filters().date === 'all'"
+      (click)="table.setDate('all')"
     >
-      {{ projectLabelFor(project) }}
+      {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
     </button>
-  }
+    <button
+      type="button"
+      [class.is-active]="table.filters().date === 'today'"
+      (click)="table.setDate('today')"
+    >
+      {{ T.F.TASK_TABLE.DATE_TODAY | translate }}
+    </button>
+    <button
+      type="button"
+      [class.is-active]="table.filters().date === 'overdue'"
+      (click)="table.setDate('overdue')"
+    >
+      {{ T.F.TASK_TABLE.DATE_OVERDUE | translate }}
+    </button>
+  </div>
 </div>
 
 <div
@@ -67,6 +116,10 @@
       <div class="kanban-column-head">
         <span
           class="status-dot"
+          [class.is-in_progress]="status === 'in_progress'"
+          [class.is-done]="status === 'done'"
+          [class.is-postponed]="status === 'postponed'"
+          [class.is-canceled]="status === 'canceled'"
           [attr.data-status]="status"
         ></span>
         <span class="kanban-column-title">{{ labelKey(status) | translate }}</span>
@@ -79,7 +132,9 @@
           "
           (click)="addTo(status)"
         >
-          +
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
       </div>
       @for (task of cards(status); track task.id) {

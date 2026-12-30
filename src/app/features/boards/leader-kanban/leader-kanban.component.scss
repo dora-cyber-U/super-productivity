@@ -82,14 +82,14 @@
 .kanban-column {
   flex: 0 0 280px;
   min-width: 240px;
-  background: var(--card-bg);
+  background: var(--bg-panel-alt);
   border-radius: 6px;
   padding: 8px;
 }
 
-.kanban-column.cdk-drop-list-dragging,
 .kanban-column.cdk-drop-list-receiving {
-  background: var(--row-selected);
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
 }
 
 .kanban-column-head {
@@ -163,4 +163,46 @@
   height: 14px;
   border: 1px solid var(--border);
   border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.status-dot.is-in_progress {
+  border-color: var(--status-in-progress);
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    transparent 50% 100%
+  );
+}
+
+.status-dot.is-done {
+  border-color: var(--status-in-progress);
+  background: var(--status-in-progress);
+}
+
+.status-dot.is-postponed,
+.status-dot.is-canceled {
+  border-color: var(--text-secondary);
+}
+
+.kanban-filter-icon,
+.kanban-add,
+.lt-util-btn svg,
+.kanban-add svg,
+.kanban-filter-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.kanban-filter-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.kanban-filter-seg button.is-active {
+  background: var(--row-selected);
 }

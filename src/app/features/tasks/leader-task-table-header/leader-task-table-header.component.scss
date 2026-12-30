@@ -63,6 +63,12 @@
   color: var(--accent);
 }
 
+.lt-view-switch svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
 .lt-view-switch {
   border: 0;
   background: transparent;

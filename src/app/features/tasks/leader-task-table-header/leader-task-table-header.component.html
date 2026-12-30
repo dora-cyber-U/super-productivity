@@ -13,8 +13,37 @@
       class="lt-view-switch"
       data-testid="open-kanban"
       routerLink="/boards/KANBAN_DEFAULT"
-      >{{ T.F.BOARDS.VIEW_KANBAN | translate }}</a
+      aria-label="Kanban"
     >
+      <svg
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      >
+        <rect
+          x="3"
+          y="3"
+          width="5"
+          height="18"
+          rx="1"
+        />
+        <rect
+          x="10"
+          y="3"
+          width="5"
+          height="12"
+          rx="1"
+        />
+        <rect
+          x="17"
+          y="3"
+          width="5"
+          height="15"
+          rx="1"
+        />
+      </svg>
+    </a>
     @if (!layout.isXs() && isSchedulePanelEnabled()) {
       <button
         type="button"
