@@ -13,6 +13,7 @@ import {
 } from 'electron';
 import { join } from 'path';
 import { initDebug } from './debug';
+import { logDndDebugPathIfEnabled } from './dnd-debug-log';
 import electronDl from 'electron-dl';
 import { IPC } from './shared-with-frontend/ipc-events.const';
 import { initBackupAdapter } from './backup';
@@ -184,6 +185,7 @@ export const startApp = (): void => {
     const userDataPath = app.getPath('userData');
     app.setPath('userData', userDataPath);
     app.setName(APP_DISPLAY_NAME);
+    logDndDebugPathIfEnabled();
   }
 
   // Defense-in-depth against GPU init failures on confined Linux packages

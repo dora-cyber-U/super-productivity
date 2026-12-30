@@ -13,6 +13,7 @@ import { Task } from '../tasks/task.model';
 import { selectTaskEntities } from '../tasks/store/task.selectors';
 import { DropStayService } from '../tasks/drop-stay.service';
 import { offerCalendarDropUndo } from '../tasks/calendar-drop-undo';
+import { logDndAccept } from '../../core-ui/magic-side-nav/dnd-debug';
 
 @Injectable({ providedIn: 'root' })
 export class CalendarExternalDropService {
@@ -77,6 +78,7 @@ export class CalendarExternalDropService {
     }
     this._external.setCancelNextDrop(true);
     this._dropStay.remember(ids, `day:${hit.day}`);
+    logDndAccept('CALENDAR_DROP', { taskId: ids[0] ?? null });
     return true;
   }
 

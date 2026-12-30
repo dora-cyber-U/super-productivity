@@ -18,7 +18,7 @@ import {
   type TreeDropTarget,
 } from './tree-drop-geometry';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { logDndReject } from '../../core-ui/magic-side-nav/dnd-debug';
+import { logDndAccept, logDndReject } from '../../core-ui/magic-side-nav/dnd-debug';
 import { WorkContextService } from '../work-context/work-context.service';
 import { moveTaskInTodayList } from '../work-context/store/work-context-meta.actions';
 import { WorkContextType } from '../work-context/work-context.model';
@@ -128,6 +128,12 @@ export class TreeDropService {
       logDndReject('TREE_NOOP', {
         dragId: this._dragId,
         taskId: this._draggedIds[0],
+      });
+    } else {
+      logDndAccept('TREE_DROP', {
+        dragId: this._dragId,
+        taskId: this._draggedIds[0] ?? null,
+        source,
       });
     }
     this.clear();

@@ -1,5 +1,10 @@
 import { Log } from '../../core/log';
-import { isDndDebugEnabled, logDndReject } from './dnd-debug';
+import {
+  dndDebugListenerCount,
+  isDndDebugEnabled,
+  logDndReject,
+  startDndDebug,
+} from './dnd-debug';
 
 describe('dnd debug toggle', () => {
   afterEach(() => {
@@ -14,6 +19,14 @@ describe('dnd debug toggle', () => {
   it('turns on from localStorage tmDndDebug=1', () => {
     localStorage.setItem('tmDndDebug', '1');
     expect(isDndDebugEnabled()).toBeTrue();
+  });
+
+  it('does not attach listeners while debug is off', () => {
+    localStorage.removeItem('tmDndDebug');
+    const add = spyOn(window, 'addEventListener').and.callThrough();
+    expect(startDndDebug()).toBeFalse();
+    expect(add).not.toHaveBeenCalled();
+    expect(dndDebugListenerCount()).toBe(0);
   });
 
   it('logs a reject code only when enabled', () => {

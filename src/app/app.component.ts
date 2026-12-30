@@ -46,6 +46,7 @@ import { first, map, take } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 
 import { recordSearchNavDebug } from './util/search-nav-debug';
+import { startDndDebug } from './core-ui/magic-side-nav/dnd-debug';
 import { warpAnimation, warpInAnimation } from './ui/animations/warp.ani';
 import {
   AddTaskBarComponent,
@@ -290,6 +291,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     // Claim the one-shot certificate-trust API before plugins load (#11097)
     this._certTrustService.init();
     this._startupService.init();
+    startDndDebug();
     // Once the shell has rendered, uncover the phone bottom bar; once data is
     // loaded too, fade the boot splash out, and end the entrance when its
     // animation has played (at once if animations are off).

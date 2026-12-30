@@ -72,6 +72,7 @@ import { CalendarExternalDropService } from '../../calendar-panel/calendar-exter
 import { SidebarProjectDropTargetService } from '../../../core-ui/magic-side-nav/sidebar-project-drop-target.service';
 import { SidebarProjectDropService } from '../../../core-ui/magic-side-nav/sidebar-project-drop.service';
 import { TreeDropService } from '../tree-drop.service';
+import { logDndCdk } from '../../../core-ui/magic-side-nav/dnd-debug';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { LeaderTaskTableService } from '../leader-task-table.service';
@@ -301,6 +302,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       performHapticFeedback('longPress');
     }
     this.multiDrag.start(task);
+    logDndCdk('cdkDragStarted', { taskId: task.id });
     document.body.classList.add('is-task-dragging');
     document.body.classList.add('is-dragging');
     this._sidebarDropTarget.start();
@@ -323,6 +325,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   }
 
   onDragEnded(): void {
+    logDndCdk('cdkDragEnded');
     document.body.classList.remove('is-task-dragging');
     document.body.classList.remove('is-dragging');
     this._sidebarDropTarget.stop();

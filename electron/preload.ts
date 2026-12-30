@@ -55,6 +55,8 @@ const ea: ElectronAPI = {
   // INVOKE
   // ------
   getUserDataPath: () => _invoke('GET_PATH', 'userData') as Promise<string>,
+  dndDebugStart: () => _invoke('DND_DEBUG_START') as Promise<string>,
+  dndDebugWrite: (line: string) => _send('DND_DEBUG_WRITE', line),
   getBackupPath: () => _invoke('GET_BACKUP_PATH') as Promise<string>,
   checkBackupAvailable: () =>
     _invoke('BACKUP_IS_AVAILABLE') as Promise<false | LocalBackupMeta>,

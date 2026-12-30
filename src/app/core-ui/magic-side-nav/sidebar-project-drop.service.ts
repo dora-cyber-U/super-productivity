@@ -6,7 +6,7 @@ import {
   applyTaskProjectDrop,
   liveTaskProjectId,
 } from '../../features/tasks/project-drop-undo';
-import { logDndReject } from './dnd-debug';
+import { logDndAccept, logDndReject } from './dnd-debug';
 
 export type SidebarDropSource = 'cdk' | 'pointerup';
 
@@ -96,6 +96,12 @@ export class SidebarProjectDropService {
       window.requestAnimationFrame(() => {
         applyTaskProjectDrop(this._injector, dropTask, dropProjectId);
       });
+    });
+    logDndAccept('PROJECT_DROP', {
+      dragId,
+      taskId: dropTask.id,
+      projectId: dropProjectId,
+      source: opts.source,
     });
     return true;
   }
