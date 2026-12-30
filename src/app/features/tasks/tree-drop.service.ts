@@ -58,6 +58,7 @@ export class TreeDropService {
   private _expandTimer: ReturnType<typeof setTimeout> | null = null;
   private _expandId: string | null = null;
   private _line: HTMLElement | null = null;
+  private _parentSeg: HTMLElement | null = null;
 
   constructor() {
     document.addEventListener(
@@ -146,6 +147,8 @@ export class TreeDropService {
     this._clearExpand();
     this._line?.remove();
     this._line = null;
+    this._parentSeg?.remove();
+    this._parentSeg = null;
     document.body.classList.remove('is-tree-drop-forbidden');
   }
 
@@ -417,6 +420,8 @@ export class TreeDropService {
     if (!target || target.kind !== 'between') {
       this._line?.remove();
       this._line = null;
+      this._parentSeg?.remove();
+      this._parentSeg = null;
       return;
     }
     if (!this._line) {
@@ -424,7 +429,35 @@ export class TreeDropService {
       this._line.className = 'lt-tree-drop-line';
       document.body.appendChild(this._line);
     }
+    const list = document.querySelector<HTMLElement>('.is-tree-drop-list');
+    const right = list?.getBoundingClientRect().right ?? target.lineX + 180;
     this._line.style.top = `${target.lineY}px`;
     this._line.style.left = `${target.lineX}px`;
+    this._line.style.width = `${Math.max(0, right - target.lineX)}px`;
+    this._paintParentSegment(target);
+  }
+
+  private _paintParentSegment(target: TreeDropTarget): void {
+    const parentId = target.parentId;
+    const parent = parentId
+      ? document.querySelector<HTMLElement>(
+          `.is-tree-drop-list task[data-task-id="${parentId}"]`,
+        )
+      : null;
+    const square = parent?.querySelector<HTMLElement>('task-status-square');
+    if (!square) {
+      this._parentSeg?.remove();
+      this._parentSeg = null;
+      return;
+    }
+    if (!this._parentSeg) {
+      this._parentSeg = document.createElement('div');
+      this._parentSeg.className = 'lt-tree-drop-parent';
+      document.body.appendChild(this._parentSeg);
+    }
+    const box = square.getBoundingClientRect();
+    this._parentSeg.style.top = `${target.lineY}px`;
+    this._parentSeg.style.left = `${box.right}px`;
+    this._parentSeg.style.width = `${Math.max(0, target.lineX - box.right)}px`;
   }
 }

@@ -581,7 +581,6 @@ body.is-dragging nav-item .nav-link.active:hover {
   position: fixed;
   z-index: 10000;
   height: 2px;
-  width: 180px;
   background: var(--accent);
   pointer-events: none;
 }
@@ -594,7 +593,17 @@ body.is-dragging nav-item .nav-link.active:hover {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.lt-tree-drop-parent {
+  position: fixed;
+  z-index: 10000;
+  height: 2px;
   background: var(--accent);
+  pointer-events: none;
 }
 
 body.is-tree-drop-forbidden,
