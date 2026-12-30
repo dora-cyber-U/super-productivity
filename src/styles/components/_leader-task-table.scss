@@ -139,7 +139,10 @@ task.isLeaderTaskTable {
   }
 
   .lt-tree-elbow.is-last::before {
-    bottom: 50%;
+    /* Остання дитина: вертикаль від верху рядка лише до його центру. */
+    top: 0;
+    bottom: auto;
+    height: 50%;
   }
 
   .lt-tree-elbow::after {
