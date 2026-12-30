@@ -9,13 +9,12 @@
   </button>
   <div class="lt-view-title">{{ viewTitle() }}</div>
   <div class="lt-view-actions">
-    @if (isBoardsEnabled()) {
-      <a
-        class="lt-view-switch"
-        routerLink="/boards/KANBAN_DEFAULT"
-        >{{ T.F.BOARDS.VIEW_KANBAN | translate }}</a
-      >
-    }
+    <a
+      class="lt-view-switch"
+      data-testid="open-kanban"
+      routerLink="/boards/KANBAN_DEFAULT"
+      >{{ T.F.BOARDS.VIEW_KANBAN | translate }}</a
+    >
     @if (!layout.isXs() && isSchedulePanelEnabled()) {
       <button
         type="button"

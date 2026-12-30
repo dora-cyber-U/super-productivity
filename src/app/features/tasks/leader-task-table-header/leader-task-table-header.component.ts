@@ -81,7 +81,6 @@ export class LeaderTaskTableHeaderComponent {
   readonly T = T;
   readonly isProjectNotesEnabled = (): boolean =>
     this._config.appFeatures().isProjectNotesEnabled;
-  readonly isBoardsEnabled = (): boolean => this._config.appFeatures().isBoardsEnabled;
   readonly isSchedulePanelEnabled = (): boolean =>
     this._config.appFeatures().isSchedulerEnabled;
   private readonly _contextTitle = toSignal(this._workContext.activeWorkContextTitle$, {
