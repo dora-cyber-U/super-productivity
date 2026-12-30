@@ -11,6 +11,7 @@ import { TaskWithSubTasks } from './task.model';
 export class DropStayService {
   private readonly _router = inject(Router);
   private readonly _ids = signal<readonly string[]>([]);
+  private _order: readonly string[] = [];
   private readonly _flashId = signal<string | null>(null);
   private readonly _flashTarget = signal<string | null>(null);
   private _flashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -35,6 +36,12 @@ export class DropStayService {
       }
     }
     this._ids.set(next);
+    // Порядок рядків на момент drop, щоб повернути задачу на те саме місце.
+    if (typeof document !== 'undefined') {
+      this._order = [...document.querySelectorAll('task[data-task-id]')].map(
+        (el) => (el as HTMLElement).dataset['taskId'] ?? '',
+      );
+    }
     this.flash(taskIds[0], target);
   }
 
@@ -54,6 +61,7 @@ export class DropStayService {
 
   clear(): void {
     this._ids.set([]);
+    this._order = [];
     this._flashId.set(null);
     this._flashTarget.set(null);
   }
@@ -66,6 +74,22 @@ export class DropStayService {
       .filter((id) => !list.some((task) => task.id === id))
       .map((id) => resolve(id))
       .filter((task): task is TaskWithSubTasks => !!task);
-    return missing.length ? [...list, ...missing] : [...list];
+    if (!missing.length) {
+      return [...list];
+    }
+    const next = [...list];
+    for (const task of missing) {
+      const at = this._order.indexOf(task.id);
+      const before =
+        at < 0
+          ? -1
+          : this._order.slice(at + 1).find((id) => next.some((row) => row.id === id));
+      const index =
+        typeof before === 'string'
+          ? next.findIndex((row) => row.id === before)
+          : next.length;
+      next.splice(index < 0 ? next.length : index, 0, task);
+    }
+    return next;
   }
 }

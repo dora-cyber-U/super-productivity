@@ -68,6 +68,9 @@ export const applyTaskProjectDrop = (
   }
 
   const tasks = injector.get(TaskService);
+  // Спочатку лишаємо рядок у поточному списку, потім міняємо проєкт.
+  // Інакше «Вхідні» прибирає рядок, а CDK ще тримає його вузол.
+  injector.get(DropStayService).remember([task.id], `project:${toProjectId}`);
   tasks.moveToProject(task, toProjectId);
 
   let repeatUndo: { cfgId: string; fromProjectId: string | null } | null = null;
@@ -81,7 +84,6 @@ export const applyTaskProjectDrop = (
     }
   }
 
-  injector.get(DropStayService).remember([task.id], `project:${toProjectId}`);
   offerProjectMoveUndo(injector, task, fromProjectId, toProjectId, repeatUndo);
   return true;
 };
