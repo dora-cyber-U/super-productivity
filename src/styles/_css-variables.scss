@@ -616,7 +616,8 @@ body.isDarkTheme {
   --lt-selected-bg: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
   --lt-selected-border: var(--accent);
   --row-hover: #e8edf4;
-  --row-selected: #e4ebf6;
+  --row-selected: #d6e4f7;
+  --bg-panel-alt: #f4f6f8;
 
   // Task shadows (Cat A — same in both modes)
   --task-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;
@@ -772,7 +773,8 @@ body {
 /* stylelint-disable-next-line no-duplicate-selectors -- layered token file: Cat B follows Layer 1 primitives on the same selector */
 body.isDarkTheme {
   --row-hover: #22272f;
-  --row-selected: #243044;
+  --row-selected: #243a5c;
+  --bg-panel-alt: #252a31;
 
   // Background colors (Cat B)
   --bg-slightly-lighter: var(--dark4);
