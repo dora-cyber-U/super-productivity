@@ -70,15 +70,7 @@
 
     @if (remainingTime() > 0) {
       @if (isBreakPaused()) {
-        <button
-          mat-icon-button
-          class="pause-resume-btn"
-          [attr.aria-label]="T.F.FOCUS_MODE.RESUME_BREAK | translate"
-          [matTooltip]="T.F.FOCUS_MODE.RESUME_BREAK | translate"
-          (click)="resumeBreak()"
-        >
-          <mat-icon>play_arrow</mat-icon>
-        </button>
+        <!-- Відновлення перерви ▶ прибрано разом із кнопкою таймера. -->
       } @else {
         <button
           mat-icon-button

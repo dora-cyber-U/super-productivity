@@ -175,6 +175,7 @@
         [ngModel]="notesDraft()"
         (ngModelChange)="onNotesInput($event)"
         (blur)="saveNotes()"
+        (keydown)="onNotesKeydown($event)"
         [attr.placeholder]="T.F.TASK.BODY_WINDOW.NOTES_PLACEHOLDER | translate"
         [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.NOTES | translate"
       ></textarea>

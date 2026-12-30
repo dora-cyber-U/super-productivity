@@ -50,7 +50,7 @@ export const cssSelectors = {
   // ============================================================================
   ADD_TASK_INPUT: 'textarea.e2e-quick-add-input',
   ADD_TASK_SUBMIT: '.e2e-quick-add-submit',
-  ADD_BTN: '.lt-add-btn',
+  ADD_BTN: 'work-view [data-testid="view-add-task"]',
   SWITCH_ADD_TO_BTN: '.switch-add-to-btn',
 
   // ============================================================================

@@ -17,10 +17,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { TaskService } from '../task.service';
+import { DropStayService } from '../drop-stay.service';
 import { TaskDuplicateService } from '../task-duplicate.service';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { TaskNestDropService } from '../task-nest-drop.service';
+import { TreeDropService } from '../tree-drop.service';
 import { TaskNestService } from '../task-nest.service';
 import { LeaderTaskTableService } from '../leader-task-table.service';
 import { TaskMoveToProjectService } from '../task-move-to-project.service';
@@ -77,6 +79,7 @@ import {
   MatMenuTrigger,
 } from '@angular/material/menu';
 import { WorkContextService } from '../../work-context/work-context.service';
+import { WorkContextType } from '../../work-context/work-context.model';
 import { throttle } from '../../../util/decorators';
 import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
 import { openFullscreenMarkdownDialog } from '../../../ui/dialog-fullscreen-markdown/open-fullscreen-markdown-dialog';
@@ -183,6 +186,8 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '[class.isDragReady]': 'isDragReady()',
     '[class.isOverdue]': 'isOverdue()',
     '[class.isLeaderTaskTable]': 'isLeaderTaskTable()',
+    '[class.is-drop-flash]': 'dropStay.flashId() === task().id',
+    '[class.is-drop-stayed]': 'isDropStayed()',
     '[class.isZebraOdd]': 'isZebraOdd()',
     '[style.--lt-nest]': 'nestingLevel()',
     '(contextmenu)': 'onHostContextMenu($event)',
@@ -242,8 +247,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _addSubtaskInputService = inject(AddSubtaskInputService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
   private readonly _nestDrop = inject(TaskNestDropService);
+  private readonly _treeDrop = inject(TreeDropService);
   private readonly _nest = inject(TaskNestService);
   readonly table = inject(LeaderTaskTableService);
+  readonly dropStay = inject(DropStayService);
   private readonly _taskMoveToProjectService = inject(TaskMoveToProjectService);
   private readonly _issueSyncState = inject(IssueSyncStateService);
 
@@ -263,6 +270,15 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     ...this.ancestorContinues(),
     !this.isLastSibling(),
   ]);
+  /** True when no visible row of this subtree follows this row. */
+  isLastVisibleDescendant = computed(() => {
+    if (!this.isLastSibling()) {
+      return false;
+    }
+    const task = this.task();
+    const hidden = task._hideSubTasksMode === HideSubTasksMode.HideAll;
+    return !task.subTasks?.length || (hidden && !this.table.hasActiveFilters());
+  });
   isZebraOdd = input(false);
   showDoneAnimation = signal(false);
   showUndoneAnimation = signal(false);
@@ -271,11 +287,26 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isCurrent = computed(() => this._taskService.currentTaskId() === this.task().id);
   isWontDo = computed(() => isWontDoTask(this.task()));
   isSelected = computed(() => this._taskService.selectedTaskId() === this.task().id);
+  isDropStayed = computed(() => {
+    const id = this.task().id;
+    if (!this.dropStay.ids().includes(id)) {
+      return false;
+    }
+    const contextId = this.workContextService.activeWorkContextId;
+    return (
+      this.workContextService.activeWorkContextType === WorkContextType.PROJECT &&
+      !!contextId &&
+      this.task().projectId !== contextId
+    );
+  });
   // Part of the transient multi-selection (modifier click, Shift+Arrow, X,
   // Ctrl/Cmd+A, touch tap in selection mode).
   // One O(1) Set lookup per row per selection change; see TaskMultiSelectService.
   isMultiSelected = computed(() => this._multiSelect.selectedIds().has(this.task().id));
-  isNestTarget = computed(() => this._nestDrop.targetId() === this.task().id);
+  isNestTarget = computed(() => {
+    const target = this._treeDrop.target();
+    return target?.kind === 'inside' && target.rowId === this.task().id;
+  });
   isTouchSelectionMode = this._multiSelect.isTouchSelectionMode;
   isShowCloseButton = computed(() => {
     // Only show close button when task is selected AND not on mobile (bottom panel)
@@ -610,11 +641,14 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   });
 
   private readonly _projectChipTitle = signal<string | null>(null);
-  /** Project name on a table row when the task is not in Inbox. */
+  /** Project name on a table row. Inbox tasks show «Вхідні», never «Inbox». */
   subtaskProjectChip = computed(() => {
     const t = this.task();
-    if (!this.isLeaderTaskTable() || !t.projectId || t.projectId === INBOX_PROJECT.id) {
+    if (!this.isLeaderTaskTable()) {
       return null;
+    }
+    if (!t.projectId || t.projectId === INBOX_PROJECT.id) {
+      return this._translateService.instant(T.G.INBOX_PROJECT_TITLE);
     }
     return this._projectChipTitle();
   });
@@ -722,6 +756,13 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
    * event reaches the host by bubbling, and the title has pointer-events off
    * on touch; real controls (links, buttons, inputs) keep their own behaviour.
    */
+  /** Клік по клітинці виділення додає або знімає рядок, не відкриваючи нотатки. */
+  toggleRowSelect(ev: MouseEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this._multiSelect.toggle(this.task().id);
+  }
+
   onHostClick(ev: MouseEvent): void {
     if (!this._isInnermostTaskFor(ev.target) || isInteractiveTarget(ev.target)) {
       return;
@@ -741,6 +782,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
         TaskDetailTargetPanel.Default,
         true,
       );
+      this._multiSelect.notePlainSelection(this.task().id);
       this.focusSelf();
       return;
     }
@@ -751,13 +793,26 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       this._multiSelect.toggle(id);
       return;
     }
-    if (this._taskService.selectedTaskId()) {
+    // focusin уже переносить selectedTaskId на клікнутий рядок, тож для
+    // першого Ctrl-кліку беремо рядок попереднього звичайного кліку.
+    const plainId = this._multiSelect.lastPlainSelectedId();
+    const previouslySelectedId =
+      plainId && plainId !== id ? plainId : this._taskService.selectedTaskId();
+    if (previouslySelectedId) {
       // The detail panel is single-task UI; close it on the first modifier click.
       this._taskService.setSelectedId(null);
     }
     if (ev.shiftKey) {
       this._multiSelect.selectRange(id, ev.ctrlKey || ev.metaKey);
     } else {
+      // Ctrl-клік після звичайного кліку додає раніше вибраний рядок.
+      if (
+        previouslySelectedId &&
+        previouslySelectedId !== id &&
+        !this._multiSelect.isActive()
+      ) {
+        this._multiSelect.toggle(previouslySelectedId);
+      }
       this._multiSelect.toggle(id);
     }
     this.focusSelf();
@@ -1545,6 +1600,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       return;
     }
     this._taskService.setSelectedId(this.task().id, TaskDetailTargetPanel.Default, true);
+    this._multiSelect.notePlainSelection(this.task().id);
     if (!(isTouchActive() && this.task().title.length)) {
       this.focusSelf();
     }

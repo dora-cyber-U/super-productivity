@@ -19,6 +19,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 
 import { TaskService } from '../tasks/task.service';
+import { DropStayService } from '../tasks/drop-stay.service';
+import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
 import { expandAnimation, expandFadeAnimation } from '../../ui/animations/expand.ani';
@@ -347,6 +349,10 @@ export class WorkViewComponent implements OnInit, OnDestroy {
    * Other views keep the customized undone list as-is.
    */
   readonly dayView = inject(LeaderTaskDayViewService);
+  readonly dropStay = inject(DropStayService);
+  private readonly _allTasksWithSubTasks = this._store.selectSignal(
+    selectAllTasksWithSubTasks,
+  );
   private readonly _scheduledTasksByDay = toSignal(
     this._store.select(selectScheduledTasksByDay),
     { initialValue: {} as Record<string, TaskWithSubTasks[]> },
@@ -355,27 +361,37 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   projectTableTasks = computed(() => {
     const open = this.customizedUndoneTasks().list;
     const done = this.doneTasks();
-    if (!done.length) {
-      return open;
-    }
-    const seen = new Set(open.map((task) => task.id));
-    return [...open, ...done.filter((task) => !seen.has(task.id))];
+    const base = !done.length
+      ? open
+      : [...open, ...done.filter((task) => !open.some((item) => item.id === task.id))];
+    return this._withStayedTasks(base);
   });
   todayTableTasks = computed(() => {
     const selectedDay = this.dayView.selectedDay();
     if (selectedDay) {
-      return this._scheduledTasksByDay()?.[selectedDay] ?? [];
+      return this._withStayedTasks(this._scheduledTasksByDay()?.[selectedDay] ?? []);
     }
     const customized = this.customizedUndoneTasks();
     if (!this.isOnTodayList()) {
-      return customized.list;
+      return this._withStayedTasks(customized.list);
     }
-    return mergeTodayTableTasks(
-      customized.list,
-      this.overdueTasks(),
-      this.laterTodayTasks(),
+    return this._withStayedTasks(
+      mergeTodayTableTasks(customized.list, this.overdueTasks(), this.laterTodayTasks()),
     );
   });
+
+  private _withStayedTasks(list: TaskWithSubTasks[]): TaskWithSubTasks[] {
+    const stayIds = this.dropStay.ids();
+    if (!stayIds.length) {
+      return list;
+    }
+    const byId = new Map(
+      this._allTasksWithSubTasks()
+        .filter((task) => stayIds.includes(task.id))
+        .map((task) => [task.id, task]),
+    );
+    return this.dropStay.merge(list, (id) => byId.get(id));
+  }
   isDoneHidden = signal(!!localStorage.getItem(LS.DONE_TASKS_HIDDEN));
   // Projected content is built even while its collapsible is closed, so the Done
   // list is created on first expand only; it is kept afterwards so collapsing

@@ -25,7 +25,9 @@
 <div
   cdkDropList
   [cdkDropListConnectedTo]="dropListService.dropLists | async"
-  [cdkDropListSortingDisabled]="isSortingDisabled() || !!table.sortColumn()"
+  [cdkDropListSortingDisabled]="
+    isSortingDisabled() || !!table.sortColumn() || isCentralTreeList()
+  "
   [cdkDropListEnterPredicate]="enterPredicate"
   [cdkDropListData]="dropModelDataForList()"
   (cdkDropListDropped)="drop($event)"
@@ -37,6 +39,7 @@
   "
   [attr.data-id]="listModelId()"
   [class.is-multi-dragging]="!isInView && multiDrag.isListGroupDrag()"
+  [class.is-tree-drop-list]="isTreeDropList()"
   class="task-list-inner"
 >
   @for (task of displayTasks(); track trackByFn($index, task); let i = $index) {
@@ -67,7 +70,7 @@
           <div class="task-drag-icon-preview is-multi">
             <mat-icon>assignment</mat-icon>
             <span class="task-drag-icon-preview-count">{{
-              multiDrag.ids().length || multiDrag.selectionSize()
+              '+' + (multiDrag.ids().length || multiDrag.selectionSize())
             }}</span>
           </div>
         } @else {

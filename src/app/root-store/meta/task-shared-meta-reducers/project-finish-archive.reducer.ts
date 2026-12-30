@@ -135,7 +135,16 @@ const restoreFinishedProject = (
   const project = next[PROJECT_FEATURE_NAME].entities[projectId];
   if (project) {
     const topLevelIds = restored
-      .filter((task) => task.projectId === projectId && !task.parentId)
+      .filter((task) => {
+        if (task.projectId !== projectId) {
+          return false;
+        }
+        if (!task.parentId) {
+          return true;
+        }
+        const parent = next[TASK_FEATURE_NAME].entities[task.parentId];
+        return !parent || parent.projectId !== projectId;
+      })
       .map((task) => task.id);
     next = {
       ...next,
@@ -157,9 +166,16 @@ const restoreFinishedProject = (
   }
 
   // Чужі підзадачі лишаються у своїх проєктах; корені інших проєктів теж повертаємо в їхні списки.
-  const foreignTopLevel = restored.filter(
-    (task) => task.projectId && task.projectId !== projectId && !task.parentId,
-  );
+  const foreignTopLevel = restored.filter((task) => {
+    if (!task.projectId || task.projectId === projectId) {
+      return false;
+    }
+    if (!task.parentId) {
+      return true;
+    }
+    const parent = next[TASK_FEATURE_NAME].entities[task.parentId];
+    return !parent || parent.projectId !== task.projectId;
+  });
   for (const task of foreignTopLevel) {
     const owner = next[PROJECT_FEATURE_NAME].entities[task.projectId as string];
     if (!owner || owner.taskIds.includes(task.id)) {

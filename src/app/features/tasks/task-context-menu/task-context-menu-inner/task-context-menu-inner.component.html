@@ -97,60 +97,6 @@
     </button>
   }
 
-  @if (
-    isFocusModeEnabled() &&
-    isAdvancedControls() &&
-    !task.isDone &&
-    !task.subTaskIds.length
-  ) {
-    <button
-      (click)="goToFocusMode()"
-      mat-menu-item
-    >
-      <span class="menuItemLeft">
-        <mat-icon>center_focus_strong</mat-icon>
-        {{ T.F.TASK.CMP.FOCUS_SESSION | translate }}
-      </span>
-      <!--    <span class="key-i">{{ kb.goToFocusMode }}</span>-->
-    </button>
-  }
-  @if (
-    isTimeTrackingEnabled() &&
-    ((isAdvancedControls() && isTouchActive()) || !isAdvancedControls()) &&
-    !task.isDone &&
-    !isCurrent &&
-    !task.subTaskIds.length
-  ) {
-    <button
-      (click)="startTask()"
-      mat-menu-item
-    >
-      <span class="menuItemLeft">
-        <mat-icon class="play-icon">play_arrow</mat-icon>
-        {{ T.F.TASK.CMP.TRACK_TIME | translate }}
-      </span>
-      <span class="key-i">{{ kb.togglePlay }}</span>
-    </button>
-  }
-  @if (
-    isAdvancedControls() &&
-    isTouchActive() &&
-    !task.isDone &&
-    isCurrent &&
-    !task.subTaskIds.length
-  ) {
-    <button
-      (click)="pauseTask()"
-      mat-menu-item
-    >
-      <span class="menuItemLeft">
-        <mat-icon>pause</mat-icon>
-        {{ T.F.TASK.CMP.TRACK_TIME_STOP | translate }}
-      </span>
-      <span class="key-i">{{ kb.togglePlay }}</span>
-    </button>
-  }
-
   <mat-divider></mat-divider>
 
   @if (isAdvancedControls() && !task.parentId && !task.isDone) {

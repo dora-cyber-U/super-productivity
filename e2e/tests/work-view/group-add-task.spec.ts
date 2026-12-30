@@ -10,7 +10,8 @@ test('group header "+" adds a task into that group, expanding it first', async (
   await projectPage.navigateToProjectByName('Errands');
   await workViewPage.waitForTaskList();
 
-  await page.locator('.lt-add-btn').click();
+  await expect(page.locator('work-view [data-testid="view-add-task"]')).toHaveCount(1);
+  await page.locator('work-view [data-testid="view-add-task"]').click();
   await page.locator('textarea.e2e-quick-add-input').fill('Added via group');
   await page.locator('.e2e-quick-add-submit').click();
 

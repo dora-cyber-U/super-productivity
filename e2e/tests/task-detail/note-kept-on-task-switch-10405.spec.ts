@@ -47,6 +47,27 @@ const expectEditKeptOnTaskA = async (page: Page, taskA: Locator): Promise<void> 
 };
 
 test.describe('Note edit survives a task switch (#10405)', () => {
+  test('keeps the edit when clicking another task’s checklist progress button', async ({
+    page,
+    workViewPage,
+    taskPage,
+  }) => {
+    const { taskA, taskB } = await setUpTasks(page, workViewPage, taskPage);
+
+    await replaceNote(page, EDITED_NOTE);
+    // У таблиці стара кнопка прогресу схована, тож клік іде в рядок задачі B.
+    const progressBtn = taskB.locator('.checklist-progress-btn');
+    if (await progressBtn.isVisible().catch(() => false)) {
+      await progressBtn.click({ delay: 0 });
+    } else {
+      await taskB.locator('.first-line').click({ delay: 0 });
+    }
+    await expect(page.locator(BODY_WINDOW_TITLE)).toContainText('Task B 10405');
+    await expect(notesEditor(page)).toHaveValue('- [ ] checklist item');
+
+    await expectEditKeptOnTaskA(page, taskA);
+  });
+
   test('keeps the edit when clicking another task’s title', async ({
     page,
     workViewPage,

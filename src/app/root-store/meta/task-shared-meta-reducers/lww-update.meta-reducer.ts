@@ -61,10 +61,20 @@ const syncProjectTaskIds = (
   newIsSubTask: boolean,
 ): RootState => {
   let projectState = state[PROJECT_FEATURE_NAME];
+  const parentId = (state[TASK_FEATURE_NAME].entities[taskId] as Task | undefined)
+    ?.parentId;
+  const parentProjectId = parentId
+    ? (state[TASK_FEATURE_NAME].entities[parentId] as Task | undefined)?.projectId
+    : undefined;
+  const listedOnOwnProject =
+    !newIsSubTask || (!!newProjectId && parentProjectId !== newProjectId);
   const shouldRemoveFromOldProject =
-    !!oldProjectId && (oldProjectId !== newProjectId || newIsSubTask);
+    !!oldProjectId &&
+    (oldProjectId !== newProjectId || (newIsSubTask && !listedOnOwnProject));
   const shouldAddToNewProject =
-    !!newProjectId && !newIsSubTask && (oldProjectId !== newProjectId || oldIsSubTask);
+    !!newProjectId &&
+    listedOnOwnProject &&
+    (oldProjectId !== newProjectId || oldIsSubTask || newIsSubTask);
 
   // Remove from old project's taskIds. The id equality check rejects
   // inherited Object.prototype members that a bare entities[id] lookup
@@ -864,11 +874,10 @@ export const lwwUpdateMetaReducer: MetaReducer = (
         Array.isArray(entityData['subTaskIds'])
       ) {
         const parentId = entityData['id'];
-        const parentProjectId = entityData['projectId'];
         entityData['subTaskIds'] = entityData['subTaskIds'].filter((id) => {
           if (typeof id !== 'string') return false;
           const child = rootState[TASK_FEATURE_NAME].entities[id] as Task | undefined;
-          return child?.parentId === parentId && child.projectId === parentProjectId;
+          return child?.parentId === parentId;
         });
       }
     }
@@ -1131,30 +1140,12 @@ export const lwwUpdateMetaReducer: MetaReducer = (
     if (entityType === 'TASK' && updatedEntity) {
       // Sync project.taskIds when projectId changes
       const oldProjectId = existingEntity?.projectId as string | undefined;
-      let newProjectId = updatedEntity.projectId as string | undefined;
+      const newProjectId = updatedEntity.projectId as string | undefined;
       const oldIsSubTask = !!existingEntity?.parentId;
       const newParentId = updatedEntity.parentId as string | undefined;
       const newIsSubTask = !!newParentId;
 
-      // Subtasks inherit their project from the parent — a snapshot carrying
-      // a diverging projectId (split state from an older client) is corrected
-      // rather than applied.
-      if (newParentId) {
-        const parentCandidate = updatedState[TASK_FEATURE_NAME].entities[newParentId] as
-          | Task
-          | undefined;
-        const parent = parentCandidate?.id === newParentId ? parentCandidate : undefined;
-        if (parent && parent.projectId !== newProjectId) {
-          newProjectId = parent.projectId;
-          updatedState = {
-            ...updatedState,
-            [TASK_FEATURE_NAME]: taskAdapter.updateOne(
-              { id: entityId, changes: { projectId: newProjectId } },
-              updatedState[TASK_FEATURE_NAME],
-            ),
-          };
-        }
-      }
+      // Підзадача може мати інший projectId, ніж батько. LWW не повертає його назад.
 
       // Use the AUTHENTICATED move footprint (from the encrypted payload,
       // surfaced onto meta.projectMoveFootprint), NOT the plaintext, server-tamperable

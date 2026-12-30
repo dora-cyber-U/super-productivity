@@ -145,6 +145,105 @@ describe('project finish archive round trip', () => {
     expect(state[PROJECT_FEATURE_NAME].entities['P']?.isArchived).toBeFalse();
   });
 
+  it('finishing the parent project archives a foreign subtask with the tree', () => {
+    const parent = createMockTask({
+      id: 'parent',
+      projectId: 'P',
+      subTaskIds: ['child'],
+      tagIds: [],
+    });
+    const child = createMockTask({
+      id: 'child',
+      projectId: 'OTHER',
+      parentId: 'parent',
+      tagIds: [],
+    });
+    const tasks = [parent, child];
+    let state = putTasks(createBaseState(), tasks);
+    state = {
+      ...state,
+      [PROJECT_FEATURE_NAME]: {
+        ids: ['P', 'OTHER'],
+        entities: {
+          P: createMockProject({ id: 'P', taskIds: ['parent'] }),
+          OTHER: createMockProject({ id: 'OTHER', taskIds: ['child'] }),
+        },
+      },
+    };
+    const archivedSet = collectProjectArchiveSet('P', tasks);
+    expect(archivedSet.tasks.map((task) => task.id).sort()).toEqual(['child', 'parent']);
+    expect(archivedSet.detachments).toEqual([]);
+    const reducer = projectFinishArchiveMetaReducer(identity as never);
+    state = reducer(
+      state,
+      TaskSharedActions.archiveFinishedProject({
+        projectId: 'P',
+        tasks: archivedSet.tasks,
+        detachments: archivedSet.detachments,
+        doneOn: 100,
+      }),
+    ) as RootState;
+    expect(state[TASK_FEATURE_NAME].entities['child']).toBeUndefined();
+    expect(state[TASK_FEATURE_NAME].entities['parent']).toBeUndefined();
+  });
+
+  it('finishing the subtask project detaches it and restores it in place', () => {
+    const parent = createMockTask({
+      id: 'parent',
+      projectId: 'P',
+      subTaskIds: ['child'],
+      tagIds: [],
+    });
+    const child = createMockTask({
+      id: 'child',
+      projectId: 'OTHER',
+      parentId: 'parent',
+      tagIds: [],
+    });
+    const tasks = [parent, child];
+    let state = putTasks(createBaseState(), tasks);
+    state = {
+      ...state,
+      [PROJECT_FEATURE_NAME]: {
+        ids: ['P', 'OTHER'],
+        entities: {
+          P: createMockProject({ id: 'P', taskIds: ['parent'] }),
+          OTHER: createMockProject({ id: 'OTHER', taskIds: ['child'] }),
+        },
+      },
+    };
+    const archivedSet = collectProjectArchiveSet('OTHER', tasks);
+    expect(archivedSet.tasks.map((task) => task.id)).toEqual(['child']);
+    expect(archivedSet.detachments).toEqual([
+      { taskId: 'child', parentId: 'parent', index: 0 },
+    ]);
+    const reducer = projectFinishArchiveMetaReducer(identity as never);
+    state = reducer(
+      state,
+      TaskSharedActions.archiveFinishedProject({
+        projectId: 'OTHER',
+        tasks: archivedSet.tasks,
+        detachments: archivedSet.detachments,
+        doneOn: 100,
+      }),
+    ) as RootState;
+    expect(state[TASK_FEATURE_NAME].entities['child']).toBeUndefined();
+    expect(state[TASK_FEATURE_NAME].entities['parent']?.subTaskIds).toEqual([]);
+
+    state = reducer(
+      state,
+      TaskSharedActions.restoreFinishedProject({
+        projectId: 'OTHER',
+        tasks: archivedSet.tasks,
+        detachments: archivedSet.detachments,
+      }),
+    ) as RootState;
+    expect(state[TASK_FEATURE_NAME].entities['child']?.parentId).toBe('parent');
+    expect(state[TASK_FEATURE_NAME].entities['child']?.projectId).toBe('OTHER');
+    expect(state[TASK_FEATURE_NAME].entities['parent']?.subTaskIds).toEqual(['child']);
+    expect(state[PROJECT_FEATURE_NAME].entities['OTHER']?.taskIds).toContain('child');
+  });
+
   it('restore is a single action for the whole recorded set', () => {
     const action = TaskSharedActions.restoreFinishedProject({
       projectId: 'P',

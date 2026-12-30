@@ -39,12 +39,10 @@ import { PluginWorkContextHeaderBtnsComponent } from '../../plugins/ui/plugin-wo
 import { PluginSidePanelBtnsComponent } from '../../plugins/ui/plugin-side-panel-btns.component';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { PageTitleComponent } from './page-title/page-title.component';
-import { PlayButtonComponent } from './play-button/play-button.component';
 import { RemoteTrackingPillComponent } from '../../features/tracking-presence/remote-tracking-pill/remote-tracking-pill.component';
 import { TrackingPresenceService } from '../../features/tracking-presence/tracking-presence.service';
 import { DesktopPanelButtonsComponent } from './desktop-panel-buttons/desktop-panel-buttons.component';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FocusButtonComponent } from './focus-button/focus-button.component';
 import { EmlDropDirective } from '../../core/drop-paste-input/eml-drop.directive';
 import { wheelDeltaPx } from '../../util/wheel-delta-px';
 import { openSyncSettingsDialog } from '../../imex/sync/open-sync-settings-dialog';
@@ -75,10 +73,8 @@ const ACTION_ROW_REVEAL_PIN_MS = 400;
     PluginSidePanelBtnsComponent,
     CdkScrollable,
     PageTitleComponent,
-    PlayButtonComponent,
     RemoteTrackingPillComponent,
     DesktopPanelButtonsComponent,
-    FocusButtonComponent,
   ],
 })
 export class MainHeaderComponent implements OnDestroy {

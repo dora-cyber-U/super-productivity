@@ -10,10 +10,10 @@ const editTitle = async (
   nextTitle: string,
 ): Promise<void> => {
   const row = page.locator(TASK).filter({ hasText: taskTitle }).first();
-  await row.locator('task-title').click();
+  await row.locator('task-title').dblclick();
   const textarea = row.locator('textarea');
   if (!(await textarea.isVisible().catch(() => false))) {
-    await row.locator('task-title').click();
+    await row.locator('task-title').dblclick();
   }
   await textarea.waitFor({ state: 'visible' });
   await textarea.fill(nextTitle);

@@ -1379,6 +1379,44 @@ describe('dataRepair()', () => {
     });
   });
 
+  it('keeps a subtask projectId that differs from its parent', () => {
+    const project = {
+      ...mock.project,
+      ...fakeEntityStateFromArray<Project>([
+        { ...DEFAULT_PROJECT, id: 'p1', taskIds: ['parent'] },
+        { ...DEFAULT_PROJECT, id: 'p2', taskIds: ['subTask1'] },
+        INBOX_PROJECT,
+      ]),
+    } as any;
+    const taskStateBefore = {
+      ...mock.task,
+      ...fakeEntityStateFromArray<Task>([
+        {
+          ...DEFAULT_TASK,
+          id: 'subTask1',
+          title: 'subTask1',
+          projectId: 'p2',
+          parentId: 'parent',
+        },
+        {
+          ...DEFAULT_TASK,
+          id: 'parent',
+          title: 'parent',
+          projectId: 'p1',
+          subTaskIds: ['subTask1'],
+        },
+      ]),
+    } as any;
+
+    const result = dataRepair({
+      ...mock,
+      project,
+      task: taskStateBefore,
+    }).data;
+    expect(result.task.entities['subTask1']!.projectId).toBe('p2');
+    expect(result.task.entities['subTask1']!.parentId).toBe('parent');
+  });
+
   it('should assign task projectId according to parent', () => {
     const project = {
       ...mock.project,

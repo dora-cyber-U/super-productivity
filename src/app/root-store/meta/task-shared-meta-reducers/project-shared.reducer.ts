@@ -55,34 +55,65 @@ const handleMoveToOtherProject = (
     unique([...(canonicalTask?.subTaskIds ?? []), ...(task.subTaskIds ?? [])]),
   );
   const currentProjectId = canonicalTask?.projectId ?? task.projectId;
-  const allTaskIds = unique([task.id, ...descendantIds]);
-  const isNested = !!(canonicalTask?.parentId ?? task.parentId);
+  if (!targetProjectId || currentProjectId === targetProjectId) {
+    return state;
+  }
+  const parentId = canonicalTask?.parentId ?? task.parentId;
+  const parent = parentId
+    ? (taskState.entities[parentId] as Task | undefined)
+    : undefined;
+  // Підзадача іншого проєкту лишається під батьком. За нею йдуть лише нащадки,
+  // які зараз у тому самому проєкті, що й переміщувана задача.
+  const movingIds = unique([
+    task.id,
+    ...descendantIds.filter(
+      (id) =>
+        (taskState.entities[id] as Task | undefined)?.projectId === currentProjectId,
+    ),
+  ]);
+  const stayingIds = descendantIds.filter((id) => !movingIds.includes(id));
 
   let updatedState = state;
 
-  // Remove tasks from current project if it exists
+  // Remove moved tasks from the project they are leaving, including a nested
+  // task that was listed there because its parent lived elsewhere.
   if (currentProjectId && state[PROJECT_FEATURE_NAME].entities[currentProjectId]) {
     const currentProject = getProject(state, currentProjectId);
     updatedState = updateProject(updatedState, currentProjectId, {
-      taskIds: removeTasksFromList(currentProject.taskIds, allTaskIds),
-      backlogTaskIds: removeTasksFromList(currentProject.backlogTaskIds, allTaskIds),
+      taskIds: removeTasksFromList(currentProject.taskIds, movingIds),
+      backlogTaskIds: removeTasksFromList(currentProject.backlogTaskIds, movingIds),
     });
   }
 
-  // Add tasks to target project
   if (state[PROJECT_FEATURE_NAME].entities[targetProjectId]) {
     const targetProject = getProject(updatedState, targetProjectId);
-    // Nested tasks stay listed through their parent. Only a top-level task
-    // is added to the destination project's taskIds.
+    const parentLivesHere = !!parent && parent.projectId === targetProjectId;
+    const listOnTarget = !parentId || !parentLivesHere;
     updatedState = updateProject(updatedState, targetProjectId, {
-      taskIds: isNested
-        ? targetProject.taskIds
-        : unique([...targetProject.taskIds, task.id]),
+      taskIds: listOnTarget
+        ? unique([...targetProject.taskIds, task.id])
+        : removeTasksFromList(targetProject.taskIds, [task.id]),
     });
   }
 
-  // Update all tasks with new projectId
-  const taskUpdates: Update<Task>[] = allTaskIds.map((id) => ({
+  // Батько пішов в інший проєкт: підзадача, що лишилась, має бути рядком свого проєкту.
+  for (const id of stayingIds) {
+    const child = taskState.entities[id] as Task | undefined;
+    if (
+      !child?.projectId ||
+      !updatedState[PROJECT_FEATURE_NAME].entities[child.projectId]
+    ) {
+      continue;
+    }
+    const owner = getProject(updatedState, child.projectId);
+    if (!owner.taskIds.includes(child.id) && !owner.backlogTaskIds.includes(child.id)) {
+      updatedState = updateProject(updatedState, child.projectId, {
+        taskIds: [...owner.taskIds, child.id],
+      });
+    }
+  }
+
+  const taskUpdates: Update<Task>[] = movingIds.map((id) => ({
     id,
     changes: {
       projectId: targetProjectId,

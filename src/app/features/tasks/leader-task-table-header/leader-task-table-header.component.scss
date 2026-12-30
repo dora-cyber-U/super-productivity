@@ -88,7 +88,7 @@
   grid-template-columns: var(--task-grid-cols);
 
   @media (max-width: 599px) {
-    --task-grid-cols: 24px minmax(0, 1fr) 72px;
+    --task-grid-cols: 22px 24px 24px minmax(0, 1fr) 72px;
   }
   align-items: center;
   min-height: 26px;
@@ -128,11 +128,20 @@
 }
 
 /* Чекбокс «Виділити все»: більший за квадратик статусу і з галочкою. */
+.lt-col-select {
+  border-right: 1px dotted var(--lt-grid-line);
+}
+
+.lt-col-status {
+  font-size: 10px;
+  overflow: hidden;
+}
+
 .lt-select-all {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
-  margin-right: 6px;
+  margin-right: 0;
   padding: 0;
   border: 1px solid var(--text-color);
   border-radius: 3px;

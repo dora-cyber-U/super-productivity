@@ -426,7 +426,17 @@ body {
   --danger: #c62828;
   --tree-connector: #9aa1ac;
   --status-overdue: #c62828;
+  --status-in-progress: #1b6e34;
   --text-secondary: #5c6570;
+  --cal-bg: #ffffff;
+  --cal-weekday: #111418;
+  --cal-saturday: #1e40af;
+  --cal-sunday: #991b1b;
+  --cal-outside: #6b7280;
+  --day-selected: #d6e4f7;
+  --day-today-bg: #ffd98a;
+  --day-today-border: #c96a00;
+  --day-today-text: #1f2328;
   --bg-header-top: #dce0e8;
   --bg-header-bottom: #cfd5df;
   --border-header: #9ea6b4;
@@ -469,7 +479,17 @@ body.isDarkTheme {
   --danger: #c93c3c;
   --tree-connector: #6b7480;
   --status-overdue: #ef9a9a;
+  --status-in-progress: #5cc27a;
   --text-secondary: #a8b0ba;
+  --cal-bg: #1e2228;
+  --cal-weekday: #f2f4f7;
+  --cal-saturday: #a5c8ff;
+  --cal-sunday: #ffb3b3;
+  --cal-outside: #8b93a0;
+  --day-selected: #243a5c;
+  --day-today-bg: #e0a030;
+  --day-today-border: #ffb547;
+  --day-today-text: #1a1407;
   --bg-header-top: #2b313b;
   --bg-header-bottom: #232830;
   --border-header: #5c6574;
@@ -591,11 +611,12 @@ body.isDarkTheme {
   --lt-grid-line: color-mix(in srgb, var(--text-color) 28%, transparent);
   --grid-dot: var(--lt-grid-line);
   --tree-indent: 20px;
-  --task-grid-cols: 28px minmax(240px, 1fr) 72px 128px 28px;
+  --task-grid-cols: 22px 28px 56px minmax(240px, 1fr) 72px 128px 28px;
   --lt-zebra-bg: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
   --lt-selected-bg: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
   --lt-selected-border: var(--accent);
   --row-hover: #e8edf4;
+  --row-selected: #e4ebf6;
 
   // Task shadows (Cat A — same in both modes)
   --task-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;
@@ -751,6 +772,7 @@ body {
 /* stylelint-disable-next-line no-duplicate-selectors -- layered token file: Cat B follows Layer 1 primitives on the same selector */
 body.isDarkTheme {
   --row-hover: #22272f;
+  --row-selected: #243044;
 
   // Background colors (Cat B)
   --bg-slightly-lighter: var(--dark4);
@@ -900,6 +922,6 @@ body.isDarkTheme {
 // other columns is wider than the viewport and pushes the title off-screen.
 @media (max-width: 599px) {
   :root {
-    --task-grid-cols: 24px minmax(0, 1fr) 72px;
+    --task-grid-cols: 22px 24px 24px minmax(0, 1fr) 72px;
   }
 }

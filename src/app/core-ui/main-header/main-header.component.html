@@ -60,13 +60,7 @@
       (wheel)="onActionWheel($event)"
     >
       <div class="header-action-group primary-action-group">
-        @if (isDataLoaded() && isTimeTrackingEnabled()) {
-          <play-button
-            [isMobile]="isXs()"
-            [currentTaskId]="currentTaskId()"
-            [hasTrackableTasks]="hasTrackableTasks()"
-          ></play-button>
-        }
+        <!-- Кнопку обліку часу ▶ прибрано з інтерфейсу; дані timeSpent лишаються. -->
 
         <!-- Not gated on isDataLoaded: the shell paints before op-log hydration
              finishes, and the primary quick-capture entry point must not be
@@ -92,9 +86,7 @@
         <div class="header-action-group secondary-action-group counters-action-group">
           <!-- Focus button: keep the entry point discoverable on desktop and
                mobile (#8157). -->
-          @if (isFocusModeEnabled()) {
-            <focus-button></focus-button>
-          }
+          <!-- Вхід у фокус-режим прибрано разом із кнопкою таймера. -->
           <!-- Inline while there is room for their readouts -- an elapsed time,
                a count -- which is the whole point of a counter button and the
                reason these are not behind a tray on desktop. Below 600px they

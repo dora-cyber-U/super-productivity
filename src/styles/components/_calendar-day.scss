@@ -1,0 +1,58 @@
+// Спільне позначення дня в усіх календарях. Сьогодні перемагає вибір.
+@mixin calendar-day-mark {
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-weight: 400;
+
+  &.has-tasks,
+  &.is-selected-due {
+    font-weight: 600;
+  }
+
+  &.is-selected:not(.is-today) {
+    background: var(--day-selected);
+    border-color: transparent;
+  }
+
+  &.is-today {
+    background: var(--day-today-bg);
+    border-color: var(--day-today-border);
+    color: var(--day-today-text);
+    font-weight: 700;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+}
+
+.is-drop-flash {
+  animation: lt-drop-target-flash 800ms ease-out forwards;
+}
+
+@keyframes lt-drop-target-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-drop-flash {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+}
+
+.month-cal-day,
+.due-popover .day,
+.month-day-num,
+.week-day-head .date,
+.planner-calendar-nav .week button,
+.mat-calendar-body-cell-content {
+  @include calendar-day-mark;
+}

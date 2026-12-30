@@ -253,6 +253,7 @@
                 "
                 listId="PARENT"
                 listModelId="UNDONE"
+                [isTreeDropList]="!dayView.selectedDay() && !isOnTodayList()"
               ></task-list>
               <!-- Форк: inline-рядок швидкого додавання (features/quick-add) -->
               <quick-add-row

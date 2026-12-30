@@ -3,9 +3,44 @@
 @use './task-base';
 @use './task-controls';
 
+:host.isNestTarget .first-line {
+  background: var(--row-selected);
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+}
+
 .box.nest-target {
   outline: 2px solid var(--c-accent);
   background: var(--bg-lighter);
+}
+
+:host.is-drop-flash .first-line {
+  animation: lt-drop-flash 800ms ease-out forwards;
+}
+
+:host.is-drop-stayed {
+  color: var(--text-secondary);
+}
+
+:host.is-drop-stayed .task-title,
+:host.is-drop-stayed .lt-due-text {
+  color: var(--text-secondary);
+}
+
+@keyframes lt-drop-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host.is-drop-flash .first-line {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
 }
 
 :host.isDragReady:not(.cdk-drag-placeholder) {

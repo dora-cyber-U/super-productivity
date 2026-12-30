@@ -19,6 +19,7 @@ import { DateTimeFormatService } from '../../../core/date-time-format/date-time-
 import { PlannerActions } from '../../planner/store/planner.actions';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { getDbDateStr } from '../../../util/get-db-date-str';
+import { selectTaskEntities } from '../store/task.selectors';
 
 @Component({
   selector: 'due-date-popover',
@@ -41,6 +42,21 @@ export class DueDatePopoverComponent {
   readonly closed = output<void>();
 
   private readonly _store = inject(Store);
+  private readonly _entities = this._store.selectSignal(selectTaskEntities);
+  private readonly _daysWithTasks = computed(() => {
+    const days = new Set<string>();
+    for (const task of Object.values(this._entities())) {
+      if (!task) {
+        continue;
+      }
+      if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+        days.add(this._date.todayStr(task.dueWithTime));
+      } else if (task.dueDay) {
+        days.add(task.dueDay);
+      }
+    }
+    return days;
+  });
   private readonly _tasks = inject(TaskService);
   private readonly _date = inject(DateService);
   private readonly _dt = inject(DateTimeFormatService);
@@ -121,6 +137,7 @@ export class DueDatePopoverComponent {
       outside: boolean;
       selected: boolean;
       today: boolean;
+      hasTasks: boolean;
     }[][] = [];
     for (let w = 0; w < 6; w++) {
       const row: {
@@ -129,6 +146,7 @@ export class DueDatePopoverComponent {
         outside: boolean;
         selected: boolean;
         today: boolean;
+        hasTasks: boolean;
       }[] = [];
       for (let i = 0; i < 7; i++) {
         const d = new Date(start);
@@ -141,6 +159,7 @@ export class DueDatePopoverComponent {
           outside: d.getMonth() !== cursor.getMonth(),
           selected: day === selected,
           today: day === today,
+          hasTasks: this._daysWithTasks().has(day),
         });
       }
       weeks.push(row);

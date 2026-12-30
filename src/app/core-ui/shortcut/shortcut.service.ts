@@ -101,7 +101,7 @@ export class ShortcutService {
     // GLOBAL SHORTCUTS
     if (IS_ELECTRON) {
       window.ea.on(IPC.TASK_TOGGLE_START, () => {
-        this._taskService.toggleStartTask();
+        // Кнопку й команду старту обліку часу прибрано з інтерфейсу.
       });
       window.ea.on(IPC.SHOW_ADD_TASK_BAR, () => {
         void this._showAddTaskBarFromDesktopCommand();

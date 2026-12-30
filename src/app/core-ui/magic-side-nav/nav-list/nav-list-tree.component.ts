@@ -23,6 +23,8 @@ import { CdkDropList } from '@angular/cdk/drag-drop';
 import { AsyncPipe } from '@angular/common';
 import { DropListService } from '../../drop-list/drop-list.service';
 import { ProjectTaskDropDirective } from '../project-task-drop.directive';
+import { DropStayService } from '../../../features/tasks/drop-stay.service';
+import { SidebarProjectDropTargetService } from '../sidebar-project-drop-target.service';
 import { NavItem, NavRouteItem, NavTreeItem } from '../magic-side-nav.model';
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import { T } from '../../../t.const';
@@ -89,6 +91,8 @@ export class NavListTreeComponent {
   private readonly _navConfigService = inject(MagicNavConfigService);
   private readonly _menuTreeService = inject(MenuTreeService);
   readonly dropListService = inject(DropListService);
+  readonly dropStay = inject(DropStayService);
+  readonly dropTarget = inject(SidebarProjectDropTargetService);
   private readonly _projectService = inject(ProjectService);
 
   item = input.required<NavTreeItem>();

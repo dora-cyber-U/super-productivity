@@ -343,7 +343,7 @@ test.describe('Multi-task drag', () => {
     await page
       .locator('task')
       .filter({ has: page.locator('task-title').getByText('Large 496', { exact: true }) })
-      .locator('done-toggle, .first-line')
+      .locator('.task-title')
       .click();
     await expect(page.locator('task-multi-select-bar .bar')).toHaveCount(0);
     // Restore the task, then dragging an unselected row must remain a single drag.

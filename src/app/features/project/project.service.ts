@@ -154,7 +154,9 @@ export class ProjectService {
   listSorted = toSignal(this.listSorted$, { initialValue: [] });
 
   listInTreeOrderForUI = computed(() =>
-    this.listInTreeOrder().filter((p) => !p.isArchived && !p.isHiddenFromMenu),
+    this.listInTreeOrder().filter(
+      (p) => !p.isArchived && !p.isHiddenFromMenu && p.id !== INBOX_PROJECT.id,
+    ),
   );
 
   archived$: Observable<Project[]> = this._store$.pipe(select(selectArchivedProjects));

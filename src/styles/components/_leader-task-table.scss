@@ -6,7 +6,7 @@ task.isLeaderTaskTable {
   background: var(--card-bg);
 
   @media (max-width: 599px) {
-    --task-grid-cols: 24px minmax(0, 1fr) 72px;
+    --task-grid-cols: 22px 24px 24px minmax(0, 1fr) 72px;
   }
 
   &.isZebraOdd {
@@ -46,8 +46,32 @@ task.isLeaderTaskTable {
     min-height: 28px;
   }
 
-  .lt-assignee {
+  .lt-select-cell {
     grid-column: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    border-right: 1px dotted var(--grid-dot);
+  }
+
+  .lt-row-select {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: 1px solid var(--text-color);
+    border-radius: 2px;
+    background: var(--card-bg);
+    cursor: pointer;
+  }
+
+  .lt-row-select.is-checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .lt-assignee {
+    grid-column: 2;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -63,7 +87,7 @@ task.isLeaderTaskTable {
   // Квадратик статусу стоїть на початку клітинки «Найменування».
   // Окремої колонки чекбокса SP більше немає.
   .title-and-left-btns-wrapper {
-    grid-column: 2;
+    grid-column: 4;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -95,6 +119,10 @@ task.isLeaderTaskTable {
   .lt-tree-vline {
     top: 0;
     bottom: 0;
+  }
+
+  .lt-tree-vline.is-end {
+    bottom: 50%;
   }
 
   .lt-tree-elbow {
@@ -170,8 +198,17 @@ task.isLeaderTaskTable {
     cursor: default;
   }
 
-  .lt-progress {
+  .lt-status {
     grid-column: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    border-right: 1px dotted var(--grid-dot);
+  }
+
+  .lt-progress {
+    grid-column: 5;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -210,7 +247,7 @@ task.isLeaderTaskTable {
   }
 
   .lt-due {
-    grid-column: 4;
+    grid-column: 6;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -262,12 +299,12 @@ task.isLeaderTaskTable {
 
   .lt-due {
     @media (max-width: 599px) {
-      grid-column: 3;
+      grid-column: 5;
     }
   }
 
   .lt-comment-slot {
-    grid-column: 5;
+    grid-column: 7;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -341,4 +378,18 @@ task.isLeaderTaskTable {
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.lt-status-menu .status-half {
+  display: block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--status-in-progress);
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    transparent 50% 100%
+  );
 }

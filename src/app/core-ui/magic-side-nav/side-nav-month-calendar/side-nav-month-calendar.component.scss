@@ -4,67 +4,120 @@
   padding: 36px var(--s) var(--s);
 }
 
+.month-cal {
+  width: 180px;
+  margin: 0 auto;
+  padding: 6px;
+  box-sizing: border-box;
+  background: var(--cal-bg);
+  border-radius: 6px;
+}
+
 .month-cal-nav {
   display: grid;
   grid-template-columns: 24px 1fr 24px;
   align-items: center;
-  margin-bottom: var(--s-quarter);
+  margin-bottom: 2px;
 }
 
 .month-cal-title {
   text-align: center;
   font-size: 13px;
   font-weight: 600;
+  color: var(--cal-weekday);
 }
 
 .month-cal-shift,
 .month-cal-day {
   border: 0;
   background: transparent;
-  color: var(--text-color);
+  color: var(--cal-weekday);
   cursor: pointer;
   font: inherit;
   padding: 0;
 }
 
+.month-cal-shift {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  color: var(--cal-weekday);
+}
+
+.month-cal-shift svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .month-cal-weekdays,
 .month-cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, 24px);
+  gap: 0;
+  justify-content: center;
 }
 
 .month-cal-weekday,
 .month-cal-day {
+  width: 24px;
+  height: 22px;
   text-align: center;
   font-size: 12px;
   line-height: 22px;
-  min-height: 22px;
 }
 
-.month-cal-day.is-outside {
-  color: var(--text-color-muted);
-}
-
-.month-cal-day.has-tasks,
 .month-cal-weekday {
   font-weight: 700;
+  color: var(--cal-weekday);
 }
 
 .month-cal-day.is-saturday,
 .month-cal-weekday.is-saturday {
-  color: var(--c-primary);
+  color: var(--cal-saturday);
 }
 
 .month-cal-day.is-sunday,
 .month-cal-weekday.is-sunday {
-  color: var(--color-danger);
+  color: var(--cal-sunday);
+}
+
+.month-cal-day.is-outside {
+  color: var(--cal-outside);
+}
+
+.month-cal-day.is-selected:not(.is-today) {
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
 }
 
 .month-cal-day.is-today {
-  outline: 1px solid var(--text-color);
-  outline-offset: -1px;
+  color: var(--day-today-text);
 }
 
-.month-cal-day.is-selected {
-  background: color-mix(in srgb, var(--c-primary) 28%, var(--card-bg));
+.month-cal-day.is-drop-flash {
+  animation: lt-drop-target-flash 800ms ease-out forwards;
+}
+
+@keyframes lt-drop-target-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .month-cal-day.is-drop-flash {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
 }

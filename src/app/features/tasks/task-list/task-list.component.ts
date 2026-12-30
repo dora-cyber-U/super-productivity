@@ -69,6 +69,9 @@ import { canDropTaskIntoSubTaskList } from '../util/can-convert-task-to-sub-task
 import { TaskNestService } from '../task-nest.service';
 import { TaskNestDropService } from '../task-nest-drop.service';
 import { CalendarExternalDropService } from '../../calendar-panel/calendar-external-drop.service';
+import { SidebarProjectDropTargetService } from '../../../core-ui/magic-side-nav/sidebar-project-drop-target.service';
+import { SidebarProjectDropService } from '../../../core-ui/magic-side-nav/sidebar-project-drop.service';
+import { TreeDropService } from '../tree-drop.service';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { LeaderTaskTableService } from '../leader-task-table.service';
@@ -160,6 +163,9 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   private readonly _nestDrop = inject(TaskNestDropService);
   // Constructed so list drags can land on the calendar column.
   private readonly _calendarDrop = inject(CalendarExternalDropService);
+  private readonly _sidebarDropTarget = inject(SidebarProjectDropTargetService);
+  private readonly _sidebarProjectDrop = inject(SidebarProjectDropService);
+  private readonly _treeDrop = inject(TreeDropService);
   // Set inside a view's column: its lists order the view, not the open context.
   private readonly _viewTaskList = inject(VIEW_TASK_LIST, { optional: true });
   // Group drags place a selection in the open project's lists. A view's rows
@@ -175,6 +181,8 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   isHideDone = input(false);
   isHideAll = input(false);
   isSortingDisabled = input(false);
+  /** Central project tree/table only. Nested subtask lists inherit this. */
+  isTreeDropList = input(false);
 
   listId = input.required<TaskListId>();
   listModelId = input.required<ListModelId>();
@@ -233,6 +241,12 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     skipSelf: true,
   });
 
+  readonly isCentralTreeList = computed(
+    () =>
+      this.isTreeDropList() ||
+      (this.isSubTaskList() && !!this._ancestorList?.isCentralTreeList()),
+  );
+
   stripeMap = computed(() => {
     if (this.isSubTaskList() && this._ancestorList) {
       return this._ancestorList.stripeMap();
@@ -287,8 +301,15 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       performHapticFeedback('longPress');
     }
     this.multiDrag.start(task);
+    document.body.classList.add('is-task-dragging');
+    document.body.classList.add('is-dragging');
+    this._sidebarDropTarget.start();
+    this._sidebarProjectDrop.beginDrag();
     const draggedIds =
       this.multiDrag.ids().length > 1 ? [...this.multiDrag.ids()] : [task.id];
+    if (this.isCentralTreeList()) {
+      this._treeDrop.beginDrag(draggedIds);
+    }
     this._nestDrop.start(draggedIds);
     // External schedule/tag drops remain single-task paths.
     this._scheduleExternalDragService.setActiveTask(task, event.source._dragRef);
@@ -302,6 +323,9 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   }
 
   onDragEnded(): void {
+    document.body.classList.remove('is-task-dragging');
+    document.body.classList.remove('is-dragging');
+    this._sidebarDropTarget.stop();
     this.multiDrag.finish();
     this._clearDragPointerTracking?.();
     this._scheduleExternalDragService.setActiveTask(null);
@@ -318,6 +342,9 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
           y: event.clientY,
         });
         this._nestDrop.trackPointer(event.clientX, event.clientY);
+        if (this.isCentralTreeList()) {
+          this._treeDrop.trackPointer(event.clientX, event.clientY);
+        }
       };
       window.addEventListener('pointermove', updatePointer, { passive: true });
       this._clearDragPointerTracking = (): void => {
@@ -548,6 +575,16 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     }
 
     if (this.multiDrag.isCancelled()) {
+      this._nestDrop.clear();
+      this._treeDrop.clear();
+      return;
+    }
+
+    if (
+      this.isCentralTreeList() &&
+      (this._treeDrop.wasHandled() || this._treeDrop.commit('cdk'))
+    ) {
+      this._scheduleExternalDragService.setCancelNextDrop(true);
       this._nestDrop.clear();
       return;
     }

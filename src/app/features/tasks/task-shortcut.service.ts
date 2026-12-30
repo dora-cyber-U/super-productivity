@@ -231,7 +231,9 @@ export class TaskShortcutService {
     // Basic task actions that work through component delegation
     if (
       !isContextMenuOpen &&
-      (checkKeyCombo(ev, keys.taskEditTitle) || ev.key === 'Enter')
+      (checkKeyCombo(ev, keys.taskEditTitle) ||
+        ev.key === 'Enter' ||
+        (ev.key === 'F2' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey))
     ) {
       this._handleTaskShortcut(focusedTaskId, 'focusTitleForEdit');
       ev.preventDefault();
@@ -645,22 +647,8 @@ export class TaskShortcutService {
     const cfg = this._configService.cfg();
     if (!cfg) return false;
 
-    if (checkKeyCombo(ev, cfg.keyboard.togglePlay) && this.isTimeTrackingEnabled()) {
-      // Check for selected task (e.g., from Schedule view)
-      const selectedId = this._taskService.selectedTaskId();
-      if (selectedId) {
-        const currentTaskId = this._taskService.currentTaskId();
-        if (currentTaskId === selectedId) {
-          // Already tracking this task - stop tracking
-          this._taskService.setCurrentId(null);
-        } else {
-          // Start tracking the selected task
-          this._taskService.setCurrentId(selectedId);
-        }
-      } else {
-        // Neither focused nor selected - use global toggle
-        this._taskService.toggleStartTask();
-      }
+    // Облік часу з клавіатури прибрано разом із кнопкою ▶.
+    if (checkKeyCombo(ev, cfg.keyboard.togglePlay)) {
       ev.preventDefault();
       return true;
     }

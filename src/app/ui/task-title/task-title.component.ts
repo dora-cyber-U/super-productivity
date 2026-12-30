@@ -54,8 +54,8 @@ export class TaskTitleComponent implements OnDestroy {
 
   private readonly _isMentionListShown = signal(false);
   readonly readonly = input<boolean>(false); // When true, disables editing and only displays the value
-  // First click on an unselected row should select the task, not open the editor.
-  readonly isClickToEdit = input<boolean>(true);
+  // Single click selects the row. Editing starts on double-click, F2, or Enter.
+  readonly isClickToEdit = input<boolean>(false);
 
   // Reset value only if user is not currently editing (prevents overwriting edits during sync)
   @Input() set resetToLastExternalValueTrigger(value: unknown) {
@@ -121,9 +121,9 @@ export class TaskTitleComponent implements OnDestroy {
     });
   }
 
-  // Click to enter edit mode or follow links.
-  // Using click (not mousedown) allows CDK drag-and-drop to work from the title:
-  // mousedown propagates → CDK tracks pointer → drag (≥5px) prevents click; click (<5px) enters edit mode.
+  // Single click never enters edit mode: it selects the row and opens the
+  // bottom pane. Double-click, F2, or Enter on the selected row starts editing.
+  // mousedown still propagates so a drag can start on the title text.
   @HostListener('click', ['$event'])
   onClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
@@ -151,6 +151,17 @@ export class TaskTitleComponent implements OnDestroy {
       return;
     }
 
+    event.stopPropagation();
+    this.focusInput();
+  }
+
+  @HostListener('dblclick', ['$event'])
+  onDblClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (isLinkTarget(target) || this.readonly() || target?.tagName === 'TEXTAREA') {
+      return;
+    }
+    event.preventDefault();
     event.stopPropagation();
     this.focusInput();
   }
@@ -223,6 +234,9 @@ export class TaskTitleComponent implements OnDestroy {
     let trigger: SubmitTrigger | null = null;
     if (ev.key === 'Escape') {
       trigger = 'escape';
+    } else if (ev.key === 'Enter' && ev.shiftKey) {
+      // Shift+Enter inserts a newline; Enter alone saves.
+      return;
     } else if (ev.key === 'Enter') {
       trigger = ev.ctrlKey || ev.metaKey ? 'modEnter' : 'enter';
     }
@@ -321,8 +335,7 @@ export class TaskTitleComponent implements OnDestroy {
   }
 
   private _sanitizeForEditing(value: string = ''): string {
-    // Newlines become spaces so a pasted or Enter-split title does not glue words.
-    return value?.replace(/\r\n|\r|\n/g, ' ').replace(/ {2,}/g, ' ');
+    return value?.replace(/\r\n|\r/g, '\n');
   }
 
   private _extractExternalValue(value: unknown): string | undefined {

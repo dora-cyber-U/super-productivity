@@ -866,14 +866,14 @@ export const renameTask = async (
     )
     .catch(() => {});
 
-  // Enter edit mode by dispatching a click event directly on the task-title element.
+  // Enter edit mode by dispatching a dblclick on the task-title element.
   // Using dispatchEvent avoids pointer-events:none and Playwright actionability issues.
   // Retry up to 3 times: Angular may still re-render the component briefly after
   // the animation class is removed, causing the click to not open edit mode.
   const taskTitle = task.locator('task-title').first();
   const textarea = client.page.locator('task-title textarea').first();
   for (let attempt = 0; attempt < 3; attempt++) {
-    await taskTitle.dispatchEvent('click');
+    await taskTitle.dispatchEvent('dblclick');
     try {
       await textarea.waitFor({ state: 'visible', timeout: 3000 });
       break;

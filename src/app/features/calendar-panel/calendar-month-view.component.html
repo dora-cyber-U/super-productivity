@@ -29,12 +29,18 @@
             [attr.data-cal-day]="cell.day"
             [class.is-today]="cell.isToday"
             [class.is-outside]="cell.isOutside"
+            [class.has-tasks]="cell.hasTasks"
+            [class.is-selected-due]="cell.isSelectedDue"
             [class.is-drop-target]="isDropTarget(cell.day)"
+            [class.is-drop-flash]="dropStay.flashTarget() === 'day:' + cell.day"
             (click)="onEmptyDayClick($event, cell.day)"
           >
             <button
               type="button"
               class="month-day-num"
+              [class.is-today]="cell.isToday"
+              [class.has-tasks]="cell.hasTasks"
+              [class.is-selected-due]="cell.isSelectedDue"
               (click)="onOpenDay(cell.day)"
               [attr.aria-current]="cell.isToday ? 'date' : null"
               [attr.aria-label]="

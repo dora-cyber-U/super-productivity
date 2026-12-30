@@ -60,6 +60,7 @@
           [class.is-outside]="cell.outside"
           [class.is-selected]="cell.selected"
           [class.is-today]="cell.today"
+          [class.has-tasks]="cell.hasTasks"
           (click)="pickDay(cell.day)"
         >
           {{ cell.num }}

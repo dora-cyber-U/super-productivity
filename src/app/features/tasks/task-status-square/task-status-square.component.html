@@ -11,14 +11,6 @@
   (click)="$event.stopPropagation()"
 >
   @switch (status()) {
-    @case ('in_progress') {
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <polygon points="8 5 19 12 8 19" />
-      </svg>
-    }
     @case ('postponed') {
       <svg
         viewBox="0 0 24 24"
@@ -84,12 +76,10 @@
             </svg>
           }
           @case ('in_progress') {
-            <svg
-              viewBox="0 0 24 24"
+            <span
+              class="status-half"
               aria-hidden="true"
-            >
-              <polygon points="8 5 19 12 8 19" />
-            </svg>
+            ></span>
           }
           @case ('postponed') {
             <svg

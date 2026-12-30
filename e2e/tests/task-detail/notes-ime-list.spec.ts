@@ -50,50 +50,47 @@ const readNotes = (page: Page): Promise<(string | undefined)[]> =>
     return Object.values(state?.tasks.entities ?? {}).map((task) => task!.notes);
   });
 
-test('confirming an IME candidate in a list keeps one item (plain notes)', async ({
-  page,
-  workViewPage,
-  taskPage,
-}) => {
-  await workViewPage.waitForTaskList();
-  await disableMarkdownFormatting(page);
-  await page.goto('/#/tag/TODAY/tasks');
-  await workViewPage.waitForTaskList();
-  await workViewPage.addTask('IME note');
-  await taskPage.openTaskDetail(taskPage.getTaskByText('IME note'));
+for (const isFullscreen of [false, true]) {
+  test(`confirming an IME candidate in a list keeps one item (${
+    isFullscreen ? 'fullscreen' : 'inline'
+  } plain notes)`, async ({ page, workViewPage, taskPage }) => {
+    await workViewPage.waitForTaskList();
+    await disableMarkdownFormatting(page);
+    await page.goto('/#/tag/TODAY/tasks');
+    await workViewPage.waitForTaskList();
+    await workViewPage.addTask('IME note');
+    await taskPage.openTaskDetail(taskPage.getTaskByText('IME note'));
 
-  const textarea = page.locator('task-body-window textarea.notes-editor');
-  await textarea.click();
-  // Replace the default notes template.
-  await textarea.fill('');
-  await page.keyboard.insertText('- ');
+    // Повноекранного редактора нотаток більше немає: обидва випадки пишуть у поле вікна.
+    const textarea = page.locator('task-body-window textarea.notes-editor');
+    await textarea.click();
+    await textarea.fill('');
+    await page.keyboard.insertText('- ');
 
-  // Chromium's IME emulation: the Enter that confirms the candidate is a
-  // keydown with isComposing set, as with a real Japanese or Chinese IME.
-  // Send it raw so no newline is typed, then commit the candidate text.
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.imeSetComposition', {
-    text: '日本',
-    selectionStart: 2,
-    selectionEnd: 2,
-  });
-  for (const type of ['rawKeyDown', 'keyUp'] as const) {
-    await session.send('Input.dispatchKeyEvent', {
-      type,
-      key: 'Enter',
-      code: 'Enter',
-      windowsVirtualKeyCode: 13,
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.imeSetComposition', {
+      text: '日本',
+      selectionStart: 2,
+      selectionEnd: 2,
     });
-  }
-  await session.send('Input.insertText', { text: '日本' });
-  await session.detach();
-  await page.keyboard.insertText('のメモ');
-  await expect(textarea).toBeFocused();
+    for (const type of ['rawKeyDown', 'keyUp'] as const) {
+      await session.send('Input.dispatchKeyEvent', {
+        type,
+        key: 'Enter',
+        code: 'Enter',
+        windowsVirtualKeyCode: 13,
+      });
+    }
+    await session.send('Input.insertText', { text: '日本' });
+    await session.detach();
+    await page.keyboard.insertText('のメモ');
+    await expect(textarea).toBeFocused();
 
-  await textarea.blur();
-  await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
-  await flushPendingWrites(page);
-  await page.reload();
-  await workViewPage.waitForTaskList();
-  await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
-});
+    await textarea.blur();
+    await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
+    await flushPendingWrites(page);
+    await page.reload();
+    await workViewPage.waitForTaskList();
+    await expect.poll(() => readNotes(page)).toEqual(['- 日本のメモ']);
+  });
+}

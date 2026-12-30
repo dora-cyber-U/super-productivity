@@ -904,7 +904,15 @@ const _addOrphanedTasksToProjectLists = (
     if (!taskItem) {
       return false; // Skip orphaned IDs (already handled by _fixEntityStates)
     }
-    return !taskItem.parentId && !onProjectListsSet.has(tid) && taskItem.projectId;
+    if (!taskItem.projectId || onProjectListsSet.has(tid)) {
+      return false;
+    }
+    if (!taskItem.parentId) {
+      return true;
+    }
+    const parent = task.entities[taskItem.parentId];
+    // Підзадача іншого проєкту показується рядком свого проєкту.
+    return !!parent && parent.projectId !== taskItem.projectId;
   });
 
   // Group additions per project and splice them in with a single spread each.
@@ -1405,7 +1413,9 @@ const _setTaskProjectIdAccordingToParent = (
           if (!subTask) {
             throw new Error('Task data not found');
           }
-          if (subTask.projectId !== parentProjectId) {
+          // Порожній projectId підзадачі береться від батька. Інший чинний
+          // проєкт лишається: підзадача може належати не тому проєкту, що батько.
+          if (!subTask.projectId) {
             (subTask as TaskCopy).projectId = parentProjectId;
             summary.relationshipsFixed++;
           }
@@ -1428,7 +1438,9 @@ const _setTaskProjectIdAccordingToParent = (
           if (!subTask) {
             throw new Error('Archived Task data not found');
           }
-          if (subTask.projectId !== parentProjectId) {
+          // Порожній projectId підзадачі береться від батька. Інший чинний
+          // проєкт лишається: підзадача може належати не тому проєкту, що батько.
+          if (!subTask.projectId) {
             (subTask as TaskCopy).projectId = parentProjectId;
             summary.relationshipsFixed++;
           }
@@ -1451,7 +1463,9 @@ const _setTaskProjectIdAccordingToParent = (
           if (!subTask) {
             throw new Error('Old Archived Task data not found');
           }
-          if (subTask.projectId !== parentProjectId) {
+          // Порожній projectId підзадачі береться від батька. Інший чинний
+          // проєкт лишається: підзадача може належати не тому проєкту, що батько.
+          if (!subTask.projectId) {
             (subTask as TaskCopy).projectId = parentProjectId;
             summary.relationshipsFixed++;
           }

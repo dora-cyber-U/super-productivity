@@ -22,6 +22,7 @@ import { Section } from '../../section/section.model';
 import { CalendarExternalDropService } from '../../calendar-panel/calendar-external-drop.service';
 import { TaskNestService } from '../task-nest.service';
 import { TaskNestDropService } from '../task-nest-drop.service';
+import { TreeDropService } from '../tree-drop.service';
 import { DateService } from '../../../core/date/date.service';
 
 describe('TaskListComponent', () => {
@@ -150,6 +151,16 @@ describe('TaskListComponent', () => {
             start: () => undefined,
             trackPointer: () => undefined,
             consumeTarget: () => null,
+            clear: () => undefined,
+          },
+        },
+        {
+          provide: TreeDropService,
+          useValue: {
+            beginDrag: () => undefined,
+            trackPointer: () => undefined,
+            wasHandled: () => false,
+            commit: () => false,
             clear: () => undefined,
           },
         },

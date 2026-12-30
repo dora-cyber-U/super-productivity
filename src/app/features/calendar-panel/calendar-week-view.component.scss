@@ -21,9 +21,6 @@
   border-bottom: 1px solid var(--extra-border-color);
 }
 
-.week-day.is-today {
-  background: var(--calendar-today-header-bg);
-}
 
 .week-day.is-drop-target {
   outline: 2px dashed var(--c-primary);
@@ -53,7 +50,7 @@
 
 .date {
   font-size: 12px;
-  opacity: 0.75;
+  padding: 0 4px;
 }
 
 .week-day-tasks {

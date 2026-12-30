@@ -220,6 +220,21 @@ export class TaskBodyWindowComponent {
     this.notesDraft.set(value);
   }
 
+  /** Escape і Ctrl+Enter зберігають нотатку і повертають фокус до рядка. */
+  onNotesKeydown(ev: KeyboardEvent): void {
+    if (ev.key !== 'Escape' && !(ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey))) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.saveNotes();
+    (ev.target as HTMLTextAreaElement).blur();
+    const taskId = this.selectedTask()?.id;
+    if (taskId) {
+      document.getElementById(`t-${taskId}`)?.focus();
+    }
+  }
+
   saveNotes(): void {
     const taskId = this._notesTaskId;
     if (!taskId) {

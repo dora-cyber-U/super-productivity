@@ -1,57 +1,121 @@
+import { Locator, Page } from 'playwright/test';
+
 import { expect, test } from '../../fixtures/test.fixture';
-import { BODY_WINDOW_TITLE, fillNotes, notesEditor } from '../../utils/task-table';
+import { WorkViewPage } from '../../pages/work-view.page';
+import { markTaskDone } from '../../utils/task-table';
 
 test.describe('Task detail', () => {
-  test.use({ locale: 'en-US', timezoneId: 'UTC' });
+  test.use({ locale: 'en-US', timezoneId: 'UTC', viewport: { width: 480, height: 800 } });
 
-  test('opens the body window for the selected task', async ({
-    page,
-    workViewPage,
-    taskPage,
-  }) => {
+  const addAndOpenIncompleteTask = async (
+    workViewPage: WorkViewPage,
+    page: Page,
+  ): Promise<void> => {
     await workViewPage.waitForTaskList();
-    await workViewPage.addTask('detail task');
-    await taskPage.openTaskDetail(taskPage.getTaskByText('detail task'));
-
-    await expect(page.locator(BODY_WINDOW_TITLE)).toContainText('detail task');
-    await expect(page.locator('task-body-window.is-open')).toBeVisible();
-  });
-
-  test('saves notes typed in the body window', async ({
-    page,
-    workViewPage,
-    taskPage,
-  }) => {
-    await workViewPage.waitForTaskList();
-    await workViewPage.addTask('notes task');
-    const task = taskPage.getTaskByText('notes task');
-    await taskPage.openTaskDetail(task);
-
-    await fillNotes(page, 'saved from the body window');
-    await expect(notesEditor(page)).toHaveValue('saved from the body window');
-
-    await taskPage.openTaskDetail(task);
-    await expect(notesEditor(page)).toHaveValue('saved from the body window');
-  });
-
-  test('marks the open task done from the body window status square', async ({
-    page,
-    workViewPage,
-    taskPage,
-  }) => {
-    await workViewPage.waitForTaskList();
-    await workViewPage.addTask('done from body');
-    const task = taskPage.getTaskByText('done from body');
-    await taskPage.openTaskDetail(task);
-
-    await page.locator('task-body-window task-status-square .status-square').click();
+    await workViewPage.addTask('task');
     await page
-      .locator('.lt-status-menu button')
-      .filter({ hasText: /^(Done|Завершено)$/ })
+      .locator('task')
+      .filter({ hasText: 'task' })
+      .first()
+      .locator('.first-line')
       .click();
+    await expect(page.locator('task-detail-panel')).toBeVisible();
+  };
 
-    await expect(
-      page.locator('task.isDone').filter({ hasText: 'done from body' }),
-    ).toHaveCount(1);
+  const addAndOpenCompleteTask = async (
+    workViewPage: WorkViewPage,
+    page: Page,
+  ): Promise<void> => {
+    await workViewPage.waitForTaskList();
+    await workViewPage.addTask('task');
+    const task = page.locator('task').filter({ hasText: 'task' }).first();
+    await markTaskDone(task);
+    await task.locator('.first-line').click();
+    await expect(page.locator('task-detail-panel')).toBeVisible();
+  };
+
+  const findDateInfo = (page: Page, infoPrefix: string): Locator =>
+    page.locator('.edit-date-info').filter({ hasText: new RegExp(infoPrefix) });
+
+  const clearDateTimeInputs = async (page: Page): Promise<void> => {
+    const dateInput = page.getByRole('textbox', { name: 'Date' });
+    const timeInput = page.getByRole('combobox', { name: 'Time' });
+    await expect(dateInput).toHaveValue(/\S/);
+    await expect(timeInput).toHaveValue(/\S/);
+    await dateInput.fill('');
+    await dateInput.press('Tab');
+    await timeInput.fill('');
+    await timeInput.press('Tab');
+    await expect(dateInput).toHaveValue('');
+    await expect(timeInput).toHaveValue('');
+  };
+
+  test('should update created with a time change', async ({ page, workViewPage }) => {
+    await addAndOpenIncompleteTask(workViewPage, page);
+
+    const createdInfo = findDateInfo(page, 'Created');
+    const createdInfoText = await createdInfo.textContent();
+    await createdInfo.click();
+
+    const timeInput = page.getByRole('combobox', { name: 'Time' });
+    await timeInput.fill('11:59 PM');
+    await timeInput.press('Tab');
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(createdInfo).not.toHaveText(createdInfoText!);
+  });
+
+  test('should update completed with a date change', async ({ page, workViewPage }) => {
+    await addAndOpenCompleteTask(workViewPage, page);
+
+    const completedInfo = findDateInfo(page, 'Completed');
+    const completedInfoText = await completedInfo.textContent();
+    await completedInfo.click();
+
+    await page.locator('mat-datepicker-toggle button').first().click();
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await page.locator('mat-month-view button').first().click();
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(completedInfo).not.toHaveText(completedInfoText!);
+  });
+
+  test('should update completed with a time change', async ({ page, workViewPage }) => {
+    await addAndOpenCompleteTask(workViewPage, page);
+
+    const completedInfo = findDateInfo(page, 'Completed');
+    const completedInfoText = await completedInfo.textContent();
+    await completedInfo.click();
+
+    const timeInput = page.getByRole('combobox', { name: 'Time' });
+    await timeInput.fill('11:59 PM');
+    await timeInput.press('Tab');
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(completedInfo).not.toHaveText(completedInfoText!);
+  });
+
+  test('should prevent updating created with no datetime selection', async ({
+    page,
+    workViewPage,
+  }) => {
+    await addAndOpenIncompleteTask(workViewPage, page);
+
+    await findDateInfo(page, 'Created').click();
+    await clearDateTimeInputs(page);
+
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  test('should prevent updating completed with no datetime selection', async ({
+    page,
+    workViewPage,
+  }) => {
+    await addAndOpenCompleteTask(workViewPage, page);
+
+    await findDateInfo(page, 'Completed').click();
+    await clearDateTimeInputs(page);
+
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

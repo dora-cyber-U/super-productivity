@@ -28,8 +28,25 @@
   stroke-linejoin: round;
 }
 
+.status-square.is-in_progress {
+  border-color: var(--status-in-progress);
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    transparent 50% 100%
+  );
+}
+
 .status-square:hover {
   background: var(--row-hover);
+}
+
+.status-square.is-in_progress:hover {
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    var(--row-hover) 50% 100%
+  );
 }
 
 .status-label {

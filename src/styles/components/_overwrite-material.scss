@@ -542,16 +542,69 @@ body .mat-mdc-button-base .mat-icon {
 }
 
 .cdk-drop-list-dragging {
-  outline: 1px dashed var(--c-primary);
-  border-radius: 6px;
   cursor: grabbing;
 }
 
 .cdk-drop-list-receiving {
-  outline: 1px dashed var(--c-primary);
-  border-color: var(--c-primary);
+  outline: 1px dashed var(--accent);
+  border-color: var(--accent);
   border-radius: 6px;
   cursor: grabbing;
+}
+
+/* Sidebar project rows highlight only from the shared hit-test, never :hover. */
+body.is-task-dragging .project-task-drop.cdk-drop-list-receiving,
+body.is-dragging .project-task-drop.cdk-drop-list-receiving {
+  outline: none;
+}
+
+body.is-task-dragging .nav-link:hover,
+body.is-dragging .nav-link:hover,
+body.is-task-dragging .nav-child-link:hover,
+body.is-dragging .nav-child-link:hover,
+body.is-task-dragging nav-item .nav-link:hover,
+body.is-dragging nav-item .nav-link:hover {
+  background: transparent;
+}
+
+body.is-task-dragging nav-item .nav-link.active:hover,
+body.is-dragging nav-item .nav-link.active:hover {
+  background: var(--sidenav-item-active-bg);
+}
+
+.cdk-drag-placeholder,
+.cdk-drag-placeholder * {
+  color: transparent !important;
+}
+
+.lt-tree-drop-line {
+  position: fixed;
+  z-index: 10000;
+  height: 2px;
+  width: 180px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.lt-tree-drop-line::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+body.is-tree-drop-forbidden,
+body.is-tree-drop-forbidden * {
+  cursor: not-allowed !important;
+}
+
+body.is-task-dragging .mat-mdc-tooltip,
+body.is-task-dragging .mat-mdc-tooltip-panel {
+  display: none !important;
 }
 
 // MAT MENU
@@ -659,11 +712,34 @@ body.isVerticalActionBar .cdk-overlay-pane.mat-mdc-tooltip-panel {
   align-items: center !important;
 }
 
-// Shared calendar hover and focus overrides
+// Shared calendar hover and focus overrides. Синя рамка дня прибрана:
+// сьогодні й вибрана дата беруть спільні токени календаря.
+.mat-calendar-body-today:not(.mat-calendar-body-selected):not(
+    .mat-calendar-body-comparison-identical
+  ) {
+  border-color: var(--day-today-border) !important;
+  background: var(--day-today-bg) !important;
+  color: var(--day-today-text) !important;
+  font-weight: 700;
+}
+
+.mat-calendar-body-selected {
+  background: var(--day-selected) !important;
+  color: var(--text-color) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.mat-calendar-body-cell-content.mat-calendar-body-today.mat-calendar-body-selected {
+  background: var(--day-today-bg) !important;
+  color: var(--day-today-text) !important;
+  border-color: var(--day-today-border) !important;
+}
+
 .mat-calendar:not(.no-hover-effects) {
   .mat-calendar-body-cell:not(.mat-calendar-body-disabled):focus
     > .mat-calendar-body-cell-content {
-    outline: 2px solid color-mix(in srgb, var(--c-accent) 80%, transparent) !important;
+    outline: 2px solid var(--focus-ring) !important;
   }
 
   .mat-calendar-body-cell:not(.mat-calendar-body-disabled):hover

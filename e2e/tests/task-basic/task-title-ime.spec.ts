@@ -21,10 +21,10 @@ test('confirming an IME candidate with Enter keeps editing the task title', asyn
   await workViewPage.addTask('IME original');
   const [original] = await readTitles(page);
   const title = page.locator('task task-title .display-value');
-  await title.click();
+  await title.dblclick();
   const input = page.locator('task task-title textarea');
   if (!(await input.isVisible().catch(() => false))) {
-    await title.click();
+    await title.dblclick();
   }
   await input.click();
   await input.press('Control+A');

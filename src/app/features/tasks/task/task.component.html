@@ -19,11 +19,26 @@
       class="first-line"
     >
       @if (isLeaderTaskTable()) {
+        <span class="lt-select-cell">
+          <button
+            type="button"
+            class="lt-row-select"
+            [class.is-checked]="isMultiSelected()"
+            (click)="toggleRowSelect($event)"
+            [attr.aria-pressed]="isMultiSelected()"
+            [attr.aria-label]="T.F.TASK_TABLE.SELECT_ALL | translate"
+          ></button>
+        </span>
         <span
           class="lt-assignee"
           aria-hidden="true"
         >
           <mat-icon>person</mat-icon>
+        </span>
+        <span class="lt-status">
+          @if (!isTouchSelectionMode()) {
+            <task-status-square [task]="t"></task-status-square>
+          }
         </span>
       }
       <div
@@ -39,6 +54,7 @@
               @if (continues) {
                 <span
                   class="lt-tree-vline"
+                  [class.is-end]="!continues && isLastVisibleDescendant()"
                   [style.left.px]="$index * 20 + 25"
                 ></span>
               }
@@ -74,16 +90,6 @@
           ></done-toggle>
         }
 
-        @if (isInProgress()) {
-          <span
-            class="in-progress-indicator"
-            [matTooltip]="T.F.TASK_TABLE.IN_PROGRESS | translate"
-            [attr.aria-label]="T.F.TASK_TABLE.IN_PROGRESS | translate"
-          >
-            <mat-icon>play_arrow</mat-icon>
-          </span>
-        }
-
         <div class="title-and-tags-wrapper">
           @if (isLeaderTaskTable()) {
             @if (t.subTasks?.length) {
@@ -102,9 +108,6 @@
               ></span>
             }
           }
-          @if (isLeaderTaskTable() && !isTouchSelectionMode()) {
-            <task-status-square [task]="t"></task-status-square>
-          }
           @if (collapsedSubTaskCount(); as hiddenCount) {
             <span
               class="collapsed-subtask-count-badge"
@@ -116,7 +119,7 @@
           }
           @if (!isInSubTaskList() && t.parentId) {
             <div class="parent-title">
-              <div class="title">{{ parentTitle() }}</div>
+              <div class="title">↳ {{ parentTitle() }}</div>
             </div>
           }
 
@@ -125,7 +128,7 @@
             [resetToLastExternalValueTrigger]="t"
             [style.pointer-events]="isTouchActive() && t.title.length ? 'none' : 'auto'"
             [readonly]="isTouchSelectionMode()"
-            [isClickToEdit]="isSelected()"
+            [isClickToEdit]="false"
             #taskTitleEditEl
             (valueEdited)="updateTaskTitleIfChanged($event)"
             [value]="t.title"

@@ -20,6 +20,7 @@ import { T } from '../../t.const';
 import { PlannerActions } from '../planner/store/planner.actions';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { TaskService } from '../tasks/task.service';
+import { DropStayService } from '../tasks/drop-stay.service';
 import { SnackService } from '../../core/snack/snack.service';
 import {
   CALENDAR_DAY_DRAG_THRESHOLD_PX,
@@ -88,6 +89,7 @@ interface DayDragState {
 })
 export class CalendarDayViewComponent {
   private readonly _tasks = inject(TaskService);
+  readonly dropStay = inject(DropStayService);
   private readonly _dt = inject(DateTimeFormatService);
   private readonly _store = inject(Store);
   private readonly _injector = inject(Injector);

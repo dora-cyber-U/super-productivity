@@ -94,6 +94,13 @@
             @case (MenuTreeKind.PROJECT) {
               <div
                 class="project-task-drop"
+                [class.is-drop-flash]="
+                  dropStay.flashTarget() === 'project:' + node.data.project.id
+                "
+                [class.is-drop-target]="
+                  dropTarget.activeProjectId() === node.data.project.id
+                "
+                [attr.data-project-id]="node.data.project.id"
                 cdkDropList
                 projectTaskDrop
                 [projectTaskDrop]="node.data.project.id"
@@ -114,6 +121,21 @@
                   [attr.data-project-id]="node.data.project.id"
                   (clicked)="onChildClick(node)"
                 ></nav-item>
+                @if (dropTarget.activeProjectId() === node.data.project.id) {
+                  <svg
+                    class="project-drop-target-icon"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="15 10 20 15 15 20" />
+                    <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+                  </svg>
+                }
               </div>
             }
             @case (MenuTreeKind.TAG) {

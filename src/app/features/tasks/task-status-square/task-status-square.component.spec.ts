@@ -28,6 +28,18 @@ describe('TaskStatusSquareComponent', () => {
     expect(update).toHaveBeenCalledOnceWith('t1', { status: 'done', isDone: true });
   });
 
+  it('marks in progress with a half-filled square and no play triangle', () => {
+    fixture.componentRef.setInput('task', {
+      id: 't1',
+      isDone: false,
+      status: 'in_progress',
+    } as Task);
+    fixture.detectChanges();
+    const square = fixture.nativeElement.querySelector('.status-square') as HTMLElement;
+    expect(square.classList.contains('is-in_progress')).toBeTrue();
+    expect(square.querySelector('polygon')).toBeNull();
+  });
+
   it('writes one update when changing a done task to a note', () => {
     fixture.componentRef.setInput('task', {
       id: 't1',

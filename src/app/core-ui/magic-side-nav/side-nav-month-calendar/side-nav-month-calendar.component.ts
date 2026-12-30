@@ -12,6 +12,7 @@ import { LanguageService } from '../../../core/language/language.service';
 import { Router } from '@angular/router';
 import { LeaderTaskDayViewService } from '../../../features/tasks/leader-task-day-view.service';
 import { selectScheduledDayKeys } from '../../../features/tasks/store/scheduled-day.selectors';
+import { DropStayService } from '../../../features/tasks/drop-stay.service';
 
 interface CalendarCell {
   day: string;
@@ -34,6 +35,7 @@ export class SideNavMonthCalendarComponent {
   private readonly _dates = inject(DateService);
   private readonly _language = inject(LanguageService);
   readonly dayView = inject(LeaderTaskDayViewService);
+  readonly dropStay = inject(DropStayService);
   private readonly _router = inject(Router);
 
   private readonly _scheduledDays = toSignal(this._store.select(selectScheduledDayKeys), {

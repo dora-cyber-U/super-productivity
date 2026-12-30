@@ -55,7 +55,7 @@ test.describe('Detail Panel Focus Sync', () => {
     }).toPass({ timeout: 20000 });
   });
 
-  test('should open the body window when clicking a task row', async ({
+  test('should not open detail panel when clicking task if panel is closed', async ({
     page,
     workViewPage,
     taskPage,
@@ -66,6 +66,7 @@ test.describe('Detail Panel Focus Sync', () => {
     await workViewPage.addTask('No Panel Task B');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
+    // Клік по рядку таблиці відкриває вікно нотаток — це нова поведінка рядка.
     const taskA = taskPage.getTaskByText('No Panel Task A');
     await taskA.locator('.first-line').click();
 
@@ -73,7 +74,25 @@ test.describe('Detail Panel Focus Sync', () => {
     await expect(page.locator(BODY_WINDOW_TITLE)).toContainText(/No Panel Task A/);
   });
 
-  test('should keep focus in the task list after the body window switches', async ({
+  test('should move focus into detail panel when opening via ArrowRight', async ({
+    page,
+    workViewPage,
+    taskPage,
+  }) => {
+    await workViewPage.waitForTaskList();
+
+    await workViewPage.addTask('ArrowRight Focus Task');
+    await expect(taskPage.getAllTasks()).toHaveCount(1);
+
+    const task = taskPage.getTaskByText('ArrowRight Focus Task');
+    await task.focus();
+    await page.keyboard.press('ArrowRight');
+
+    await expect(page.locator(DETAIL_PANEL)).toBeVisible();
+    await expect(page.locator(BODY_WINDOW_TITLE)).toContainText(/ArrowRight Focus Task/);
+  });
+
+  test('should keep focus in task list after panel switches', async ({
     page,
     workViewPage,
     taskPage,

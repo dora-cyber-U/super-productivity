@@ -10,6 +10,7 @@
   class="all-day"
   [attr.data-cal-day]="day()"
   [class.is-drop-target]="isAllDayDropTarget()"
+  [class.is-drop-flash]="dropStay.flashTarget() === 'day:' + day()"
   [attr.aria-label]="T.F.CALENDAR_PANEL.ALL_DAY | translate"
   [attr.title]="
     isAllDayDropTarget() ? (T.F.CALENDAR_PANEL.DROP_ALL_DAY | translate) : null

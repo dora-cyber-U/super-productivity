@@ -19,6 +19,10 @@ import { isSameMonth } from './calendar-period.util';
 import { CalendarPeriodDrag, bindCalendarItemFocusRestore } from './calendar-period-drag';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { TaskService } from '../tasks/task.service';
+import { Store } from '@ngrx/store';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { DateService } from '../../core/date/date.service';
+import { DropStayService } from '../tasks/drop-stay.service';
 import { INBOX_PROJECT } from '../project/project.const';
 import { shiftDayStr } from './calendar-day.util';
 
@@ -29,6 +33,8 @@ export interface MonthCellView {
   dayNum: string;
   isToday: boolean;
   isOutside: boolean;
+  hasTasks: boolean;
+  isSelectedDue: boolean;
   visible: CalendarDayItem[];
   overflow: number;
   overlapIds: ReadonlySet<string>;
@@ -46,7 +52,22 @@ export class CalendarMonthViewComponent {
   private readonly _translate = inject(TranslateService);
   private readonly _schedule = inject(CalendarScheduleService);
   private readonly _tasks = inject(TaskService);
+  private readonly _store = inject(Store);
+  private readonly _date = inject(DateService);
+  readonly dropStay = inject(DropStayService);
+  private readonly _entities = this._store.selectSignal(selectTaskEntities);
   readonly selectedTaskId = this._tasks.selectedTaskId;
+  readonly selectedDueDay = computed(() => {
+    const id = this.selectedTaskId();
+    const task = id ? this._entities()[id] : undefined;
+    if (!task) {
+      return '';
+    }
+    if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+      return this._date.todayStr(task.dueWithTime);
+    }
+    return task.dueDay ?? '';
+  });
   private readonly _host = inject(ElementRef<HTMLElement>);
   private readonly _drag = new CalendarPeriodDrag(this._host, (item, from, to) =>
     this._schedule.moveItemToDay(
@@ -104,6 +125,8 @@ export class CalendarMonthViewComponent {
           dayNum: String(Number(view.day.slice(8))),
           isToday: view.day === today,
           isOutside: !isSameMonth(view.day, monthDay),
+          hasTasks: items.length > 0,
+          isSelectedDue: view.day === this.selectedDueDay(),
           visible: items.slice(0, MONTH_VISIBLE_ITEMS),
           overflow,
           overlapIds: markOverlappingIds(view.timed),

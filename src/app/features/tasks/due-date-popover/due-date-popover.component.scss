@@ -55,11 +55,6 @@ button {
   color: var(--text-secondary);
 }
 
-.day.is-selected,
-.day.is-today {
-  outline: 1px solid var(--c-primary);
-}
-
 input {
   width: 56px;
   border: 1px solid var(--border);

@@ -34,7 +34,7 @@ import { TaskService } from '../../features/tasks/task.service';
 import { LayoutService } from '../layout/layout.service';
 import { magicSideNavAnimations } from './magic-side-nav.animations';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { filter, take } from 'rxjs/operators';
+import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { ScheduleExternalDragService } from '../../features/schedule/schedule-week/schedule-external-drag.service';
 import { Log } from '../../core/log';
@@ -47,9 +47,16 @@ import { SwipeDirective } from '../../ui/swipe-gesture/swipe.directive';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../t.const';
+import { DropStayService } from '../../features/tasks/drop-stay.service';
+import { SidebarProjectDropService } from './sidebar-project-drop.service';
+import { logDndReject } from './dnd-debug';
 import { EdgeSwipeOpenDetector } from './edge-swipe-open';
 import { SideNavMonthCalendarComponent } from './side-nav-month-calendar/side-nav-month-calendar.component';
+import { CdkDropList } from '@angular/cdk/drag-drop';
+import { ProjectTaskDropDirective } from './project-task-drop.directive';
 import { LeaderTaskDayViewService } from '../../features/tasks/leader-task-day-view.service';
+import { SidebarProjectDropTargetService } from './sidebar-project-drop-target.service';
+import { tagIdFromPoint } from './sidebar-project-hit-test';
 
 // 56px = 24px icon + 16px (var(--s2)) padding on each side, so the left-aligned
 // nav icons sit centered in the collapsed rail.
@@ -63,16 +70,6 @@ const INITIAL_ENTER_ANIMATION_DURATION_MS = 425;
 // buffer is what keeps it from firing before the width has settled and clipping
 // the last of the collapse; the two numbers have to move together.
 const SIDENAV_WIDTH_ANIMATION_DURATION_MS = 425;
-
-/**
- * The element at a point, looking through tooltips: one shown by a button the
- * drag passed over (e.g. "Show/hide in sidebar") can sit on the nav item a task
- * is dropped on.
- */
-const elementUnderTooltips = (point: { x: number; y: number }): Element | null =>
-  document
-    .elementsFromPoint(point.x, point.y)
-    .find((el) => !el.closest('.mat-mdc-tooltip-panel')) ?? null;
 
 @Component({
   selector: 'magic-side-nav',
@@ -88,6 +85,8 @@ const elementUnderTooltips = (point: { x: number; y: number }): Element | null =
     CdkTrapFocus,
     TranslatePipe,
     SideNavMonthCalendarComponent,
+    CdkDropList,
+    ProjectTaskDropDirective,
   ],
   templateUrl: './magic-side-nav.component.html',
   styleUrl: './magic-side-nav.component.scss',
@@ -107,6 +106,9 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _sideNavConfigService = inject(MagicNavConfigService);
   private readonly _taskService = inject(TaskService);
+  readonly dropStay = inject(DropStayService);
+  readonly dropTarget = inject(SidebarProjectDropTargetService);
+  private readonly _projectDrop = inject(SidebarProjectDropService);
   private readonly _layoutService = inject(LayoutService);
   private readonly _dataInitStateService = inject(DataInitStateService);
   private readonly _router = inject(Router);
@@ -753,91 +755,54 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   }
 
   private _handlePointerUp(event: MouseEvent | TouchEvent): void {
-    const ids = [...this._multiDrag.ids()];
-    if (ids.length > 1) {
-      if (this._multiDrag.isCancelled()) return;
-      const position = getPointerPosition(event);
-      const projectId = position
-        ? elementUnderTooltips(position)
-            ?.closest('nav-item[data-project-id]')
-            ?.getAttribute('data-project-id')
-        : null;
-      if (projectId) {
-        this._externalDragService.setCancelNextDrop(true);
-        this._externalDragService
-          .activeDragRef()
-          ?.ended.pipe(take(1))
-          .subscribe(() => {
-            void this._multiDrag.moveToProject(projectId, ids);
-          });
-      }
-      return;
-    }
-    const draggedTask = this._externalDragService.activeTask();
-
-    // exclude recurring tasks
-    if (!draggedTask || draggedTask.repeatCfgId) {
-      return;
-    }
-
     const pointerPos = getPointerPosition(event);
     if (!pointerPos) {
+      logDndReject('NO_POINTER');
       return;
     }
-
-    const navItemElement = elementUnderTooltips(pointerPos)?.closest('nav-item');
-    if (!navItemElement) {
+    // Shared hit-test: icon, name text, padding and count all resolve the row.
+    const highlightedProjectId = this.dropTarget.syncFromPoint(
+      pointerPos.x,
+      pointerPos.y,
+    );
+    const draggedTask = this._externalDragService.activeTask();
+    const groupIds = this._multiDrag.ids();
+    // Ignore ordinary clicks: this listener is global for the drag registry.
+    if (!draggedTask && groupIds.length <= 1) {
       return;
     }
-
-    if (navItemElement.hasAttribute('data-project-id')) {
-      // Task is dropped on a project
-
-      // Exclude subtasks dragged on projects
-      if (draggedTask.parentId) {
-        return;
-      }
-
-      const projectId = navItemElement.getAttribute('data-project-id');
-      Log.debug('Task dropped on Project', { taskId: draggedTask.id, projectId });
-
-      // We do not want to change the order of the task list if we drop
-      // to a project or a tag in the main nav
-      // As there is no way to to cancel a cdk drag action properly,
-      // we mark the next drop action to be ignored
-      this._externalDragService.setCancelNextDrop(true);
-
-      // also we want the drag action to be finished, before we move the task
-      // to a different project, otherwise the drag action might throw an error,
-      // if the dom element is removed before the return animation has finished
-      const dragref = this._externalDragService.activeDragRef();
-      dragref?.ended.pipe(take(1)).subscribe(() => {
-        this._taskService.moveToProject(draggedTask, projectId!);
+    if (highlightedProjectId) {
+      this._projectDrop.handleProjectDrop({
+        source: 'pointerup',
+        projectId: highlightedProjectId,
+        task: draggedTask,
       });
-    } else if (navItemElement.hasAttribute('data-tag-id')) {
-      // Task is dropped on a tag
-      const tagId = navItemElement.getAttribute('data-tag-id');
-      Log.debug('Task dropped on Tag', { taskId: draggedTask.id, tagId });
-
-      this._externalDragService.setCancelNextDrop(true);
-
-      // Special case: "Today" tag means to schedule task for today
-      if (tagId === TODAY_TAG.id) {
-        this._taskService.addToToday(draggedTask);
-      } else {
-        if (!draggedTask.tagIds.includes(tagId!)) {
-          // tag not yet assigned to task, add it
-          this._taskService.updateTags(draggedTask, [...draggedTask.tagIds, tagId!]);
-        } else {
-          // tag already assigned to task, remove it
-          this._taskService.updateTags(
-            draggedTask,
-            draggedTask.tagIds.filter((t) => t !== tagId),
-          );
-        }
-      }
+      return;
     }
-
-    this._externalDragService.setActiveTask(null);
+    if (this._multiDrag.isCancelled()) {
+      logDndReject('ESCAPE');
+      return;
+    }
+    if (!draggedTask) {
+      logDndReject('NO_ACTIVE_TASK');
+      return;
+    }
+    const tagId = tagIdFromPoint(pointerPos.x, pointerPos.y);
+    if (!tagId) {
+      logDndReject('NO_PROJECT_HIT');
+      return;
+    }
+    Log.debug('Task dropped on Tag', { taskId: draggedTask.id, tagId });
+    this._externalDragService.setCancelNextDrop(true);
+    if (tagId === TODAY_TAG.id) {
+      this._taskService.addToToday(draggedTask);
+    } else if (!draggedTask.tagIds.includes(tagId)) {
+      this._taskService.updateTags(draggedTask, [...draggedTask.tagIds, tagId]);
+    } else {
+      this._taskService.updateTags(
+        draggedTask,
+        draggedTask.tagIds.filter((t) => t !== tagId),
+      );
+    }
   }
 }

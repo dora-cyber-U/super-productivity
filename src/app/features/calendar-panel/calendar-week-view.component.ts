@@ -18,7 +18,11 @@ import { markOverlappingIds } from './calendar-day-drag.util';
 import { CalendarPeriodDrag, bindCalendarItemFocusRestore } from './calendar-period-drag';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { TaskService } from '../tasks/task.service';
+import { Store } from '@ngrx/store';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { DateService } from '../../core/date/date.service';
 import { INBOX_PROJECT } from '../project/project.const';
+import { DropStayService } from '../tasks/drop-stay.service';
 
 @Component({
   selector: 'calendar-week-view',
@@ -32,7 +36,22 @@ export class CalendarWeekViewComponent {
   private readonly _translate = inject(TranslateService);
   private readonly _schedule = inject(CalendarScheduleService);
   private readonly _tasks = inject(TaskService);
+  private readonly _store = inject(Store);
+  private readonly _date = inject(DateService);
+  readonly dropStay = inject(DropStayService);
+  private readonly _entities = this._store.selectSignal(selectTaskEntities);
   readonly selectedTaskId = this._tasks.selectedTaskId;
+  readonly selectedDueDay = computed(() => {
+    const id = this.selectedTaskId();
+    const task = id ? this._entities()[id] : undefined;
+    if (!task) {
+      return '';
+    }
+    if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+      return this._date.todayStr(task.dueWithTime);
+    }
+    return task.dueDay ?? '';
+  });
   private readonly _host = inject(ElementRef<HTMLElement>);
   private readonly _drag = new CalendarPeriodDrag(this._host, (item, from, to) =>
     this._schedule.moveItemToDay(

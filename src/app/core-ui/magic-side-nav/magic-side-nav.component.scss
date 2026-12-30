@@ -9,6 +9,47 @@
 // to 0 width. The drawer simply won't appear when the user taps the menu.
 // Apply glass/blur/tint to `.nav-sidenav` (inner) instead. See velvet.css and
 // liquid-glass.css for the correct pattern.
+.project-task-drop {
+  position: relative;
+}
+
+.project-task-drop.is-drop-target {
+  background: var(--row-selected);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--task-border-radius);
+}
+
+.project-drop-target-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.project-task-drop.is-drop-flash {
+  animation: lt-drop-target-flash 800ms ease-out forwards;
+}
+
+@keyframes lt-drop-target-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-task-drop.is-drop-flash {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+}
+
 :host {
   --sidenav-width-expanded: var(--side-nav-width, 260px);
   --mobile-breakpoint: 768px;

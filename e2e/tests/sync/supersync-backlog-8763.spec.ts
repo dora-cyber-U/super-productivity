@@ -142,7 +142,7 @@ test.describe('@supersync #8763 backlog beyond one download pass', () => {
         await clientA.workView.addTask(seedTask);
         await clientA.sync.syncAndWait();
         const task = clientA.page.locator(`task:has-text("${seedTask}")`);
-        await task.locator('task-title').click();
+        await task.locator('task-title').dblclick();
         await task.locator('textarea').fill(updatedSeedTask);
         await clientA.page.keyboard.press('Tab');
         await expect(
