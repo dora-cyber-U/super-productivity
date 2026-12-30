@@ -17,16 +17,6 @@
     }}</mat-option>
   }
 
-  @if (appFeatures().isPlannerEnabled) {
-    <mat-option [value]="DefaultStartPage.Planner">{{
-      T.MH.PLANNER | translate
-    }}</mat-option>
-  }
-  @if (appFeatures().isSchedulerEnabled) {
-    <mat-option [value]="DefaultStartPage.Schedule">{{
-      T.MH.SCHEDULE | translate
-    }}</mat-option>
-  }
   @if (appFeatures().isBoardsEnabled) {
     <mat-option [value]="DefaultStartPage.Boards">{{
       T.MH.BOARDS | translate

@@ -253,16 +253,12 @@ export class ShortcutService {
       this._router.navigate(['/tag/' + TODAY_TAG.id + '/tasks']);
     } else if (checkKeyCombo(ev, keys.goToSettings)) {
       this._router.navigate(['/config']);
-    } else if (
-      checkKeyCombo(ev, keys.goToScheduledView) &&
-      this._configService.appFeatures().isSchedulerEnabled
-    ) {
-      this._router.navigate(['/schedule']);
-    } else if (
-      checkKeyCombo(ev, keys.goToPlanner) &&
-      this._configService.appFeatures().isPlannerEnabled
-    ) {
-      this._router.navigate(['/planner']);
+    } else if (checkKeyCombo(ev, keys.goToScheduledView)) {
+      // Сторінку розкладу прибрано з інтерфейсу.
+      return;
+    } else if (checkKeyCombo(ev, keys.goToPlanner)) {
+      // Сторінку планувальника прибрано з інтерфейсу.
+      return;
 
       // } else if (checkKeyCombo(ev, keys.goToDailyAgenda)) {
       //   this._router.navigate(['/daily-agenda']);

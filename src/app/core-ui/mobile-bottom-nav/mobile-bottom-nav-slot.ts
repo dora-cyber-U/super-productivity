@@ -34,7 +34,7 @@ export interface BottomNavPluginSlot {
 
 export type BottomNavSlotOption = BottomNavRouteSlot | BottomNavPluginSlot;
 
-export const DEFAULT_BOTTOM_NAV_SLOT: BottomNavRouteSlotId = 'planner';
+export const DEFAULT_BOTTOM_NAV_SLOT: BottomNavRouteSlotId = 'inbox';
 
 const PLUGIN_SLOT_PREFIX = 'plugin:';
 const VIEW_SLOT_PREFIX = 'view:';
@@ -46,14 +46,6 @@ export interface BottomNavSlotSources {
 }
 
 export const BOTTOM_NAV_SLOT_OPTIONS: readonly BottomNavRouteSlot[] = [
-  {
-    kind: 'route',
-    id: 'planner',
-    route: '/planner',
-    icon: NAV_SECTION_ICON.PLANNER,
-    labelKey: T.MH.PLANNER,
-    featureKey: 'isPlannerEnabled',
-  },
   {
     kind: 'route',
     id: 'inbox',
@@ -68,14 +60,6 @@ export const BOTTOM_NAV_SLOT_OPTIONS: readonly BottomNavRouteSlot[] = [
     icon: NAV_SECTION_ICON.BOARDS,
     labelKey: T.MH.BOARDS,
     featureKey: 'isBoardsEnabled',
-  },
-  {
-    kind: 'route',
-    id: 'schedule',
-    route: '/schedule',
-    icon: NAV_SECTION_ICON.SCHEDULE,
-    labelKey: T.MH.SCHEDULE,
-    featureKey: 'isSchedulerEnabled',
   },
   {
     kind: 'route',

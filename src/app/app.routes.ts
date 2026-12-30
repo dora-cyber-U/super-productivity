@@ -65,21 +65,13 @@ export const APP_ROUTES: Routes = [
   },
   {
     path: 'planner',
-    loadComponent: () => import('./routes/pages.routes').then((m) => m.PlannerComponent),
-    data: {
-      page: 'planner',
-      featureConfigKey: 'isPlannerEnabled',
-    },
-    canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
+    redirectTo: 'tag/TODAY/tasks',
+    pathMatch: 'full',
   },
   {
     path: 'schedule',
-    loadComponent: () => import('./routes/pages.routes').then((m) => m.ScheduleComponent),
-    data: {
-      page: 'schedule',
-      featureConfigKey: 'isSchedulerEnabled',
-    },
-    canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
+    redirectTo: 'tag/TODAY/tasks',
+    pathMatch: 'full',
   },
   {
     path: 'boards',
@@ -101,13 +93,8 @@ export const APP_ROUTES: Routes = [
   },
   {
     path: 'habits',
-    loadComponent: () =>
-      import('./routes/pages.routes').then((m) => m.HabitPageComponent),
-    data: {
-      page: 'habits',
-      featureConfigKey: 'isHabitsEnabled',
-    },
-    canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
+    redirectTo: 'tag/TODAY/tasks',
+    pathMatch: 'full',
   },
   {
     path: 'archived-projects',

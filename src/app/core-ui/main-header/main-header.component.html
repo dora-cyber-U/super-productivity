@@ -92,19 +92,7 @@
                reason these are not behind a tray on desktop. Below 600px they
                collapse into the single trigger pinned after this row, because
                the user may define any number of them. -->
-          @if (!hasCounterDropdown()) {
-            @for (
-              simpleCounter of enabledSimpleCounters();
-              track trackById($index, simpleCounter)
-            ) {
-              @if (!simpleCounter.isHideButton) {
-                <simple-counter-button
-                  [matTooltip]="simpleCounter.title"
-                  [simpleCounter]="simpleCounter"
-                ></simple-counter-button>
-              }
-            }
-          }
+          <!-- Лічильники звичок прибрані з шапки. Дані лічильників лишаються. -->
         </div>
 
         @if (isSyncIconEnabled()) {
@@ -176,7 +164,7 @@
       the tray was open would stop firing repeated-countdown reminders.
       `inert` holds the closed tray out of the tab order and the a11y tree.
     -->
-    @if (isDataLoaded() && hasCounterDropdown()) {
+    @if (false && isDataLoaded() && hasCounterDropdown()) {
       <div class="header-action-group secondary-action-group mobile-dropdown-wrapper">
         <button
           (click)="

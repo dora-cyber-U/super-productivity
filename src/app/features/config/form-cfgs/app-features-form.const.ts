@@ -27,39 +27,12 @@ export const APP_FEATURES_FORM_CFG: ConfigFormSection<AppFeaturesConfig> = {
   help: T.GCF.APP_FEATURES.HELP,
   items: [
     {
-      key: 'isPlannerEnabled',
-      type: 'slide-toggle',
-      templateOptions: {
-        label: T.GCF.APP_FEATURES.PLANNER,
-        description: T.GCF.APP_FEATURES.PLANNER_HINT,
-        icon: 'edit_calendar',
-      },
-    },
-    {
-      key: 'isSchedulerEnabled',
-      type: 'slide-toggle',
-      templateOptions: {
-        label: T.GCF.APP_FEATURES.SCHEDULE,
-        description: T.GCF.APP_FEATURES.SCHEDULE_HINT,
-        icon: 'schedule',
-      },
-    },
-    {
       key: 'isBoardsEnabled',
       type: 'slide-toggle',
       templateOptions: {
         label: T.GCF.APP_FEATURES.BOARDS,
         description: T.GCF.APP_FEATURES.BOARDS_HINT,
         icon: 'grid_view',
-      },
-    },
-    {
-      key: 'isHabitsEnabled',
-      type: 'slide-toggle',
-      templateOptions: {
-        label: T.GCF.APP_FEATURES.HABITS,
-        description: T.GCF.APP_FEATURES.HABITS_HINT,
-        icon: 'heart_check',
       },
     },
     TIME_TRACKING_SWITCH_FORM_ITEM,
