@@ -2929,4 +2929,41 @@ describe('dataRepair()', () => {
       expect(result.data.simpleCounter.ids).toEqual(['c1', 'c2']);
     });
   });
+
+  it('keeps a foreign subtask projectId and lists it on its own project', () => {
+    mock.task = {
+      ...mock.task,
+      ...fakeEntityStateFromArray([
+        {
+          ...DEFAULT_TASK,
+          id: 'parent',
+          title: 'parent',
+          projectId: FAKE_PROJECT_ID,
+          subTaskIds: ['child'],
+        },
+        {
+          ...DEFAULT_TASK,
+          id: 'child',
+          title: 'child',
+          parentId: 'parent',
+          projectId: INBOX_PROJECT.id,
+        },
+      ] as Partial<Task>[]),
+    } as TaskState;
+    mock.project.entities[FAKE_PROJECT_ID] = {
+      ...mock.project.entities[FAKE_PROJECT_ID]!,
+      taskIds: ['parent'],
+    };
+    mock.project.entities[INBOX_PROJECT.id] = {
+      ...mock.project.entities[INBOX_PROJECT.id]!,
+      taskIds: [],
+    };
+
+    const once = dataRepair(mock).data;
+    expect(once.task.entities['child']?.projectId).toBe(INBOX_PROJECT.id);
+    expect(once.project.entities[INBOX_PROJECT.id]?.taskIds).toContain('child');
+
+    const twice = dataRepair(once).data;
+    expect(twice.task.entities['child']?.projectId).toBe(INBOX_PROJECT.id);
+  });
 });

@@ -67,7 +67,8 @@ const syncProjectTaskIds = (
     ? (state[TASK_FEATURE_NAME].entities[parentId] as Task | undefined)?.projectId
     : undefined;
   const listedOnOwnProject =
-    !newIsSubTask || (!!newProjectId && parentProjectId !== newProjectId);
+    !newIsSubTask ||
+    (!!parentProjectId && !!newProjectId && parentProjectId !== newProjectId);
   const shouldRemoveFromOldProject =
     !!oldProjectId &&
     (oldProjectId !== newProjectId || (newIsSubTask && !listedOnOwnProject));
@@ -1162,6 +1163,7 @@ export const lwwUpdateMetaReducer: MetaReducer = (
           updatedEntity as unknown as Task,
           newProjectId,
           authFootprint,
+          oldProjectId,
         );
       } else {
         updatedState = syncProjectTaskIds(
