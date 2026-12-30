@@ -19,6 +19,7 @@ import {
   TaskWithSubTasks,
 } from '../task.model';
 import { TaskService } from '../task.service';
+import { TaskStatusSquareComponent } from '../task-status-square/task-status-square.component';
 import { isWontDoTask } from '../util/is-wont-do-task';
 import { expandFadeFastAnimation } from '../../../ui/animations/expand.ani';
 import { filterDoneTasks } from '../filter-done-tasks.pipe';
@@ -142,6 +143,7 @@ export interface DropModelDataForList {
     AsyncPipe,
     TranslatePipe,
     forwardRef(() => TaskComponent),
+    TaskStatusSquareComponent,
   ],
 })
 export class TaskListComponent implements OnDestroy, AfterViewInit {

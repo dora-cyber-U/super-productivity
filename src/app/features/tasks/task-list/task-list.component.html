@@ -66,18 +66,20 @@
       (cdkDragEnded)="onDragEnded()"
     >
       <ng-template cdkDragPreview>
-        @if (multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1) {
-          <div class="task-drag-icon-preview is-multi">
-            <mat-icon>assignment</mat-icon>
+        <div
+          class="task-drag-ghost"
+          [class.is-multi]="
+            multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1
+          "
+        >
+          <task-status-square [task]="task"></task-status-square>
+          <span class="task-drag-ghost-title">{{ task.title }}</span>
+          @if (multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1) {
             <span class="task-drag-icon-preview-count">{{
               '+' + (multiDrag.ids().length || multiDrag.selectionSize())
             }}</span>
-          </div>
-        } @else {
-          <div class="task-drag-icon-preview">
-            <mat-icon>assignment</mat-icon>
-          </div>
-        }
+          }
+        </div>
       </ng-template>
     </task>
   }
