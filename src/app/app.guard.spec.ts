@@ -302,6 +302,24 @@ describe('FeatureEnabledGuard', () => {
     expect(router.serializeUrl(result as UrlTree)).toBe('/');
   });
 
+  it('opens Kanban when Boards are disabled', async () => {
+    appFeatures$.next({
+      ...initialFeatures,
+      isBoardsEnabled: false,
+    });
+    const resultPromise = firstValueFrom(
+      guard.canActivate(
+        {
+          data: { featureConfigKey: 'isBoardsEnabled' },
+          params: { boardId: 'KANBAN_DEFAULT' },
+        } as any,
+        {} as any,
+      ),
+    );
+    dataLoaded$.next(true);
+    expect(await resultPromise).toBeTrue();
+  });
+
   it('allows navigation when no feature key is provided', async () => {
     const resultPromise = firstValueFrom(runGuard());
 

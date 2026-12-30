@@ -37,7 +37,7 @@ test.describe('Keyboard Shortcuts', () => {
     const addTaskInput = page.locator(ADD_TASK_INPUT);
     await expect(addTaskInput).toHaveCount(0);
 
-    await page.keyboard.press('Shift+A');
+    await page.locator('.lt-add-btn').click();
     await expect(addTaskInput).toBeFocused();
   });
 
@@ -66,7 +66,7 @@ test.describe('Keyboard Shortcuts', () => {
     const addTaskInput = page.locator(ADD_TASK_INPUT);
     await expect(addTaskInput).toHaveCount(0);
 
-    await page.keyboard.press('Shift+V');
+    await page.locator('.lt-add-btn').click();
     await expect(addTaskInput).toBeFocused();
   });
 
@@ -85,14 +85,15 @@ test.describe('Keyboard Shortcuts', () => {
 
     const newerTask = taskPage.getTaskByText(newerTaskTitle);
     const olderTask = taskPage.getTaskByText(olderTaskTitle);
-    await newerTask.focus();
-    await expect(newerTask).toBeFocused();
-
-    await page.keyboard.press('j');
+    // Table order is oldest first, so J from the older row moves to the newer one.
+    await olderTask.focus();
     await expect(olderTask).toBeFocused();
 
-    await page.keyboard.press('k');
+    await page.keyboard.press('j');
     await expect(newerTask).toBeFocused();
+
+    await page.keyboard.press('k');
+    await expect(olderTask).toBeFocused();
   });
 
   test('should unfocus the current task with Escape', async ({
@@ -159,6 +160,6 @@ test.describe('Keyboard Shortcuts', () => {
 
     const detailPanel = page.locator(DETAIL_PANEL);
     await expect(detailPanel).toBeVisible();
-    await expect(detailPanel.locator('task-title')).toContainText(taskName);
+    await expect(detailPanel.locator('.task-title, task-title')).toContainText(taskName);
   });
 });

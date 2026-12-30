@@ -58,6 +58,7 @@ import { TaskInternalEffects } from '../features/tasks/store/task-internal.effec
 import { TaskRelatedModelEffects } from '../features/tasks/store/task-related-model.effects';
 import { TaskReminderEffects } from '../features/tasks/store/task-reminder.effects';
 import { TaskUiEffects } from '../features/tasks/store/task-ui.effects';
+import { NoteStatusRepairEffects } from '../features/tasks/store/note-status-repair.effects';
 import { RecentlyDeletedEffects } from '../features/tasks/recently-deleted/recently-deleted.effects';
 import { ShortSyntaxEffects } from '../features/tasks/store/short-syntax.effects';
 import { IS_ELECTRON } from '../app.constants';
@@ -161,6 +162,7 @@ import { ReducerFailureSnackEffects } from './meta/reducer-failure-snack.effects
       TaskRelatedModelEffects,
       TaskReminderEffects,
       TaskUiEffects,
+      NoteStatusRepairEffects,
       RecentlyDeletedEffects,
       ShortSyntaxEffects,
       TaskDueEffects,

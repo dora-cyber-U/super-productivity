@@ -389,7 +389,7 @@ describe('TaskMultiSelectService', () => {
       focusRow('d');
       expect(extend('down')).toBeNull();
       service.selectAllInListOfFocused();
-      expect(selected()).toEqual(['a', 'b', 'c', 'd']);
+      expect(selected()).toEqual(['a', 'b', 'b1', 'b2', 'c', 'd', 'e', 'f', 'g']);
     });
   });
 
@@ -430,10 +430,10 @@ describe('TaskMultiSelectService', () => {
       service.selectAllInListOfFocused();
       expect(selected()).toEqual(['p1', 'p2']);
     });
-    it('selects the direct rows of the focused list only', () => {
+    it('selects every visible table row, including expanded subtasks', () => {
       focusRow('c');
       service.selectAllInListOfFocused();
-      expect(selected()).toEqual(['a', 'b', 'c', 'd']);
+      expect(selected()).toEqual(['a', 'b', 'b1', 'b2', 'c', 'd', 'e']);
       expect(service.anchorId()).toBe('c');
     });
 
@@ -444,10 +444,10 @@ describe('TaskMultiSelectService', () => {
       expect(service.count()).toBe(0);
     });
 
-    it('selects sibling subtasks when a subtask is focused', () => {
+    it('selects every visible table row when a subtask is focused', () => {
       focusRow('b2');
       service.selectAllInListOfFocused();
-      expect(selected()).toEqual(['b1', 'b2']);
+      expect(selected()).toEqual(['a', 'b', 'b1', 'b2', 'c', 'd', 'e']);
     });
   });
 
@@ -581,6 +581,11 @@ describe('TaskMultiSelectService', () => {
       service.prune(new Set(['b', 'x']));
       expect(selected()).toEqual(['b']);
       expect(service.anchorId()).toBeNull();
+    });
+
+    it('selectVisible selects every given visible row', () => {
+      service.selectVisible(['a', 'b', 'c']);
+      expect(selected()).toEqual(['a', 'b', 'c']);
     });
 
     it('clear empties everything including a pending menu request', () => {

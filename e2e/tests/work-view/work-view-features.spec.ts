@@ -1,8 +1,8 @@
 import { test, expect } from '../../fixtures/test.fixture';
+import { markTaskDone } from '../../utils/task-table';
 
 const TASK = 'task';
 const TASK_TITLE = 'task task-title';
-const FIRST_TASK = 'task:first-of-type';
 const UNDONE_TASK_LIST = 'task-list[listmodelid="UNDONE"]';
 const DONE_TASK_LIST = 'task-list[listmodelid="DONE"]';
 const DONE_TASKS_SECTION = '.tour-doneList';
@@ -30,16 +30,10 @@ test.describe('Work View Features', () => {
     await expect(page.locator(TASK)).toHaveCount(2, { timeout: 5000 });
 
     // Mark first task as done
-    const firstTask = page.locator(FIRST_TASK);
+    const firstTask = page.locator(`${UNDONE_TASK_LIST} ${TASK}`).first();
     await firstTask.waitFor({ state: 'visible' });
 
-    // Hover over the task to show the done button
-    await firstTask.hover();
-
-    // Click the done button
-    const doneBtn = firstTask.locator('done-toggle');
-    await doneBtn.waitFor({ state: 'visible' });
-    await doneBtn.click();
+    await markTaskDone(firstTask);
 
     // Wait for task count in undone list to decrease
     await expect(page.locator(`${UNDONE_TASK_LIST} ${TASK}`)).toHaveCount(1, {
@@ -82,9 +76,10 @@ test.describe('Work View Features', () => {
     await workViewPage.addTask('Finished task');
     await expect(page.locator(TASK)).toHaveCount(2);
 
-    const finished = page.locator(TASK, { hasText: 'Finished task' });
-    await finished.hover();
-    await finished.locator('done-toggle').click();
+    const finished = page.locator(`${UNDONE_TASK_LIST} ${TASK}`, {
+      hasText: 'Finished task',
+    });
+    await markTaskDone(finished);
     await expect(page.locator(`${DONE_TASK_LIST} ${TASK}`)).toHaveCount(1);
 
     const doneHeader = page.locator('collapsible .collapsible-header', {
@@ -115,9 +110,10 @@ test.describe('Work View Features', () => {
     await workViewPage.addTask('Finished task');
     await expect(page.locator(TASK)).toHaveCount(2);
 
-    const finished = page.locator(TASK, { hasText: 'Finished task' });
-    await finished.hover();
-    await finished.locator('done-toggle').click();
+    const finished = page.locator(`${UNDONE_TASK_LIST} ${TASK}`, {
+      hasText: 'Finished task',
+    });
+    await markTaskDone(finished);
     await expect(page.locator(`${DONE_TASK_LIST} ${TASK}`)).toHaveCount(1);
 
     // sample every frame of the leave animation: while the panel is still on
@@ -174,18 +170,18 @@ test.describe('Work View Features', () => {
     await workViewPage.addTask('Fourth created');
     await expect(page.locator(TASK)).toHaveCount(4, { timeout: 5000 });
 
-    // Verify order (newest first)
+    // Table order is oldest first.
     await expect(page.locator('task:nth-of-type(1) task-title')).toContainText(
-      /Fourth created/,
+      /First created/,
     );
     await expect(page.locator('task:nth-of-type(2) task-title')).toContainText(
-      /Third created/,
-    );
-    await expect(page.locator('task:nth-of-type(3) task-title')).toContainText(
       /Second created/,
     );
+    await expect(page.locator('task:nth-of-type(3) task-title')).toContainText(
+      /Third created/,
+    );
     await expect(page.locator('task:nth-of-type(4) task-title')).toContainText(
-      /First created/,
+      /Fourth created/,
     );
   });
 

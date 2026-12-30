@@ -18,10 +18,55 @@
       (mouseleave)="isFirstLineHover = false"
       class="first-line"
     >
+      @if (isLeaderTaskTable()) {
+        <span class="lt-select-cell">
+          <button
+            type="button"
+            class="lt-row-select"
+            [class.is-checked]="isMultiSelected()"
+            (click)="toggleRowSelect($event)"
+            [attr.aria-pressed]="isMultiSelected()"
+            [attr.aria-label]="T.F.TASK_TABLE.SELECT_ALL | translate"
+          ></button>
+        </span>
+        <span
+          class="lt-assignee"
+          aria-hidden="true"
+        >
+          <mat-icon>person</mat-icon>
+        </span>
+        <span class="lt-status">
+          @if (!isTouchSelectionMode()) {
+            <task-status-square [task]="t"></task-status-square>
+          }
+        </span>
+      }
       <div
         class="title-and-left-btns-wrapper"
         (click)="titleBarClick($event)"
       >
+        @if (isLeaderTaskTable() && nestingLevel() > 0) {
+          <span
+            class="lt-tree-connectors"
+            aria-hidden="true"
+          >
+            @for (continues of ancestorContinues(); track $index) {
+              @if (continues) {
+                <span
+                  class="lt-tree-vline"
+                  [class.is-end]="!continues && isLastVisibleDescendant()"
+                  [style.left.px]="$index * 20 + 25"
+                ></span>
+              }
+            }
+            <span
+              class="lt-tree-elbow"
+              [class.is-last]="isLastSibling()"
+              [style.left.px]="(nestingLevel() - 1) * 20 + 25"
+              [style.width.px]="13"
+            ></span>
+          </span>
+        }
         @if (isTouchSelectionMode()) {
           <!-- Selection ring, not a checkmark: a check means done. -->
           <div
@@ -29,7 +74,7 @@
             [class.isOn]="isMultiSelected()"
             aria-hidden="true"
           ></div>
-        } @else {
+        } @else if (!isLeaderTaskTable()) {
           <done-toggle
             [isDone]="t.isDone"
             [isWontDo]="isWontDo()"
@@ -46,9 +91,35 @@
         }
 
         <div class="title-and-tags-wrapper">
+          @if (isLeaderTaskTable()) {
+            @if (t.subTasks?.length) {
+              <button
+                type="button"
+                class="lt-tree-toggle"
+                (click)="toggleSubTaskMode(); $event.stopPropagation()"
+                [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
+              >
+                {{ t._hideSubTasksMode === ShowSubTasksMode.HideAll ? '▸' : '▾' }}
+              </button>
+            } @else {
+              <span
+                class="lt-tree-toggle is-spacer"
+                aria-hidden="true"
+              ></span>
+            }
+          }
+          @if (collapsedSubTaskCount(); as hiddenCount) {
+            <span
+              class="collapsed-subtask-count-badge"
+              [attr.aria-label]="
+                T.F.TASK_TABLE.COLLAPSED_SUBTASKS | translate: { nr: hiddenCount }
+              "
+              >{{ hiddenCount }}</span
+            >
+          }
           @if (!isInSubTaskList() && t.parentId) {
             <div class="parent-title">
-              <div class="title">{{ parentTitle() }}</div>
+              <div class="title">↳ {{ parentTitle() }}</div>
             </div>
           }
 
@@ -57,12 +128,22 @@
             [resetToLastExternalValueTrigger]="t"
             [style.pointer-events]="isTouchActive() && t.title.length ? 'none' : 'auto'"
             [readonly]="isTouchSelectionMode()"
-            [isClickToEdit]="isSelected()"
+            [isClickToEdit]="false"
             #taskTitleEditEl
             (valueEdited)="updateTaskTitleIfChanged($event)"
             [value]="t.title"
             class="task-title"
           ></task-title>
+          @if (subtaskProjectChip(); as projectTitle) {
+            <button
+              type="button"
+              class="lt-project-chip"
+              [attr.title]="projectTitle"
+              (click)="openTaskProject($event)"
+            >
+              {{ projectTitle }}
+            </button>
+          }
 
           @if (t.tagIds?.length || t.projectId || t.repeatCfgId || t.issueId) {
             <!-- In a view, chips follow the view (like its cards), not the
@@ -285,6 +366,18 @@
             </button>
           }
 
+          @if (hasComment() && !isLeaderTaskTable()) {
+            <button
+              (click)="openNotesPanel()"
+              [matTooltip]="T.F.TASK_TABLE.HAS_COMMENT | translate"
+              [attr.aria-label]="T.F.TASK_TABLE.HAS_COMMENT | translate"
+              class="ico-btn task-comment-indicator-btn"
+              mat-icon-button
+            >
+              <mat-icon>comment</mat-icon>
+            </button>
+          }
+
           <div>
             @if (isShowToggleButton()) {
               <button
@@ -312,79 +405,97 @@
           <task-priority-indicator [priority]="p"></task-priority-indicator>
         }
       </div>
+      @if (isLeaderTaskTable()) {
+        <span class="lt-progress">
+          @if (progressBarState().visible) {
+            <span
+              class="task-progress-strip is-inline"
+              [attr.data-progress-tone]="progressBarState().tone"
+              role="progressbar"
+              [attr.aria-valuenow]="progressBarState().percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span
+                class="task-progress-strip-fill"
+                [style.width.%]="progressBarState().percent"
+              ></span>
+            </span>
+          }
+        </span>
+        <span
+          class="lt-due"
+          [class.is-overdue]="isDueOverdue()"
+        >
+          <button
+            type="button"
+            class="lt-due-text"
+            (click)="toggleDuePopover($event)"
+          >
+            {{ dueLabel() }}
+          </button>
+          @if (dueLabel()) {
+            <button
+              type="button"
+              class="lt-due-clear"
+              (click)="clearDue($event)"
+              [attr.aria-label]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+              [matTooltip]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+            >
+              ✕
+            </button>
+          }
+          @if (isDuePopoverOpen()) {
+            <due-date-popover
+              [task]="t"
+              (closed)="isDuePopoverOpen.set(false)"
+            ></due-date-popover>
+          }
+        </span>
+        <span class="lt-comment-slot">
+          @if (hasComment()) {
+            <button
+              type="button"
+              class="task-comment-indicator-btn"
+              (click)="openNotesPanel()"
+              [attr.aria-label]="T.F.TASK_TABLE.HAS_COMMENT | translate"
+            >
+              <mat-icon>comment</mat-icon>
+            </button>
+          }
+        </span>
+      }
     </div>
 
-    @if (isCurrent()) {
+    @let pb = progressBarState();
+    @if (pb.visible && !isLeaderTaskTable()) {
+      <div
+        class="task-progress-strip"
+        [attr.data-progress-tone]="pb.tone"
+        [matTooltip]="
+          pb.tone === 'red'
+            ? (T.F.TASK_TABLE.PROGRESS_OVERDUE | translate)
+            : pb.tone === 'yellow'
+              ? (T.F.TASK_TABLE.PROGRESS_AT_RISK | translate)
+              : ''
+        "
+        role="progressbar"
+        [attr.aria-valuenow]="pb.percent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div
+          class="task-progress-strip-fill"
+          [style.width.%]="pb.percent"
+        ></div>
+      </div>
+    }
+    @if (isCurrent() && !pb.visible) {
       <progress-bar
         [cssClass]="'bg-accent'"
         [progress]="progress()"
       ></progress-bar>
     }
-    @if (t.subTasks?.length || isAddSubtaskInputVisible()) {
-      <div class="sub-tasks">
-        @if (t.subTasks?.length) {
-          @let sp = subTaskProgress();
-          <button
-            (click)="toggleSubTaskMode()"
-            [title]="
-              sp
-                ? (T.F.TASK.CMP.SUB_TASK_PROGRESS
-                  | translate: { done: sp.done, total: sp.total })
-                : (T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate)
-            "
-            [attr.aria-label]="
-              sp
-                ? (T.F.TASK.CMP.SUB_TASK_PROGRESS
-                  | translate: { done: sp.done, total: sp.total })
-                : null
-            "
-            class="toggle-sub-tasks-btn ico-btn mat-elevation-z2"
-            color=""
-            mat-mini-fab
-          >
-            @if (t._hideSubTasksMode === ShowSubTasksMode.HideAll) {
-              <mat-icon>add</mat-icon>
-              @if (sp) {
-                <div class="progress-badge sub-task-progress-badge">
-                  {{ sp.done }}/{{ sp.total }}
-                </div>
-              }
-            } @else {
-              <mat-icon
-                [class.isHideDoneTasks]="
-                  t._hideSubTasksMode === ShowSubTasksMode.HideDone
-                "
-                >remove
-              </mat-icon>
-            }
-          </button>
-          <task-list
-            [@expandInOnly]
-            [isHideAll]="!!t._hideSubTasksMode"
-            [isHideDone]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
-            [isSubTaskList]="true"
-            [listModelId]="t.id"
-            [parentId]="t.id"
-            [tasks]="t.subTasks"
-            listId="SUB"
-          ></task-list>
-        }
-        @if (isAddSubtaskInputVisible()) {
-          <add-subtask-input
-            [@expandFade]
-            [parentId]="t.id"
-            (closed)="onAddSubtaskInputClosed($event)"
-          ></add-subtask-input>
-        }
-      </div>
-    }
-    <!-- Слот для рядка швидкого додавання підзадачі. Сам рядок монтує
-         features/quick-add (outlet у work-view), щоб tasks не імпортував
-         чужий UI. Порожній слот сховано стилем :empty. -->
-    <div
-      class="quick-add-subtask-host"
-      [attr.data-quick-add-parent]="t.id"
-    ></div>
     @if (isDragOver) {
       <div class="bgc-accent drag-over-msg">
         <mat-icon>add</mat-icon>
@@ -392,6 +503,60 @@
       </div>
     }
   </div>
+  <!-- Підзадачі стоять під рядком батька, а не всередині його рамки. -->
+  @if (
+    (t.subTasks?.length &&
+      (t._hideSubTasksMode !== ShowSubTasksMode.HideAll || table.hasActiveFilters())) ||
+    isAddSubtaskInputVisible()
+  ) {
+    <div class="sub-tasks">
+      @if (
+        t.subTasks?.length &&
+        (t._hideSubTasksMode !== ShowSubTasksMode.HideAll || table.hasActiveFilters())
+      ) {
+        <button
+          (click)="toggleSubTaskMode()"
+          [title]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
+          [attr.aria-label]="T.F.TASK.CMP.TOGGLE_SUB_TASK_VISIBILITY | translate"
+          class="toggle-sub-tasks-btn ico-btn mat-elevation-z2"
+          color=""
+          mat-mini-fab
+        >
+          <mat-icon
+            [class.isHideDoneTasks]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
+            >remove
+          </mat-icon>
+        </button>
+        <task-list
+          [@expandInOnly]
+          [isHideAll]="!!t._hideSubTasksMode && !table.hasActiveFilters()"
+          [isHideDone]="t._hideSubTasksMode === ShowSubTasksMode.HideDone"
+          [isSubTaskList]="true"
+          [nestingLevel]="nestingLevel() + 1"
+          [ancestorContinues]="childAncestorContinues()"
+          [parentProjectId]="t.projectId"
+          [listModelId]="t.id"
+          [parentId]="t.id"
+          [tasks]="t.subTasks"
+          listId="SUB"
+        ></task-list>
+      }
+      @if (isAddSubtaskInputVisible()) {
+        <add-subtask-input
+          [@expandFade]
+          [parentId]="t.id"
+          (closed)="onAddSubtaskInputClosed($event)"
+        ></add-subtask-input>
+      }
+    </div>
+  }
+  <!-- Слот для рядка швидкого додавання підзадачі. Сам рядок монтує
+         features/quick-add (outlet у work-view), щоб tasks не імпортував
+         чужий UI. Порожній слот сховано стилем :empty. -->
+  <div
+    class="quick-add-subtask-host"
+    [attr.data-quick-add-parent]="t.id"
+  ></div>
 </swipe-block>
 
 <!--*ngIf="isShowContextMenu"-->
@@ -423,7 +588,7 @@
             mat-menu-item
           >
             <select-option-row
-              [title]="project.title"
+              [title]="projectLabel(project)"
               [icon]="project.icon"
               [defaultIcon]="DEFAULT_PROJECT_ICON"
               [color]="$safeNavigationMigration(project.theme?.primary)"

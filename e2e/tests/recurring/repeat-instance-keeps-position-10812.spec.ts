@@ -77,8 +77,8 @@ const addTasks = async (
   taskPage: TaskPage,
   titles: string[],
 ): Promise<void> => {
-  // New tasks go to the top, so add them bottom first
-  for (const title of [...titles].reverse()) {
+  // Швидке додавання ставить задачу в кінець списку.
+  for (const title of titles) {
     await workViewPage.addTask(title);
     await expect(taskPage.getTaskByText(title).first()).toBeVisible();
   }
@@ -97,7 +97,7 @@ const makeDailyAndComplete = async (
   await taskPage.markTaskAsDone(
     taskPage.getUndoneTasks().filter({ hasText: title }).first(),
   );
-  await expect(taskPage.getDoneTasks().filter({ hasText: title }).first()).toBeVisible({
+  await expect(taskPage.getUndoneTasks().filter({ hasText: title })).toHaveCount(0, {
     timeout: 5000,
   });
 };

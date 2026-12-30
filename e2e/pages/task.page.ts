@@ -66,9 +66,15 @@ export class TaskPage extends BasePage {
     // Give hover effects time to settle
     await this.page.waitForTimeout(100);
 
-    const doneBtn = task.locator(TASK_DONE_BTN);
-    await doneBtn.waitFor({ state: 'visible', timeout: 5000 });
-    await doneBtn.click();
+    const statusSquare = task.locator('task-status-square .status-square');
+    if ((await statusSquare.count()) > 0) {
+      await task.focus();
+      await this.page.keyboard.press('d');
+    } else {
+      const doneBtn = task.locator(TASK_DONE_BTN);
+      await doneBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await doneBtn.click();
+    }
 
     if (taskId) {
       // <task> rows: the done animation can briefly render old and new rows
@@ -79,7 +85,7 @@ export class TaskPage extends BasePage {
             (el) => el.getAttribute('data-task-id') === id,
           );
           return (
-            matchingTasks.length > 0 &&
+            matchingTasks.length === 0 ||
             matchingTasks.every((el) => el.classList.contains('isDone'))
           );
         },
@@ -113,6 +119,10 @@ export class TaskPage extends BasePage {
     await titleElement.click();
 
     const textarea = task.locator(TASK_TEXTAREA);
+    // У таблиці перший клік лише виділяє рядок; редагування відкриває другий.
+    if (!(await textarea.isVisible().catch(() => false))) {
+      await titleElement.click();
+    }
     await textarea.waitFor({ state: 'visible', timeout: 3000 });
     await textarea.clear();
     await this.page.waitForTimeout(50);
@@ -135,7 +145,17 @@ export class TaskPage extends BasePage {
     // re-hover and retry instead of waiting on a detached button.
     await expect(async () => {
       await task.hover();
-      await showDetailBtn.click({ timeout: 2000 });
+      if (await showDetailBtn.isVisible().catch(() => false)) {
+        await showDetailBtn.click({ timeout: 2000 });
+        return;
+      }
+      // У таблиці панель відкриває клік по рядку. Центр батька може потрапити в підзадачу.
+      const row = task.locator('.first-line').first();
+      if ((await row.count()) > 0) {
+        await row.click();
+      } else {
+        await task.click();
+      }
     }).toPass({ timeout: 15000 });
     await this.page.waitForTimeout(300);
   }

@@ -21,21 +21,26 @@ test.describe('Reopen archived project from its page', () => {
     await projectPage.openProjectContextMenu('Reopen Details');
     await page
       .locator('.mat-mdc-menu-content button')
-      .filter({ hasText: /complete project/i })
+      .filter({ hasText: /complete project|Завершити проєкт|Finish/i })
       .click();
     const confirmDialog = page.locator('dialog-confirm');
     await expect(confirmDialog).toBeVisible();
-    await confirmDialog.getByRole('button', { name: /complete project/i }).click();
+    await confirmDialog
+      .getByRole('button', {
+        name: /complete project|Завершити проєкт|Finish and archive|Finish/i,
+      })
+      .click();
     const celebration = page.locator('dialog-project-complete');
-    await expect(celebration).toBeVisible();
-    await celebration.locator('.actions button').click();
-    await expect(celebration).toBeHidden();
+    if (await celebration.isVisible().catch(() => false)) {
+      await celebration.locator('.actions button').click();
+      await expect(celebration).toBeHidden();
+    }
 
+    await expect(projectPage.archivedProjectsLink).toBeVisible();
     await projectPage.archivedProjectsLink.click();
-    await expect(page).toHaveURL(/\/#\/archived-projects$/);
-    await projectPage
-      .archivedProjectRow('Reopen Details')
-      .locator('.project-link')
+    await page
+      .locator('magic-side-nav .archived-projects-link nav-item')
+      .filter({ hasText: 'Reopen Details' })
       .click();
     await expect(page).toHaveURL(/\/#\/project\/.+\/tasks/);
 

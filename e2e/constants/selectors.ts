@@ -30,7 +30,7 @@ export const cssSelectors = {
   ROUTE_WRAPPER: '.route-wrapper',
   BACKDROP: '.backdrop',
   MAIN: 'main',
-  PAGE_TITLE: 'main .page-title, .route-wrapper .page-title',
+  PAGE_TITLE: 'main .page-title, .route-wrapper .page-title, .lt-view-title',
 
   // ============================================================================
   // TASK SELECTORS
@@ -39,7 +39,7 @@ export const cssSelectors = {
   FIRST_TASK: 'task:first-child',
   SECOND_TASK: 'task:nth-child(2)',
   TASK_TITLE: 'task task-title',
-  TASK_DONE_BTN: 'done-toggle',
+  TASK_DONE_BTN: 'done-toggle, task-status-square .status-square',
   TASK_LIST: 'task-list',
   TASK_TEXTAREA: 'task textarea',
   SUB_TASKS_CONTAINER: '.sub-tasks',
@@ -48,9 +48,9 @@ export const cssSelectors = {
   // ============================================================================
   // ADD TASK BAR SELECTORS
   // ============================================================================
-  ADD_TASK_INPUT: 'add-task-bar.global .main-input',
-  ADD_TASK_SUBMIT: '.e2e-add-task-submit',
-  ADD_BTN: '.tour-addBtn',
+  ADD_TASK_INPUT: 'textarea.e2e-quick-add-input',
+  ADD_TASK_SUBMIT: '.e2e-quick-add-submit',
+  ADD_BTN: 'work-view [data-testid="view-add-task"]',
   SWITCH_ADD_TO_BTN: '.switch-add-to-btn',
 
   // ============================================================================
@@ -121,7 +121,7 @@ export const cssSelectors = {
   // TASK DETAIL PANEL SELECTORS
   // ============================================================================
   RIGHT_PANEL: '.right-panel',
-  DETAIL_PANEL: 'task-detail-panel',
+  DETAIL_PANEL: 'task-detail-panel, task-body-window.is-open',
   DETAIL_PANEL_BTN: '.show-additional-info-btn',
   SCHEDULE_TASK_ITEM:
     'task-detail-item:has(mat-icon:text("alarm")), task-detail-item:has(mat-icon:text("today")), task-detail-item:has(mat-icon:text("schedule"))',

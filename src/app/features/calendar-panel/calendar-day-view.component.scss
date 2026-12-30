@@ -47,7 +47,8 @@
 }
 
 .day-name-header.is-today {
-  background: var(--calendar-today-header-bg);
+  background: var(--day-today-bg);
+  color: var(--day-today-text);
 }
 
 .all-day-list li {

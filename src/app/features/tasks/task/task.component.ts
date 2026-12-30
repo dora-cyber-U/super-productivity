@@ -17,11 +17,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { TaskService } from '../task.service';
+import { projectDisplayTitle } from '../../project/project-display-title';
+import { DropStayService } from '../drop-stay.service';
 import { TaskDuplicateService } from '../task-duplicate.service';
 import { VIEW_TASK_LIST } from '../view-task-list.token';
 import { TaskMultiSelectService } from '../task-multi-select.service';
 import { TaskNestDropService } from '../task-nest-drop.service';
+import { TreeDropService } from '../tree-drop.service';
 import { TaskNestService } from '../task-nest.service';
+import { LeaderTaskTableService } from '../leader-task-table.service';
 import { TaskMoveToProjectService } from '../task-move-to-project.service';
 import { isMultiSelectModifierEvent } from '../../../util/is-multi-select-modifier-event';
 import { Subscription } from 'rxjs';
@@ -43,7 +47,12 @@ import {
   ChecklistProgress,
   getChecklistProgress,
 } from '../../markdown-checklist/get-checklist-progress';
-import { getSubTaskProgress } from '../util/get-sub-task-progress';
+import { countNestedSubTasks } from '../util/count-nested-sub-tasks';
+import {
+  getTaskProgressBarState,
+  isTaskInProgress,
+  TaskProgressBarState,
+} from '../util/task-progress-bar.util';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { DoneToggleComponent } from '../../../ui/done-toggle/done-toggle.component';
 import { SwipeBlockComponent } from '../../../ui/swipe-block/swipe-block.component';
@@ -59,6 +68,8 @@ import {
 import { TaskAttachmentService } from '../task-attachment/task-attachment.service';
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { ProjectService } from '../../project/project.service';
+import { INBOX_PROJECT } from '../../project/project.const';
+import { Router } from '@angular/router';
 import { Project } from '../../project/project.model';
 import { DEFAULT_PROJECT_ICON } from '../../project/project.const';
 import { T } from '../../../t.const';
@@ -69,6 +80,7 @@ import {
   MatMenuTrigger,
 } from '@angular/material/menu';
 import { WorkContextService } from '../../work-context/work-context.service';
+import { WorkContextType } from '../../work-context/work-context.model';
 import { throttle } from '../../../util/decorators';
 import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
 import { openFullscreenMarkdownDialog } from '../../../ui/dialog-fullscreen-markdown/open-fullscreen-markdown-dialog';
@@ -95,9 +107,13 @@ import { DialogDeadlineComponent } from '../dialog-deadline/dialog-deadline.comp
 import { isDeadlineOverdue as isDeadlineOverdueFn } from '../util/is-deadline-overdue';
 import { isDeadlineApproaching as isDeadlineApproachingFn } from '../util/is-deadline-approaching';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
+import { DueDatePopoverComponent } from '../due-date-popover/due-date-popover.component';
+import { TaskStatusSquareComponent } from '../task-status-square/task-status-square.component';
+import { normalizeTaskStatus } from '../util/normalize-task-status';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../issue/issue.const';
 import {
+  countTaskDescendants,
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
 } from '../util/get-task-delete-confirm';
@@ -161,7 +177,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '[id]': 'taskIdWithPrefix()',
     '[attr.data-task-id]': 'task().id',
     '[tabindex]': '0',
-    '[class.isDone]': 'task().isDone',
+    '[class.isDone]': 'isShownDone()',
     '[class.isCurrent]': 'isCurrent()',
     '[class.isSelected]': 'isSelected()',
     '[class.isMultiSelected]': 'isMultiSelected()',
@@ -170,6 +186,11 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     '[class.hasNoSubTasks]': 'task().subTaskIds.length === 0',
     '[class.isDragReady]': 'isDragReady()',
     '[class.isOverdue]': 'isOverdue()',
+    '[class.isLeaderTaskTable]': 'isLeaderTaskTable()',
+    '[class.is-drop-flash]': 'dropStay.flashId() === task().id',
+    '[class.is-drop-stayed]': 'isDropStayed()',
+    '[class.isZebraOdd]': 'isZebraOdd()',
+    '[style.--lt-nest]': 'nestingLevel()',
     '(contextmenu)': 'onHostContextMenu($event)',
     '(mousedown)': 'onHostMouseDown($event)',
     '(click)': 'onHostClick($event)',
@@ -185,6 +206,8 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     MatMiniFabButton,
     forwardRef(() => TaskListComponent),
     TaskContextMenuComponent,
+    DueDatePopoverComponent,
+    TaskStatusSquareComponent,
     MatMenu,
     MatMenuContent,
     MatMenuItem,
@@ -213,18 +236,29 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _dateAdapter = inject(DateAdapter);
   private readonly _store = inject(Store);
   private readonly _projectService = inject(ProjectService);
+  private readonly _router = inject(Router);
   private readonly _taskFocusService = inject(TaskFocusService);
   private readonly _dateService = inject(DateService);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _menuTreeService = inject(MenuTreeService);
   private readonly _snackService = inject(SnackService);
   private readonly _translateService = inject(TranslateService);
+
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(
+      project,
+      this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+    );
+  }
   private readonly _datePipe = inject(LocaleDatePipe);
   private readonly _plannerService = inject(PlannerService);
   private readonly _addSubtaskInputService = inject(AddSubtaskInputService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
   private readonly _nestDrop = inject(TaskNestDropService);
+  private readonly _treeDrop = inject(TreeDropService);
   private readonly _nest = inject(TaskNestService);
+  readonly table = inject(LeaderTaskTableService);
+  readonly dropStay = inject(DropStayService);
   private readonly _taskMoveToProjectService = inject(TaskMoveToProjectService);
   private readonly _issueSyncState = inject(IssueSyncStateService);
 
@@ -235,6 +269,25 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   task = input.required<TaskWithSubTasks>();
   isBacklog = input<boolean>(false);
   isInSubTaskList = input<boolean>(false);
+  isLeaderTaskTable = input(false);
+  nestingLevel = input(0);
+  parentProjectId = input<string | null>(null);
+  isLastSibling = input(true);
+  ancestorContinues = input<readonly boolean[]>([]);
+  childAncestorContinues = computed(() => [
+    ...this.ancestorContinues(),
+    !this.isLastSibling(),
+  ]);
+  /** True when no visible row of this subtree follows this row. */
+  isLastVisibleDescendant = computed(() => {
+    if (!this.isLastSibling()) {
+      return false;
+    }
+    const task = this.task();
+    const hidden = task._hideSubTasksMode === HideSubTasksMode.HideAll;
+    return !task.subTasks?.length || (hidden && !this.table.hasActiveFilters());
+  });
+  isZebraOdd = input(false);
   showDoneAnimation = signal(false);
   showUndoneAnimation = signal(false);
 
@@ -242,11 +295,26 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isCurrent = computed(() => this._taskService.currentTaskId() === this.task().id);
   isWontDo = computed(() => isWontDoTask(this.task()));
   isSelected = computed(() => this._taskService.selectedTaskId() === this.task().id);
+  isDropStayed = computed(() => {
+    const id = this.task().id;
+    if (!this.dropStay.ids().includes(id)) {
+      return false;
+    }
+    const contextId = this.workContextService.activeWorkContextId;
+    return (
+      this.workContextService.activeWorkContextType === WorkContextType.PROJECT &&
+      !!contextId &&
+      this.task().projectId !== contextId
+    );
+  });
   // Part of the transient multi-selection (modifier click, Shift+Arrow, X,
   // Ctrl/Cmd+A, touch tap in selection mode).
   // One O(1) Set lookup per row per selection change; see TaskMultiSelectService.
   isMultiSelected = computed(() => this._multiSelect.selectedIds().has(this.task().id));
-  isNestTarget = computed(() => this._nestDrop.targetId() === this.task().id);
+  isNestTarget = computed(() => {
+    const target = this._treeDrop.target();
+    return target?.kind === 'inside' && target.rowId === this.task().id;
+  });
   isTouchSelectionMode = this._multiSelect.isTouchSelectionMode;
   isShowCloseButton = computed(() => {
     // Only show close button when task is selected AND not on mobile (bottom panel)
@@ -260,6 +328,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     // suppress the redundant plain 'chat' notes indicator. The button is kept for
     // the 'close' (panel open) and 'update' (issue changed) states.
     if (this.checklistProgress() && this.toggleButtonIcon() === 'chat') {
+      return false;
+    }
+    // Колонка «Коментар» уже показує одну іконку; не дублюємо її кнопкою chat.
+    if (this.hasComment() && this.toggleButtonIcon() === 'chat') {
       return false;
     }
     // iCal and Plainspace mirror all their issue data into native task fields, so
@@ -298,6 +370,12 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   isRepeatTaskCreatedToday = computed(
     () => !!(this.task().repeatCfgId && this._dateService.isToday(this.task().created)),
   );
+  /** Закреслення лише для done/canceled. Замітка не закреслюється навіть із сирим isDone. */
+  isShownDone = computed(() => {
+    const status = normalizeTaskStatus(this.task());
+    return status === 'done' || status === 'canceled';
+  });
+
   isOverdue = computed(() => {
     const t = this.task();
     const todayStr = this.globalTrackingIntervalService.todayDateStr();
@@ -368,6 +446,93 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     return (t.timeEstimate && (t.timeSpent / t.timeEstimate) * 100) || 0;
   });
 
+  /** Статус «В роботі» (▶): активний таймер або вже є витрачений час на невиконаній задачі. */
+  isInProgress = computed<boolean>(() => isTaskInProgress(this.task(), this.isCurrent()));
+
+  /** Чи має задача текстовий коментар / нотатки для колонки «Коментар». */
+  hasComment = computed<boolean>(() => !!this.task().notes?.trim());
+
+  /** Короткий підпис строку для колонки «Строк». */
+  isDuePopoverOpen = signal(false);
+  isDueOverdue = computed(() => {
+    const t = this.task();
+    const status = normalizeTaskStatus(t);
+    if (status === 'done' || status === 'canceled' || status === 'note') {
+      return false;
+    }
+    const today = this.globalTrackingIntervalService.todayDateStr();
+    if (typeof t.dueWithTime === 'number' && t.dueWithTime > 0) {
+      return t.dueWithTime < Date.now();
+    }
+    return !!t.dueDay && t.dueDay < today;
+  });
+
+  toggleDuePopover(ev: Event): void {
+    ev.stopPropagation();
+    this.isDuePopoverOpen.update((open) => !open);
+  }
+
+  clearDue(ev: Event): void {
+    ev.stopPropagation();
+    this._store.dispatch(TaskSharedActions.unscheduleTask({ id: this.task().id }));
+    this.isDuePopoverOpen.set(false);
+  }
+
+  private _dueDayLabel(day: string, today: string): string {
+    if (day === today) {
+      return this._translateService.instant(T.F.TASK_TABLE.DATE_TODAY);
+    }
+    const todayDate = this._dateService.getLogicalTodayDate();
+    const tomorrow = new Date(todayDate);
+    tomorrow.setDate(todayDate.getDate() + 1);
+    const yesterday = new Date(todayDate);
+    yesterday.setDate(todayDate.getDate() - 1);
+    const toStr = (d: Date): string =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (day === toStr(tomorrow)) {
+      return this._translateService.instant(T.F.TASK_TABLE.DATE_TOMORROW);
+    }
+    if (day === toStr(yesterday)) {
+      return this._translateService.instant(T.F.TASK_TABLE.DATE_YESTERDAY);
+    }
+    const [y, m, d] = day.split('-').map(Number);
+    return this._datePipe.transform(
+      new Date(y, m - 1, d),
+      y !== todayDate.getFullYear() ? 'shortDate' : 'd MMM',
+    ) as string;
+  }
+
+  dueLabel = computed<string>(() => {
+    const t = this.task();
+    const today = this.globalTrackingIntervalService.todayDateStr();
+    if (typeof t.dueWithTime === 'number' && t.dueWithTime > 0) {
+      const d = new Date(t.dueWithTime);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const day = this._dateService.todayStr(t.dueWithTime);
+      return `${this._dueDayLabel(day, today)}, ${hh}:${mm}`;
+    }
+    if (t.dueDay) {
+      return this._dueDayLabel(t.dueDay, today);
+    }
+    return '';
+  });
+
+  /** Кольорова смужка прогресу: зелена (норма), жовта (< 24 год без старту), червона (прострочена). */
+  progressBarState = computed<TaskProgressBarState>(() => {
+    void this.globalTrackingIntervalService.todayDateStr();
+    return getTaskProgressBarState(this.task(), this.isCurrent(), Date.now());
+  });
+
+  /** Кількість схованих вкладених підзадач, коли батька згорнуто. */
+  collapsedSubTaskCount = computed<number>(() => {
+    const t = this.task();
+    if (t._hideSubTasksMode !== HideSubTasksMode.HideAll) {
+      return 0;
+    }
+    return countNestedSubTasks(t.subTasks);
+  });
+
   // Derived from the pair rather than rounded on its own — see the helper's doc. #9190
   subTaskTimeLeft = computed<number>(() =>
     getSubTaskTimeLeftForDisplay(this.task().subTasks),
@@ -377,14 +542,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   checklistProgress = computed<ChecklistProgress | null>(() =>
     getChecklistProgress(this.task().notes),
   );
-
-  // Done/total badge on the toggle while sub tasks are collapsed (null = not shown). #7057
-  subTaskProgress = computed<ChecklistProgress | null>(() => {
-    const t = this.task();
-    return t._hideSubTasksMode === HideSubTasksMode.HideAll
-      ? getSubTaskProgress(t.subTasks)
-      : null;
-  });
 
   isShowRemoveFromToday = computed(() => {
     return (
@@ -491,6 +648,19 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     return this._parentTaskTitle();
   });
 
+  private readonly _projectChipTitle = signal<string | null>(null);
+  /** Project name on a table row. Inbox tasks show «Вхідні», never «Inbox». */
+  subtaskProjectChip = computed(() => {
+    const t = this.task();
+    if (!this.isLeaderTaskTable()) {
+      return null;
+    }
+    if (!t.projectId || t.projectId === INBOX_PROJECT.id) {
+      return this._translateService.instant(T.G.INBOX_PROJECT_TITLE);
+    }
+    return this._projectChipTitle();
+  });
+
   isProjectMenuLoaded = signal(false);
 
   private _parentTitleEffect = effect((onCleanup) => {
@@ -503,6 +673,18 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     // Only subscribe when this task has a parentId and is NOT in a subtask list
     const sub = this._taskService.getByIdLive$(t.parentId).subscribe((parent) => {
       this._parentTaskTitle.set(parent?.title ?? null);
+    });
+    onCleanup(() => sub.unsubscribe());
+  });
+
+  private readonly _projectChipEffect = effect((onCleanup) => {
+    const t = this.task();
+    if (!this.isLeaderTaskTable() || !t.projectId || t.projectId === INBOX_PROJECT.id) {
+      this._projectChipTitle.set(null);
+      return;
+    }
+    const sub = this._projectService.getByIdLive$(t.projectId).subscribe((project) => {
+      this._projectChipTitle.set(project?.title ?? null);
     });
     onCleanup(() => sub.unsubscribe());
   });
@@ -582,6 +764,13 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
    * event reaches the host by bubbling, and the title has pointer-events off
    * on touch; real controls (links, buttons, inputs) keep their own behaviour.
    */
+  /** Клік по клітинці виділення додає або знімає рядок, не відкриваючи нотатки. */
+  toggleRowSelect(ev: MouseEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this._multiSelect.toggle(this.task().id);
+  }
+
   onHostClick(ev: MouseEvent): void {
     if (!this._isInnermostTaskFor(ev.target) || isInteractiveTarget(ev.target)) {
       return;
@@ -601,6 +790,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
         TaskDetailTargetPanel.Default,
         true,
       );
+      this._multiSelect.notePlainSelection(this.task().id);
       this.focusSelf();
       return;
     }
@@ -611,13 +801,26 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       this._multiSelect.toggle(id);
       return;
     }
-    if (this._taskService.selectedTaskId()) {
+    // focusin уже переносить selectedTaskId на клікнутий рядок, тож для
+    // першого Ctrl-кліку беремо рядок попереднього звичайного кліку.
+    const plainId = this._multiSelect.lastPlainSelectedId();
+    const previouslySelectedId =
+      plainId && plainId !== id ? plainId : this._taskService.selectedTaskId();
+    if (previouslySelectedId) {
       // The detail panel is single-task UI; close it on the first modifier click.
       this._taskService.setSelectedId(null);
     }
     if (ev.shiftKey) {
       this._multiSelect.selectRange(id, ev.ctrlKey || ev.metaKey);
     } else {
+      // Ctrl-клік після звичайного кліку додає раніше вибраний рядок.
+      if (
+        previouslySelectedId &&
+        previouslySelectedId !== id &&
+        !this._multiSelect.isActive()
+      ) {
+        this._multiSelect.toggle(previouslySelectedId);
+      }
       this._multiSelect.toggle(id);
     }
     this.focusSelf();
@@ -724,6 +927,15 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     window.clearTimeout(this._doneAnimationTimeout);
     this._touchListenerCleanups.forEach((fn) => fn());
     this._moveToProjectListSub?.unsubscribe();
+  }
+
+  openTaskProject(ev: Event): void {
+    ev.stopPropagation();
+    const projectId = this.task().projectId;
+    if (!projectId || projectId === INBOX_PROJECT.id) {
+      return;
+    }
+    void this._router.navigate(['/project', projectId, 'tasks']);
   }
 
   scheduleTask(): void {
@@ -841,7 +1053,12 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     ) {
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: getTaskDeleteConfirmData(this.task(), undefined, isNoLongerListed),
+          data: getTaskDeleteConfirmData(
+            this.task(),
+            undefined,
+            isNoLongerListed,
+            countTaskDescendants(this.task()),
+          ),
         })
         .afterClosed()
         .pipe(takeUntilDestroyed(this._destroyRef))
@@ -1391,6 +1608,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       return;
     }
     this._taskService.setSelectedId(this.task().id, TaskDetailTargetPanel.Default, true);
+    this._multiSelect.notePlainSelection(this.task().id);
     if (!(isTouchActive() && this.task().title.length)) {
       this.focusSelf();
     }

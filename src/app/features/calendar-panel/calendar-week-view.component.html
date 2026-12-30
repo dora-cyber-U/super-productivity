@@ -9,6 +9,8 @@
       [attr.data-cal-day]="dayView.day"
       [class.is-today]="dayView.day === today()"
       [class.is-drop-target]="isDropTarget(dayView.day)"
+      [class.is-drop-flash]="dropStay.flashTarget() === 'day:' + dayView.day"
+      (click)="onEmptyDayClick($event, dayView.day)"
     >
       <button
         type="button"
@@ -20,7 +22,13 @@
         "
       >
         <span class="weekday">{{ weekdayLabel(dayView.day) }}</span>
-        <span class="date">{{ dateLabel(dayView.day) }}</span>
+        <span
+          class="date"
+          [class.is-today]="dayView.day === today()"
+          [class.has-tasks]="dayView.allDay.length + dayView.timed.length > 0"
+          [class.is-selected-due]="dayView.day === selectedDueDay()"
+          >{{ dateLabel(dayView.day) }}</span
+        >
       </button>
       <ul class="week-day-tasks">
         @for (item of dayView.allDay; track item.id) {
@@ -73,6 +81,26 @@
           </li>
         }
       </ul>
+      @if (composerDay() === dayView.day) {
+        <form
+          class="day-composer"
+          (submit)="commitComposer(); $event.preventDefault()"
+        >
+          <input
+            type="text"
+            [attr.aria-label]="
+              T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: dayView.day }
+            "
+            [attr.placeholder]="
+              T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: dayView.day }
+            "
+            [ngModel]="composerTitle()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="composerTitle.set($event)"
+            (keydown.escape)="cancelComposer()"
+          />
+        </form>
+      }
     </section>
   }
 </div>

@@ -431,7 +431,7 @@ describe('TaskUiEffects', () => {
 
       expect(snackServiceMock.open).toHaveBeenCalled();
       const snackParams = snackServiceMock.open.calls.mostRecent().args[0] as SnackParams;
-      expect(snackParams.actionStr).toBe(T.G.UNDO);
+      expect(snackParams.actionStr).toBe(T.F.TASK.S.RESTORE);
       sub.unsubscribe();
     });
 
@@ -481,14 +481,14 @@ describe('TaskUiEffects', () => {
 
     it('points to Search, which still finds the deleted task', () => {
       expect(deletedSnackMsg(createMockTaskWithSubTasks({ title: 'Real task' }))).toBe(
-        T.F.TASK.S.DELETED_FIND_IN_SEARCH,
+        T.F.TASK.S.DELETED_SHORT,
       );
     });
 
     it('points to History when Search is turned off', () => {
       isSearchEnabled = false;
       expect(deletedSnackMsg(createMockTaskWithSubTasks({ title: 'Real task' }))).toBe(
-        T.F.TASK.S.DELETED_FIND_IN_HISTORY,
+        T.F.TASK.S.DELETED_SHORT,
       );
     });
 
@@ -500,7 +500,7 @@ describe('TaskUiEffects', () => {
             subTasks: [createMockTask({ id: 'sub', title: 'Real subtask' })],
           }),
         ),
-      ).toBe(T.F.TASK.S.DELETED_FIND_IN_SEARCH);
+      ).toBe(T.F.TASK.S.DELETED_WITH_SUBS_ONE);
     });
 
     it('gives no trash hint for a Plainspace task, which is not trashed', () => {
@@ -508,7 +508,7 @@ describe('TaskUiEffects', () => {
         deletedSnackMsg(
           createMockTaskWithSubTasks({ title: 'Shared', issueType: PLAINSPACE_TYPE }),
         ),
-      ).toBe(T.F.TASK.S.DELETED);
+      ).toBe(T.F.TASK.S.DELETED_SHORT);
     });
   });
 

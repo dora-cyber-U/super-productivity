@@ -8,6 +8,7 @@ import { undoTaskDeleteMetaReducer } from './undo-task-delete.meta-reducer';
 import { taskSharedCrudMetaReducer } from './task-shared-meta-reducers/task-shared-crud.reducer';
 import { taskBatchUpdateMetaReducer } from './task-shared-meta-reducers/task-batch-update.reducer';
 import { taskSharedLifecycleMetaReducer } from './task-shared-meta-reducers/task-shared-lifecycle.reducer';
+import { projectFinishArchiveMetaReducer } from './task-shared-meta-reducers/project-finish-archive.reducer';
 import { taskSharedSchedulingMetaReducer } from './task-shared-meta-reducers/task-shared-scheduling.reducer';
 import { taskSharedDeadlineMetaReducer } from './task-shared-meta-reducers/task-shared-deadline.reducer';
 import { projectSharedMetaReducer } from './task-shared-meta-reducers/project-shared.reducer';
@@ -143,6 +144,7 @@ export const META_REDUCERS: MetaReducer[] = [
   taskSharedCrudMetaReducer, // Add/update/delete with project & tag cleanup
   taskBatchUpdateMetaReducer, // Plugin API batch operations
   taskSharedLifecycleMetaReducer, // Archive/restore operations
+  projectFinishArchiveMetaReducer, // Завершення проєкту зберігає статуси і все дерево
   taskSharedSchedulingMetaReducer, // Due dates, times, TODAY_TAG management
   taskSharedDeadlineMetaReducer, // Deadline dates, times
 

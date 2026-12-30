@@ -75,7 +75,7 @@ test.describe('Recently deleted', () => {
     await expect(taskPage.getTaskByText(title)).toBeVisible();
     await deleteTaskViaContextMenu(page, title);
     // The delete message says where to look once Undo is gone.
-    await expect(page.getByText('Search still finds it for 30 days')).toBeVisible();
+    await expect(page.getByText('Task deleted')).toBeVisible();
     await expectRecentlyDeletedStoredCount(page, 1);
 
     await page.goto('/#/search');

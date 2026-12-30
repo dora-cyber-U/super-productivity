@@ -149,7 +149,7 @@
 }
 
 .sub-tasks {
-  margin: var(--s) var(--s) var(--s) var(--s3);
+  margin: var(--s-half) 0 var(--s-half) var(--s3);
   position: relative;
   border-left: 1px solid var(--task-border-color);
   padding-left: var(--s2);
@@ -321,4 +321,93 @@
 // be reached.
 :host.isTouchSelectionMode .all-controls-wrapper .ico-btn {
   pointer-events: none;
+}
+
+// Повні назви задач без обрізання в один рядок (LeaderTask table UX)
+.title-and-tags-wrapper {
+  .task-title,
+  ::ng-deep task-title .display-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Зелений індикатор статусу «В роботі» (▶) біля чекбокса
+.in-progress-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-right: 2px;
+  color: var(--color-success);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+  }
+}
+
+// Іконка наявного коментаря / нотаток у рядку таблиці
+.task-comment-indicator-btn {
+  color: var(--text-color-muted);
+  opacity: 0.9;
+
+  &:hover {
+    opacity: 1;
+    color: var(--c-accent);
+  }
+}
+
+// Тонка кольорова смужка прогресу під рядком (як у LeaderTask)
+.task-progress-strip {
+  position: relative;
+  height: 2px;
+  margin: 1px var(--s) 0 var(--s4);
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text-color) 12%, transparent);
+  overflow: hidden;
+
+  .task-progress-strip-fill {
+    height: 100%;
+    border-radius: 1px;
+    transition:
+      width var(--transition-duration-s) ease,
+      background-color var(--transition-duration-s) ease;
+  }
+
+  &[data-progress-tone='green'] .task-progress-strip-fill {
+    background-color: var(--color-success);
+  }
+
+  &[data-progress-tone='yellow'] .task-progress-strip-fill {
+    background-color: var(--color-warning);
+  }
+
+  &[data-progress-tone='red'] .task-progress-strip-fill {
+    background-color: var(--color-danger);
+  }
+}
+
+// Бейдж кількості схованих підзадач на лівому краї рамки згорнутого батька
+.collapsed-subtask-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 16px;
+  height: 16px;
+  margin: 0 4px 0 0;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--column-header-border);
+  background: var(--surface-0);
+  color: var(--text-color-most-intense);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
 }

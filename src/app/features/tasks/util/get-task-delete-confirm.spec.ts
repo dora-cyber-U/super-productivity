@@ -21,11 +21,21 @@ describe('get-task-delete-confirm', () => {
 
   it('uses the plain message for a local task', () => {
     expect(getTaskDeleteConfirmData(localTask)).toEqual({
+      title: T.F.TASK.D_CONFIRM_DELETE.TITLE,
       okTxt: T.F.TASK.D_CONFIRM_DELETE.OK,
+      cancelTxt: T.G.CANCEL,
       message: T.F.TASK.D_CONFIRM_DELETE.MSG,
-      isFocusConfirm: true,
-      translateParams: { title: 'Local' },
+      isFocusConfirm: false,
+      isFocusCancel: true,
+      isDanger: true,
+      translateParams: { title: 'Local', count: 0 },
     });
+  });
+
+  it('adds the subtask line only when the task has subtasks', () => {
+    expect(getTaskDeleteConfirmData(localTask, 'Local', false, 2).message).toBe(
+      T.F.TASK.D_CONFIRM_DELETE.MSG_WITH_SUBS_FEW,
+    );
   });
 
   it('warns that a Plainspace task is deleted for everyone', () => {
@@ -37,6 +47,7 @@ describe('get-task-delete-confirm', () => {
   it('accepts a display title override (e.g. truncated)', () => {
     expect(getTaskDeleteConfirmData(plainspaceTask, 'Sh…').translateParams).toEqual({
       title: 'Sh…',
+      count: 0,
     });
   });
 

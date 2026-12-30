@@ -23,9 +23,13 @@ import { CdkDropList } from '@angular/cdk/drag-drop';
 import { AsyncPipe } from '@angular/common';
 import { DropListService } from '../../drop-list/drop-list.service';
 import { ProjectTaskDropDirective } from '../project-task-drop.directive';
+import { DropStayService } from '../../../features/tasks/drop-stay.service';
+import { SidebarProjectDropTargetService } from '../sidebar-project-drop-target.service';
 import { NavItem, NavRouteItem, NavTreeItem } from '../magic-side-nav.model';
 import { MagicNavConfigService } from '../magic-nav-config.service';
 import { T } from '../../../t.const';
+import { TranslateService } from '@ngx-translate/core';
+import { projectDisplayTitle } from '../../../features/project/project-display-title';
 import {
   MenuTreeKind,
   MenuTreeViewFolderNode,
@@ -37,6 +41,8 @@ import { MenuTreeService } from '../../../features/menu-tree/menu-tree.service';
 import { WorkContextType } from '../../../features/work-context/work-context.model';
 import { DEFAULT_PROJECT_ICON } from '../../../features/project/project.const';
 import { Project } from '../../../features/project/project.model';
+import { ProjectService } from '../../../features/project/project.service';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { isSingleEmoji } from '../../../util/extract-first-emoji';
 import { expandCollapseAni } from '../../../ui/tree-dnd/tree.animations';
 import { Log } from '../../../core/log';
@@ -87,6 +93,17 @@ export class NavListTreeComponent {
   private readonly _navConfigService = inject(MagicNavConfigService);
   private readonly _menuTreeService = inject(MenuTreeService);
   readonly dropListService = inject(DropListService);
+  readonly dropStay = inject(DropStayService);
+  readonly dropTarget = inject(SidebarProjectDropTargetService);
+  private readonly _projectService = inject(ProjectService);
+  private readonly _translateService = inject(TranslateService);
+
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(
+      project,
+      this._translateService.instant(T.G.INBOX_PROJECT_TITLE),
+    );
+  }
 
   item = input.required<NavTreeItem>();
   showLabels = input<boolean>(true);
@@ -115,6 +132,10 @@ export class NavListTreeComponent {
   readonly isArchivedProjectsLinkShown = computed(
     () => this.treeKind() === MenuTreeKind.PROJECT && this.archivedProjectsCount() > 0,
   );
+  readonly archivedProjects = toSignal(this._projectService.archived$, {
+    initialValue: [] as Project[],
+  });
+  readonly isArchiveSectionOpen = signal(false);
   // Off for the first render, so the lists and folders that are already open
   // appear without animating in on app start.
   readonly isAnimationEnabled = signal(false);

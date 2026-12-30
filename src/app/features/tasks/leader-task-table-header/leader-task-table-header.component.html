@@ -1,0 +1,479 @@
+<div class="lt-view-bar">
+  <button
+    type="button"
+    class="lt-add-btn"
+    data-testid="view-add-task"
+    (click)="openQuickAdd()"
+  >
+    + {{ T.F.TASK_TABLE.ADD | translate }}
+  </button>
+  <div class="lt-view-title">{{ viewTitle() }}</div>
+  <div class="lt-view-actions">
+    <a
+      class="lt-view-switch"
+      data-testid="open-kanban"
+      routerLink="/boards/KANBAN_DEFAULT"
+      aria-label="Kanban"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      >
+        <rect
+          x="3"
+          y="3"
+          width="5"
+          height="18"
+          rx="1"
+        />
+        <rect
+          x="10"
+          y="3"
+          width="5"
+          height="12"
+          rx="1"
+        />
+        <rect
+          x="17"
+          y="3"
+          width="5"
+          height="15"
+          rx="1"
+        />
+      </svg>
+    </a>
+    @if (!layout.isXs() && isSchedulePanelEnabled()) {
+      <button
+        type="button"
+        class="lt-util-btn"
+        [class.is-active]="layout.isShowScheduleDayPanel()"
+        (click)="layout.toggleScheduleDayPanel()"
+        [matTooltip]="T.MH.SCHEDULE | translate"
+        [attr.aria-label]="T.MH.SCHEDULE | translate"
+        [attr.aria-pressed]="layout.isShowScheduleDayPanel()"
+      >
+        <mat-icon>schedule</mat-icon>
+      </button>
+    }
+    @if (!layout.isXs() && isProjectNotesEnabled()) {
+      <button
+        type="button"
+        class="lt-util-btn"
+        [class.is-active]="layout.isShowNotes()"
+        (click)="layout.toggleNotes()"
+        [matTooltip]="T.MH.TOGGLE_SHOW_NOTES | translate"
+        [attr.aria-label]="T.MH.TOGGLE_SHOW_NOTES | translate"
+        [attr.aria-pressed]="layout.isShowNotes()"
+      >
+        <mat-icon>comment</mat-icon>
+      </button>
+    }
+    @if (showProjectMenu()) {
+      <button
+        type="button"
+        class="lt-util-btn"
+        [matMenuTriggerFor]="projectHeaderMenu.menu()"
+        [attr.aria-label]="T.MH.COMPLETE_PROJECT | translate"
+      >
+        <mat-icon>more_horiz</mat-icon>
+      </button>
+      <work-context-menu
+        #projectHeaderMenu
+        [contextId]="projectMenuId()"
+        [contextType]="WorkContextType.PROJECT"
+      ></work-context-menu>
+    }
+    <button
+      type="button"
+      class="lt-collapse-btn"
+      (click)="table.toggleFilterBar()"
+      [matTooltip]="T.F.TASK_TABLE.TOGGLE_FILTERS | translate"
+      [attr.aria-label]="T.F.TASK_TABLE.TOGGLE_FILTERS | translate"
+      [attr.aria-expanded]="table.isFilterBarVisible()"
+    >
+      <mat-icon>{{
+        table.isFilterBarVisible() ? 'expand_more' : 'chevron_right'
+      }}</mat-icon>
+    </button>
+  </div>
+</div>
+
+@if (table.isFilterBarVisible()) {
+  <div
+    class="lt-filter-bar"
+    role="toolbar"
+  >
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="funnelMenu"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_FUNNEL | translate"
+      [attr.aria-label]="T.F.TASK_TABLE.FILTER_FUNNEL | translate"
+    >
+      <mat-icon>filter_alt</mat-icon>
+    </button>
+    <mat-menu #funnelMenu="matMenu">
+      <button
+        mat-menu-item
+        (click)="table.resetFilters()"
+      >
+        {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setCompletion('incomplete')"
+      >
+        {{ T.F.TASK_TABLE.FILTER_ACTIVE | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setCompletion('completed')"
+      >
+        {{ T.F.TASK_TABLE.FILTER_COMPLETED | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="table.resetFilters()"
+      >
+        {{ T.F.TASK_TABLE.FILTER_RESET | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="soonAssignedToMe"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_ASSIGNED_TO_ME | translate"
+    >
+      <mat-icon>person</mat-icon>
+    </button>
+    <mat-menu #soonAssignedToMe="matMenu">
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{ T.F.TASK_TABLE.COMING_SOON | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="soonAssignedByMe"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_ASSIGNED_BY_ME | translate"
+    >
+      <mat-icon>assignment_ind</mat-icon>
+    </button>
+    <mat-menu #soonAssignedByMe="matMenu">
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{ T.F.TASK_TABLE.COMING_SOON | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="soonObserving"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_OBSERVING | translate"
+    >
+      <mat-icon>visibility</mat-icon>
+    </button>
+    <mat-menu #soonObserving="matMenu">
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{ T.F.TASK_TABLE.COMING_SOON | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="projectMenu"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_PROJECT | translate"
+      [class.is-active]="!!table.filters().projectId"
+    >
+      <mat-icon>folder</mat-icon>
+    </button>
+    <mat-menu #projectMenu="matMenu">
+      <button
+        mat-menu-item
+        (click)="table.setProjectId(null)"
+      >
+        {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+      </button>
+      @for (project of projects(); track project.id) {
+        <button
+          mat-menu-item
+          (click)="table.setProjectId(project.id)"
+        >
+          {{ projectLabel(project) }}
+        </button>
+      }
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="soonCategory"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_CATEGORY | translate"
+    >
+      <mat-icon>category</mat-icon>
+    </button>
+    <mat-menu #soonCategory="matMenu">
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{ T.F.TASK_TABLE.COMING_SOON | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="soonContact"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_CONTACT | translate"
+    >
+      <mat-icon>contacts</mat-icon>
+    </button>
+    <mat-menu #soonContact="matMenu">
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{ T.F.TASK_TABLE.COMING_SOON | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="dateMenu"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_DATE | translate"
+      [class.is-active]="table.filters().date !== 'all'"
+    >
+      <mat-icon>event</mat-icon>
+    </button>
+    <mat-menu #dateMenu="matMenu">
+      <button
+        mat-menu-item
+        (click)="setDate('all')"
+      >
+        {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setDate('today')"
+      >
+        {{ T.F.TASK_TABLE.DATE_TODAY | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setDate('overdue')"
+      >
+        {{ T.F.TASK_TABLE.DATE_OVERDUE | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setDate('upcoming')"
+      >
+        {{ T.F.TASK_TABLE.DATE_UPCOMING | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setDate('none')"
+      >
+        {{ T.F.TASK_TABLE.DATE_NONE | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="tagMenu"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_TAG | translate"
+      [class.is-active]="!!table.filters().tagId"
+    >
+      <mat-icon>label</mat-icon>
+    </button>
+    <mat-menu #tagMenu="matMenu">
+      <button
+        mat-menu-item
+        (click)="table.setTagId(null)"
+      >
+        {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+      </button>
+      @for (tag of tags(); track tag.id) {
+        <button
+          mat-menu-item
+          (click)="table.setTagId(tag.id)"
+        >
+          {{ tag.title }}
+        </button>
+      }
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="soonMarker"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_MARKER | translate"
+    >
+      <mat-icon>bookmark</mat-icon>
+    </button>
+    <mat-menu #soonMarker="matMenu">
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{ T.F.TASK_TABLE.COMING_SOON | translate }}
+      </button>
+    </mat-menu>
+
+    <button
+      type="button"
+      mat-icon-button
+      [matMenuTriggerFor]="statusMenu"
+      [matTooltip]="T.F.TASK_TABLE.FILTER_STATUS | translate"
+      [class.is-active]="table.filters().completion !== 'all'"
+    >
+      <mat-icon>rule</mat-icon>
+    </button>
+    <mat-menu #statusMenu="matMenu">
+      <button
+        mat-menu-item
+        (click)="setCompletion('all')"
+      >
+        {{ T.F.TASK_TABLE.FILTER_ALL | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setCompletion('incomplete')"
+      >
+        {{ T.F.TASK_TABLE.STATUS_INCOMPLETE | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setCompletion('inProgress')"
+      >
+        {{ T.F.TASK_TABLE.STATUS_IN_PROGRESS | translate }}
+      </button>
+      <button
+        mat-menu-item
+        (click)="setCompletion('completed')"
+      >
+        {{ T.F.TASK_TABLE.FILTER_COMPLETED | translate }}
+      </button>
+    </mat-menu>
+  </div>
+}
+
+<div
+  class="lt-col-header"
+  role="row"
+>
+  <div class="lt-col lt-col-select">
+    <button
+      type="button"
+      class="lt-select-all"
+      [class.is-checked]="allVisibleSelected()"
+      (click)="toggleSelectAll()"
+      [matTooltip]="
+        (allVisibleSelected() ? T.F.TASK_TABLE.DESELECT_ALL : T.F.TASK_TABLE.SELECT_ALL)
+          | translate
+      "
+      [attr.aria-label]="
+        (allVisibleSelected() ? T.F.TASK_TABLE.DESELECT_ALL : T.F.TASK_TABLE.SELECT_ALL)
+          | translate
+      "
+      [attr.aria-pressed]="allVisibleSelected()"
+    >
+      @if (allVisibleSelected()) {
+        <span aria-hidden="true">✓</span>
+      }
+    </button>
+  </div>
+  <button
+    type="button"
+    class="lt-col lt-col-assignee"
+    (click)="table.cycleSort('assignee')"
+    [matTooltip]="T.F.TASK_TABLE.COL_ASSIGNEE | translate"
+  >
+    <mat-icon>person</mat-icon>
+  </button>
+  <button
+    type="button"
+    class="lt-col lt-col-status"
+    (click)="table.cycleSort('status')"
+    [matTooltip]="T.F.TASK_TABLE.COL_STATUS | translate"
+    [attr.aria-label]="T.F.TASK_TABLE.COL_STATUS | translate"
+  >
+    {{ T.F.TASK_TABLE.COL_STATUS | translate }}
+    @if (table.sortColumn() === 'status') {
+      <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
+    }
+  </button>
+  <div class="lt-col lt-col-title">
+    <button
+      type="button"
+      class="lt-col-title-btn"
+      (click)="table.cycleSort('title')"
+    >
+      {{ T.F.TASK_TABLE.COL_TITLE | translate }}
+      @if (table.sortColumn() === 'title') {
+        <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
+      }
+    </button>
+    @if (table.isTitleSearchOpen()) {
+      <input
+        #titleSearchEl
+        class="lt-title-search"
+        type="search"
+        [value]="table.filters().titleQuery"
+        (input)="onTitleSearchInput($event)"
+        [attr.aria-label]="T.F.TASK_TABLE.SEARCH_TITLE | translate"
+      />
+    }
+    <button
+      type="button"
+      class="lt-search-toggle"
+      (click)="table.toggleTitleSearch()"
+      [matTooltip]="T.F.TASK_TABLE.SEARCH_TITLE | translate"
+      [attr.aria-label]="T.F.TASK_TABLE.SEARCH_TITLE | translate"
+    >
+      <mat-icon>search</mat-icon>
+    </button>
+  </div>
+  <span
+    class="lt-col lt-col-progress"
+    aria-hidden="true"
+  ></span>
+  <button
+    type="button"
+    class="lt-col lt-col-due"
+    (click)="table.cycleSort('due')"
+  >
+    {{ T.F.TASK_TABLE.COL_DUE | translate }}
+    @if (table.sortColumn() === 'due') {
+      <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
+    }
+  </button>
+  <button
+    type="button"
+    class="lt-col lt-col-comment"
+    (click)="table.cycleSort('comment')"
+    [matTooltip]="T.F.TASK_TABLE.COL_COMMENT | translate"
+  >
+    <mat-icon>sticky_note_2</mat-icon>
+    @if (table.sortColumn() === 'comment') {
+      <span class="lt-sort-ind">{{ table.sortDir() === 'asc' ? '▴' : '▾' }}</span>
+    }
+  </button>
+</div>

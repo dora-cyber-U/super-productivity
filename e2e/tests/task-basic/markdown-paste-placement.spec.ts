@@ -31,6 +31,16 @@ const state = (page: Page): Promise<RootShape> =>
     return result;
   });
 
+/** Стара панель лишається для вставки markdown; Shift+A перехоплює type-anywhere. */
+const openLegacyAddTaskBar = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    (
+      window as unknown as { __e2eTestHelpers: { showAddTaskBar: () => void } }
+    ).__e2eTestHelpers.showAddTaskBar();
+  });
+  await page.locator('add-task-bar.global .main-input').waitFor({ state: 'visible' });
+};
+
 for (const placement of ['top', 'bottom', 'backlog'] as const) {
   test(`Markdown paste respects add-bar ${placement} placement and keeps the family`, async ({
     page,
@@ -58,8 +68,11 @@ for (const placement of ['top', 'bottom', 'backlog'] as const) {
         },
       });
     }, projectId);
+    await openLegacyAddTaskBar(page);
     await page.locator('add-task-bar.global .switch-add-to-btn').click();
-    await workViewPage.addTask('Existing backlog sentinel', true, null);
+    const backlogInput = page.locator('add-task-bar.global .main-input');
+    await backlogInput.fill('Existing backlog sentinel');
+    await page.locator('add-task-bar.global .e2e-add-task-submit').click();
     await expect
       .poll(
         async () =>
@@ -68,6 +81,14 @@ for (const placement of ['top', 'bottom', 'backlog'] as const) {
       .toBe(1);
     const backlogSentinel = (await state(page)).projects.entities[projectId]
       .backlogTaskIds[0];
+    if (
+      !(await page
+        .locator('add-task-bar.global .main-input')
+        .isVisible()
+        .catch(() => false))
+    ) {
+      await openLegacyAddTaskBar(page);
+    }
     if (placement !== 'backlog') {
       await page.locator('add-task-bar.global .switch-add-to-btn').click();
     }

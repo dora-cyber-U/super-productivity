@@ -20,33 +20,17 @@ test('navigates across project group headers with configured task shortcuts', as
   await workViewPage.waitForTaskList();
   await expect(projectTask).toHaveCount(1);
   await expect(projectTask).toBeVisible();
-  await page.locator('.task-filter-btn').click();
-  await page.locator('.mat-mdc-menu-item', { hasText: 'Group By' }).click();
-  await page.locator('.mat-mdc-menu-item', { hasText: 'Project' }).last().click();
-  await page.keyboard.press('Escape');
+  await expect(taskPage.getTaskByText('Inbox task')).toBeVisible();
 
-  const groups = page.locator('work-view collapsible.is-group');
-  await expect(groups).toHaveCount(2);
-  const firstTask = groups.nth(0).locator('task').first();
-  const secondHeader = groups.nth(1).locator(':scope > .collapsible-header');
-  const secondTask = groups.nth(1).locator('task').first();
-  await firstTask.focus();
+  // Today is one flat table, so J/K walk the visible rows in display order.
+  const rows = page.locator('task-list.tour-undoneList task');
+  await expect(rows).toHaveCount(2);
+  const top = rows.nth(0);
+  const bottom = rows.nth(1);
+  await top.focus();
+  await expect(top).toBeFocused();
   await page.keyboard.press('j');
-  await expect(secondHeader).toBeFocused();
-  await page.keyboard.press('j');
-  await expect(secondTask).toBeFocused();
+  await expect(bottom).toBeFocused();
   await page.keyboard.press('k');
-  await expect(secondHeader).toBeFocused();
-  await page.keyboard.press('k');
-  await expect(firstTask).toBeFocused();
-
-  // A collapsed group still participates in navigation, but its tasks do not.
-  await secondHeader.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(secondHeader).toHaveAttribute('aria-expanded', 'false');
-  await expect(secondTask).toHaveCount(0);
-  await page.keyboard.press('k');
-  await expect(firstTask).toBeFocused();
-  await page.keyboard.press('j');
-  await expect(secondHeader).toBeFocused();
+  await expect(top).toBeFocused();
 });

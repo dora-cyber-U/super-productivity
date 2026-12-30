@@ -366,6 +366,7 @@
           "updated",
           "doneOn",
           "wontDoOn",
+          "status",
           "parentId",
           "repeatCfgId",
           "_hideSubTasksMode",

@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { safeIsVisible } from '../utils/element-helpers';
 
 export abstract class BasePage {
@@ -12,6 +12,17 @@ export abstract class BasePage {
     this.routerWrapper = page.locator('.route-wrapper');
     this.backdrop = page.locator('.backdrop');
     this.testPrefix = testPrefix;
+  }
+
+  /** Hide the reminder countdown banner so it cannot close the quick-add row. */
+  protected async hideReminderCountdownBanner(): Promise<void> {
+    const hideBtn = this.page
+      .locator('banner')
+      .getByRole('button', { name: /^(Hide|Приховати)$/i });
+    if (await hideBtn.isVisible().catch(() => false)) {
+      await hideBtn.click();
+      await hideBtn.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
   }
 
   /**
@@ -154,37 +165,26 @@ export abstract class BasePage {
 
     // Dismiss any blocking dialogs/overlays before interacting
     await this.ensureOverlaysClosed();
+    await this.hideReminderCountdownBanner();
 
-    const inputEl = this.page.locator('add-task-bar.global .main-input');
-
-    // Check if input is visible - if not, try clicking the add button
-    const isInputVisible = await inputEl
-      .first()
-      .isVisible()
-      .catch(() => false);
-    if (!isInputVisible) {
-      const addBtn = this.page.locator('.tour-addBtn');
-      // Wait for add button with longer timeout - it depends on config loading
-      await addBtn.waitFor({ state: 'visible', timeout: 20000 });
-      await addBtn.click();
-    }
-
-    // Ensure input is visible - Playwright auto-waits for actionability
-    const input = inputEl.first();
-    await input.waitFor({ state: 'visible', timeout: 10000 });
-
-    // Clear and fill input - Playwright handles waiting for interactability
-    await input.click();
-    await input.clear();
-    await input.fill(prefixedTaskName);
-
-    // Store the initial count before submission
     const initialCount = await this.page.locator('task').count();
     const expectedCount = initialCount + 1;
 
-    // Click submit button
-    const submitBtn = this.page.locator('.e2e-add-task-submit');
-    await submitBtn.click();
+    // The countdown banner can close the quick-add row between fill and submit.
+    await expect(async () => {
+      await this.hideReminderCountdownBanner();
+      const input = this.page.locator('textarea.e2e-quick-add-input').first();
+      if (!(await input.isVisible().catch(() => false))) {
+        const addBtn = this.page.locator('.lt-add-btn').first();
+        await addBtn.waitFor({ state: 'visible', timeout: 5000 });
+        await addBtn.click();
+      }
+      await input.waitFor({ state: 'visible', timeout: 5000 });
+      await input.click();
+      await input.fill(prefixedTaskName);
+      // Shift+Enter creates the task; plain Enter only inserts a newline.
+      await input.press('Shift+Enter', { timeout: 3000 });
+    }).toPass({ timeout: 15000 });
 
     // Check if a dialog appeared (e.g., create tag dialog)
     const dialogExists = await safeIsVisible(this.page.locator('mat-dialog-container'));
@@ -223,15 +223,14 @@ export abstract class BasePage {
     }
 
     if (!skipClose) {
-      // Close the add task bar by clicking the backdrop
-      // Use force: true to bypass element coverage checks (overlays may cover backdrop)
-      const backdropVisible = await safeIsVisible(this.backdrop);
-      if (backdropVisible) {
-        await this.backdrop.click({ force: true });
-        await this.backdrop.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {
-          // Non-fatal: backdrop might auto-hide
+      await this.page.keyboard.press('Escape');
+      await this.page
+        .locator('textarea.e2e-quick-add-input')
+        .first()
+        .waitFor({ state: 'hidden', timeout: 3000 })
+        .catch(() => {
+          // Рядок міг уже закритися.
         });
-      }
     }
   }
 }

@@ -24,14 +24,16 @@ const openFreshApp = async (page: Page): Promise<void> => {
 };
 
 const addTaskViaComposer = async (page: Page, title: string): Promise<void> => {
-  await page.locator('.tour-addBtn').click();
-  const composer = page.locator('add-task-bar.global');
-  const input = composer.locator('.main-input');
+  await page.locator('.lt-add-btn').click();
+  const input = page.locator('textarea.e2e-quick-add-input');
   await input.fill(title);
-  await input.press('Enter');
-  await expect(composer).toBeVisible();
+  await input.press('Shift+Enter');
+  await expect(input).toBeVisible();
   await input.press('Escape');
-  await expect(composer).toBeHidden();
+  await expect(input).toBeHidden();
+  if (await page.locator('task.isSelected').count()) {
+    await page.keyboard.press('Escape');
+  }
 };
 
 /** Adds the first task and waits for part 1's last tip with the tour offer. */
@@ -71,8 +73,8 @@ test.describe('Quick tour', () => {
     await expect(hint).toContainText('1 of 5');
 
     // 1: track time. Doing it shows ✓, then the chip moves on by itself.
-    await task.hover();
-    await task.locator('.start-task-btn').click();
+    await task.click();
+    await page.locator('.tour-playBtn').click();
     await expect(hint.locator('.ack')).toBeVisible();
     await expect(hint).toContainText('Break it down');
     await expect(hint).toContainText('2 of 5');
@@ -291,7 +293,15 @@ test.describe('Quick tour', () => {
       await expect(hint).toContainText('Swipe task left');
 
       // Part 1 on phones often ends with the task done: no task steps follow.
-      await page.locator('task').first().locator('done-toggle').tap();
+      await page
+        .locator('task')
+        .first()
+        .locator('task-status-square .status-square')
+        .evaluate((el: HTMLElement) => el.click());
+      await page
+        .locator('.lt-status-menu button')
+        .filter({ hasText: /^(Done|Завершено)$/ })
+        .evaluate((el: HTMLElement) => el.click());
       await expect(hint).toContainText('under ☰');
       // The chip slides after the done task; a tap mid-slide can miss (run 39889225439).
       await expect(hint.locator('.hint-container')).not.toHaveClass(/is-sliding/);

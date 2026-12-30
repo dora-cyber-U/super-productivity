@@ -1,0 +1,398 @@
+// Пласка таблиця LeaderTask: без карток, зебра, пунктирна сітка колонок.
+task.isLeaderTaskTable {
+  --lt-nest: 0;
+  margin: 0 !important;
+  border: 0;
+  background: var(--card-bg);
+
+  @media (max-width: 599px) {
+    --task-grid-cols: 22px 24px 24px minmax(0, 1fr) 72px;
+  }
+
+  &.isZebraOdd {
+    background: var(--lt-zebra-bg);
+  }
+
+  .box {
+    border: 0;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent;
+  }
+
+  &.isSelected .box,
+  &:focus .box {
+    outline: 1px solid var(--lt-selected-border);
+    outline-offset: -1px;
+    background: var(--lt-selected-bg);
+  }
+
+  .first-line {
+    display: grid;
+    grid-template-columns: var(--task-grid-cols);
+    align-items: center;
+    min-height: 28px;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .lt-assignee,
+  .lt-due,
+  .lt-comment-slot,
+  .lt-progress {
+    border-right: 1px dotted var(--grid-dot);
+    min-height: 28px;
+  }
+
+  .lt-select-cell {
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    border-right: 1px dotted var(--grid-dot);
+  }
+
+  .lt-row-select {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: 1px solid var(--text-color);
+    border-radius: 2px;
+    background: var(--card-bg);
+    cursor: pointer;
+  }
+
+  .lt-row-select.is-checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .lt-assignee {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-color-muted);
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  // Квадратик статусу стоїть на початку клітинки «Найменування».
+  // Окремої колонки чекбокса SP більше немає.
+  .title-and-left-btns-wrapper {
+    grid-column: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    position: relative;
+    padding-left: calc(var(--lt-nest, 0) * var(--tree-indent));
+    border-right: 1px dotted var(--grid-dot);
+  }
+
+  .lt-tree-connectors {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .lt-tree-vline,
+  .lt-tree-elbow::before {
+    position: absolute;
+    width: 1px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--tree-connector) 0 2px,
+      transparent 2px 3px
+    );
+  }
+
+  .lt-tree-vline {
+    top: 0;
+    bottom: 0;
+  }
+
+  .lt-tree-vline.is-end {
+    bottom: 50%;
+  }
+
+  .lt-tree-elbow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .lt-tree-elbow::before {
+    content: '';
+    left: 0;
+    top: 0;
+    bottom: 0;
+  }
+
+  .lt-tree-elbow.is-last::before {
+    /* Остання дитина: вертикаль від верху рядка лише до його центру. */
+    top: 0;
+    bottom: auto;
+    height: 50%;
+  }
+
+  .lt-tree-elbow::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: 1px;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--tree-connector) 0 2px,
+      transparent 2px 3px
+    );
+  }
+
+  .select-ring {
+    flex: 0 0 20px;
+    width: 20px;
+    justify-content: center;
+    margin: 0 !important;
+  }
+
+  task-status-square {
+    flex: 0 0 14px;
+    width: 14px;
+    margin: 0 4px 0 0;
+  }
+
+  .title-and-tags-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-left: 6px;
+  }
+
+  .in-progress-indicator {
+    display: none;
+  }
+
+  .lt-tree-toggle {
+    flex: 0 0 12px;
+    width: 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text-color-muted);
+    cursor: pointer;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .lt-tree-toggle.is-spacer {
+    cursor: default;
+  }
+
+  .lt-status {
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    border-right: 1px dotted var(--grid-dot);
+  }
+
+  .lt-progress {
+    grid-column: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+  }
+
+  .task-progress-strip.is-inline {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 3px;
+    margin: 0;
+  }
+
+  .lt-project-chip {
+    flex: 0 1 auto;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 4px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--text-color-muted);
+    font-size: 11px;
+    line-height: 16px;
+    cursor: pointer;
+  }
+
+  .all-controls-wrapper,
+  .time-wrapper,
+  tag-list,
+  .parent-title {
+    display: none;
+  }
+
+  .lt-due {
+    grid-column: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    border: 0;
+    border-right: 1px dotted var(--grid-dot);
+    background: transparent;
+    color: var(--text-color);
+    font-size: 12px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+
+  .lt-due.is-overdue .lt-due-text {
+    color: var(--status-overdue);
+  }
+
+  .lt-due-text,
+  .lt-due-clear {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .lt-due-text {
+    min-width: 48px;
+    min-height: 28px;
+    flex: 1 1 auto;
+    text-align: left;
+  }
+
+  .lt-due-clear {
+    opacity: 0;
+  }
+
+  &:hover .lt-due-clear,
+  .lt-due-clear:focus {
+    opacity: 1;
+  }
+
+  .lt-progress,
+  .lt-comment-slot {
+    @media (max-width: 599px) {
+      display: none;
+    }
+  }
+
+  .lt-due {
+    @media (max-width: 599px) {
+      grid-column: 5;
+    }
+  }
+
+  .lt-comment-slot {
+    grid-column: 7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 0;
+
+    button {
+      border: 0;
+      background: transparent;
+      color: var(--text-color-muted);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .sub-tasks {
+    margin: 0;
+    padding: 0;
+    border-left: 0;
+
+    // Nested lists keep drag padding in the default card layout. In the table
+    // that padding opens a gap between a parent, its children, and the next row.
+    task-list,
+    .task-list-inner {
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  .toggle-sub-tasks-btn:not(.is-row-toggle) {
+    display: none;
+  }
+}
+
+// Меню статусу рендериться в overlay, тому стилі глобальні.
+.lt-status-menu .mat-mdc-menu-item {
+  display: flex;
+  align-items: center;
+}
+
+.lt-status-menu .menu-glyph,
+.lt-status-menu .menu-check {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.lt-status-menu .menu-glyph {
+  margin-right: 8px;
+}
+
+.lt-status-menu .menu-label {
+  flex: 1 1 auto;
+}
+
+.lt-status-menu .menu-check {
+  margin-left: 8px;
+}
+
+.lt-status-menu svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lt-status-menu .status-half {
+  display: block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--status-in-progress);
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    transparent 50% 100%
+  );
+}

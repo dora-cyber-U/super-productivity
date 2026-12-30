@@ -93,7 +93,7 @@ test.describe('Convert task keeps own tags (#9651)', () => {
     await disableAnimations(page);
 
     // --- Direction 1: top-level → subtask keeps the own tag ---
-    const dragHandle = mover.locator('done-toggle').first();
+    const dragHandle = mover.locator('done-toggle, .first-line').first();
     const subRow = parent
       .locator('.sub-tasks task')
       .filter({ hasText: 'ExistingSub' })

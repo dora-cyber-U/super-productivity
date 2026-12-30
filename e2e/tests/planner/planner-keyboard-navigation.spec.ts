@@ -33,8 +33,9 @@ test.describe('Planner keyboard navigation', () => {
 
     await openPlanner(page);
 
-    const first = cardWithTitle(page, todaySecond);
-    const second = cardWithTitle(page, todayFirst);
+    // Planner Today cards follow the table: oldest first.
+    const first = cardWithTitle(page, todayFirst);
+    const second = cardWithTitle(page, todaySecond);
     const tomorrowFirst = cardWithTitle(page, tomorrowAllDay);
     const tomorrowSecond = cardWithTitle(page, tomorrowTimed);
     await expect(first).toBeVisible();
@@ -128,12 +129,13 @@ test.describe('Planner keyboard navigation', () => {
 
     const newerCard = cardWithTitle(page, newerTitle);
     const olderCard = cardWithTitle(page, olderTitle);
-    await newerCard.focus();
+    await olderCard.focus();
     await page.keyboard.press('j');
-    await expect(olderCard).toBeFocused();
-    await page.keyboard.press('k');
     await expect(newerCard).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(olderCard).toBeFocused();
 
+    await newerCard.focus();
     await page.keyboard.press('Backspace');
     await expect(page.locator('mat-dialog-container')).toBeVisible();
     await page.locator('[e2e="confirmBtn"]').click();
@@ -176,12 +178,12 @@ test.describe('Planner keyboard navigation', () => {
 
     const cards = selectableCards(page);
     await expect(cards).toHaveCount(2);
-    await expect(cards.nth(0)).toContainText(newerTitle);
+    await expect(cards.nth(0)).toContainText(olderTitle);
     await cards.nth(0).focus();
     await page.keyboard.press('Control+Shift+ArrowDown');
 
-    await expect(cards.nth(0)).toContainText(olderTitle);
-    await expect(cards.nth(1)).toContainText(newerTitle);
+    await expect(cards.nth(0)).toContainText(newerTitle);
+    await expect(cards.nth(1)).toContainText(olderTitle);
     await expect(cards.nth(1)).toBeFocused();
   });
 

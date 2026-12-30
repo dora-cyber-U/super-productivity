@@ -142,7 +142,7 @@ const trackUpdatePolls = (page: Page): (() => number) => {
 const renameTask = async (page: Page, title: string, newTitle: string): Promise<void> => {
   const row = page.locator('task').filter({ hasText: title }).first();
   const taskId = await row.getAttribute('data-task-id');
-  await row.locator('task-title').click();
+  await row.locator('task-title').dblclick();
   const textarea = page.locator(`task[data-task-id="${taskId}"] textarea`).first();
   await expect(textarea).toBeVisible();
   await textarea.fill(newTitle);

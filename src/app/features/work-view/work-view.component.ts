@@ -19,6 +19,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 
 import { TaskService } from '../tasks/task.service';
+import { DropStayService } from '../tasks/drop-stay.service';
+import { selectAllTasksWithSubTasks } from '../tasks/store/task.selectors';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
 import { expandAnimation, expandFadeAnimation } from '../../ui/animations/expand.ani';
@@ -97,7 +99,6 @@ import { CollapsibleComponent } from '../../ui/collapsible/collapsible.component
 import { SnackService } from '../../core/snack/snack.service';
 import { GlobalConfigService } from '../config/global-config.service';
 import { Store } from '@ngrx/store';
-import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { TODAY_TAG } from '../tag/tag.const';
 import { getEmptyStateHint } from './get-empty-state-hint';
 import { LS } from '../../core/persistence/storage-keys.const';
@@ -120,6 +121,10 @@ import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 import { QuickAddSurfaceDirective } from '../quick-add/quick-add-surface.directive';
 import { QuickAddRowComponent } from '../quick-add/quick-add-row/quick-add-row.component';
 import { QuickAddSubtaskOutletComponent } from '../quick-add/quick-add-subtask-outlet.component';
+import { LeaderTaskTableHeaderComponent } from '../tasks/leader-task-table-header/leader-task-table-header.component';
+import { mergeTodayTableTasks } from './merge-today-table-tasks';
+import { LeaderTaskDayViewService } from '../tasks/leader-task-day-view.service';
+import { selectScheduledTasksByDay } from '../tasks/store/scheduled-day.selectors';
 
 // Stable reference used as the toSignal initial value below so the deselect
 // effect can tell "the customized list hasn't emitted yet" apart from a
@@ -167,6 +172,7 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     QuickAddSurfaceDirective,
     QuickAddRowComponent,
     QuickAddSubtaskOutletComponent,
+    LeaderTaskTableHeaderComponent,
   ],
 })
 export class WorkViewComponent implements OnInit, OnDestroy {
@@ -297,7 +303,10 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   );
   /** Порядок видимого списку над рядком швидкого додавання (Q6). */
   visibleUndoneTaskIds = computed(() =>
-    this.customizedUndoneTasks().list.map((task) => task.id),
+    (this.dayView.selectedDay() || this.isOnTodayList()
+      ? this.todayTableTasks()
+      : this.projectTableTasks()
+    ).map((task) => task.id),
   );
   doneTasks = input.required<TaskWithSubTasks[]>();
   backlogTasks = input.required<TaskWithSubTasks[]>();
@@ -335,6 +344,54 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   });
   selectedTaskId = this.taskService.selectedTaskId;
   isOnTodayList = toSignal(this.workContextService.isTodayList$, { initialValue: false });
+  /**
+   * Today renders one table: current rows, overdue rows, and later-today rows.
+   * Other views keep the customized undone list as-is.
+   */
+  readonly dayView = inject(LeaderTaskDayViewService);
+  readonly dropStay = inject(DropStayService);
+  private readonly _allTasksWithSubTasks = this._store.selectSignal(
+    selectAllTasksWithSubTasks,
+  );
+  private readonly _scheduledTasksByDay = toSignal(
+    this._store.select(selectScheduledTasksByDay),
+    { initialValue: {} as Record<string, TaskWithSubTasks[]> },
+  );
+  /** Project view keeps completed rows in the same table, struck through. */
+  projectTableTasks = computed(() => {
+    const open = this.customizedUndoneTasks().list;
+    const done = this.doneTasks();
+    const base = !done.length
+      ? open
+      : [...open, ...done.filter((task) => !open.some((item) => item.id === task.id))];
+    return this._withStayedTasks(base);
+  });
+  todayTableTasks = computed(() => {
+    const selectedDay = this.dayView.selectedDay();
+    if (selectedDay) {
+      return this._withStayedTasks(this._scheduledTasksByDay()?.[selectedDay] ?? []);
+    }
+    const customized = this.customizedUndoneTasks();
+    if (!this.isOnTodayList()) {
+      return this._withStayedTasks(customized.list);
+    }
+    return this._withStayedTasks(
+      mergeTodayTableTasks(customized.list, this.overdueTasks(), this.laterTodayTasks()),
+    );
+  });
+
+  private _withStayedTasks(list: TaskWithSubTasks[]): TaskWithSubTasks[] {
+    const stayIds = this.dropStay.ids();
+    if (!stayIds.length) {
+      return list;
+    }
+    const byId = new Map(
+      this._allTasksWithSubTasks()
+        .filter((task) => stayIds.includes(task.id))
+        .map((task) => [task.id, task]),
+    );
+    return this.dropStay.merge(list, (id) => byId.get(id));
+  }
   isDoneHidden = signal(!!localStorage.getItem(LS.DONE_TASKS_HIDDEN));
   // Projected content is built even while its collapsible is closed, so the Done
   // list is created on first expand only; it is kept afterwards so collapsing
@@ -391,6 +448,10 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   undoneTasksBySection = computed(() =>
     groupTasksBySection(this.undoneTasks(), this.sections()),
+  );
+  /** Project sections keep completed rows, matching the flat project table. */
+  projectTasksBySection = computed(() =>
+    groupTasksBySection(this.projectTableTasks(), this.sections()),
   );
 
   /**
@@ -722,17 +783,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     });
   }
 
-  addAllOverdueToMyDay(): void {
-    const overdueTasks = this.overdueTasks();
-    this._store.dispatch(
-      TaskSharedActions.planTasksForToday({
-        taskIds: overdueTasks.map((t) => t.id),
-        today: this._dateService.todayStr(),
-        startOfNextDayDiffMs: this._dateService.getStartOfNextDayDiffMs(),
-      }),
-    );
-  }
-
   // Reject task drags into the section-reorder list (cdkDropListGroup
   // shares targets). `contextType` is section-exclusive.
   acceptSectionDragOnly = (drag: CdkDrag): boolean => {
@@ -777,12 +827,15 @@ export class WorkViewComponent implements OnInit, OnDestroy {
    */
   private _getVisibleUndoneTasksForSelection(): TaskWithSubTasks[] | null {
     if (!this.customizerService.isCustomized()) {
-      return this.undoneTasks();
+      return this.isOnTodayList() ? this.todayTableTasks() : this.undoneTasks();
     }
 
     const customized = this.customizedUndoneTasks();
     const isCustomizedListReady = customized !== INITIAL_CUSTOMIZED_UNDONE_TASKS;
-    return isCustomizedListReady ? customized.list : null;
+    if (!isCustomizedListReady) {
+      return null;
+    }
+    return this.isOnTodayList() ? this.todayTableTasks() : customized.list;
   }
 
   private _focusItemInWorkViewWhenReady(
@@ -976,20 +1029,10 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     // parent) AND in `overdueTasks` (top-level). The `else if` therefore picks a
     // winner rather than stating an impossibility, and opening only the first
     // match is correct: the row is rendered in that panel too.
+    // Overdue and later-today rows render in the main Today table, so they do
+    // not sit behind a collapsed panel.
     if (this.isDoneHidden() && this._hasTaskInList(this.doneTasks(), taskId)) {
       this.isDoneHidden.set(false);
-    } else if (
-      this.isShowOverduePanel() &&
-      this.isOverdueHidden() &&
-      this._hasTaskInList(this.overdueTasks(), taskId)
-    ) {
-      this.isOverdueHidden.set(false);
-    } else if (
-      this.isOnTodayList() &&
-      this.isLaterTodayHidden() &&
-      this._hasTaskInList(this.laterTodayTasks(), taskId)
-    ) {
-      this.isLaterTodayHidden.set(false);
     }
   }
 
@@ -1000,6 +1043,11 @@ export class WorkViewComponent implements OnInit, OnDestroy {
    * pointless op to every device. Returns whether it opened something.
    */
   private _expandCollapsedUndoneContainerFor(taskId: string): boolean {
+    // Today always renders the flat table, so group and section collapse state
+    // is not what hides a row there.
+    if (this.isOnTodayList()) {
+      return false;
+    }
     // Same order as the template's `@if` chain: `grouped` first, sections only
     // when there is no grouping. Testing `isCustomized()` first would diverge
     // while the customizer is switched off — that signal flips synchronously

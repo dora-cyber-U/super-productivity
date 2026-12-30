@@ -13,12 +13,8 @@
   box-sizing: border-box;
   height: var(--window-title-bar-height);
   padding: 0 var(--s-half);
-  background: linear-gradient(
-    to bottom,
-    var(--window-title-bar-bg-top),
-    var(--window-title-bar-bg-bottom)
-  );
-  border-bottom: 1px solid var(--window-title-bar-border);
+  background: linear-gradient(to bottom, var(--bg-header-top), var(--bg-header-bottom));
+  border-bottom: 1px solid var(--border-header);
   -webkit-app-region: drag;
   cursor: grab;
 }
@@ -214,7 +210,15 @@
   z-index: var(--z-main-header-wrapper);
   display: block;
   transition: var(--transition-enter);
-  border-bottom: 1px solid var(--column-header-border);
+  background: linear-gradient(to bottom, var(--bg-header-top), var(--bg-header-bottom));
+  border-bottom: 1px solid var(--border-header);
+
+  // The work view starts with the LeaderTask table header, so this strip
+  // keeps only banners and the progress bar.
+  &.is-work-view-header {
+    background: transparent;
+    border-bottom: 0;
+  }
 }
 
 .route-wrapper {

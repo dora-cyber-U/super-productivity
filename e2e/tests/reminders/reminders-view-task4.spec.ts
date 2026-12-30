@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures/test.fixture';
-import { addTaskWithReminder } from '../../utils/schedule-task-helper';
+import { scheduleTaskViaDetailPanel } from '../../utils/schedule-task-helper';
 
 const DIALOG = 'dialog-view-task-reminder';
 const DIALOG_TASKS_WRAPPER = `${DIALOG} .tasks`;
@@ -20,17 +20,20 @@ test.describe.serial('Reminders View Task 4', () => {
 
     await workViewPage.waitForTaskList();
 
-    const start = Date.now() + 10000;
-
-    // Add three tasks with reminders using test prefix
+    // Create every row first. Scheduling one-by-one used to open the reminder
+    // dialog while the next task was still being added.
     const task1Name = `${testPrefix}-0 D task xyz`;
     const task2Name = `${testPrefix}-1 D task xyz`;
     const task3Name = `${testPrefix}-2 D task xyz`;
+    await workViewPage.addTask(task1Name);
+    await workViewPage.addTask(task2Name);
+    await workViewPage.addTask(task3Name);
 
-    // Add tasks - the helper now handles all the complexity
-    await addTaskWithReminder(page, workViewPage, task1Name, start);
-    await addTaskWithReminder(page, workViewPage, task2Name, start);
-    await addTaskWithReminder(page, workViewPage, task3Name, Date.now() + 5000);
+    const start = Date.now() + 20000;
+    for (const title of [task1Name, task2Name, task3Name]) {
+      const task = page.locator('task').filter({ hasText: title }).first();
+      await scheduleTaskViaDetailPanel(page, task, start);
+    }
 
     // Wait for reminder dialog
     await page.waitForSelector(DIALOG, {

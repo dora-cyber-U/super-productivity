@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/test.fixture';
+import { openLegacyAddTaskBar } from '../../utils/task-table';
 
 /**
  * A user reported that search from the add-task bar "does nothing" (screenshot
@@ -11,10 +12,7 @@ import { expect, test } from '../../fixtures/test.fixture';
  */
 
 const openSearch = async (page: Page): Promise<void> => {
-  const input = page.locator('add-task-bar.global .main-input');
-  if (!(await input.isVisible())) {
-    await page.locator('.tour-addBtn').click();
-  }
+  const input = await openLegacyAddTaskBar(page);
   await expect(input).toBeVisible();
   const toggle = page.locator('add-task-bar.global .search-toggle-btn');
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') {

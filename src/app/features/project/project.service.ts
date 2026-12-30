@@ -16,6 +16,11 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { TaskService } from '../tasks/task.service';
+import { ArchiveService } from '../archive/archive.service';
+import {
+  collectProjectArchiveSet,
+  isUnfinishedArchiveTask,
+} from './util/project-archive-set';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { addSubTask } from '../tasks/store/task.actions';
 import { Task, TaskState } from '../tasks/task.model';
@@ -124,6 +129,7 @@ export class ProjectService {
   private readonly _actions$ = inject(LOCAL_ACTIONS);
   private readonly _timeTrackingService = inject(TimeTrackingService);
   private readonly _taskService = inject(TaskService);
+  private readonly _archiveService = inject(ArchiveService);
   private readonly _taskTimeSync = inject(TaskTimeSyncService);
   private readonly _translate = inject(TranslateService);
   private readonly _matDialog = inject(MatDialog);
@@ -148,7 +154,9 @@ export class ProjectService {
   listSorted = toSignal(this.listSorted$, { initialValue: [] });
 
   listInTreeOrderForUI = computed(() =>
-    this.listInTreeOrder().filter((p) => !p.isArchived && !p.isHiddenFromMenu),
+    this.listInTreeOrder().filter(
+      (p) => !p.isArchived && !p.isHiddenFromMenu && p.id !== INBOX_PROJECT.id,
+    ),
   );
 
   archived$: Observable<Project[]> = this._store$.pipe(select(selectArchivedProjects));
@@ -234,6 +242,51 @@ export class ProjectService {
     );
   }
 
+  /**
+   * Appendix C: archive the project and every live task, keeping each task's
+   * current status. Restore puts the project and those tasks back.
+   */
+  async finishAndArchive(projectId: string): Promise<void> {
+    const project = await firstValueFrom(this.getByIdOnce$(projectId));
+    if (!project || projectId === INBOX_PROJECT.id) {
+      return;
+    }
+    const live = await firstValueFrom(this._taskService.allTasks$);
+    const archivedSet = collectProjectArchiveSet(projectId, live);
+    // Спочатку архів на диску, потім один op знімає задачі. Після kill -9
+    // повторне відтворення того самого op лишає стан узгодженим.
+    if (archivedSet.tasks.length) {
+      await this._archiveService.storeTasksPreservingState(archivedSet.tasks);
+    }
+    const doneOn = this._dateService.getLogicalTodayDate().getTime();
+    this._store$.dispatch(
+      TaskSharedActions.archiveFinishedProject({
+        projectId,
+        tasks: archivedSet.tasks,
+        detachments: archivedSet.detachments,
+        doneOn,
+      }),
+    );
+  }
+
+  async restoreFinishedProject(projectId: string): Promise<void> {
+    const project = await firstValueFrom(this.getByIdOnce$(projectId));
+    const recordedIds = project?.finishedArchiveTaskIds ?? [];
+    const archived = await this._taskService.getArchivedTasks();
+    const byId = new Map(archived.map((task) => [task.id, task]));
+    // Відновлюємо рівно записані id, включно з онуками і чужими підзадачами.
+    const tasks = recordedIds
+      .map((id) => byId.get(id))
+      .filter((task): task is Task => !!task);
+    this._store$.dispatch(
+      TaskSharedActions.restoreFinishedProject({
+        projectId,
+        tasks,
+        detachments: project?.finishedArchiveDetachments ?? [],
+      }),
+    );
+  }
+
   complete(projectId: string, doneOn: number): void {
     // Single-entity flag flip. Unfinished-task resolution (move-to-inbox /
     // mark-done) is dispatched separately as normal per-task actions before
@@ -307,9 +360,25 @@ export class ProjectService {
         topLevelTasksWithUnfinishedWork: [],
       };
     }
-    const stats = await this._getCompletionStatsTasks(projectId, project);
-    const resolvable = await this._getResolvableTasks(project);
-    return { ...stats, ...resolvable };
+    // Лічильники діалогу — той самий набір, який піде в архів.
+    const taskState = await firstValueFrom(this._store$.select(selectTaskFeatureState));
+    const live = Object.values(taskState.entities).filter((task): task is Task => !!task);
+    const archivedSet = collectProjectArchiveSet(projectId, live);
+    const unfinishedTasks = archivedSet.tasks.filter((task) =>
+      isUnfinishedArchiveTask(task),
+    );
+    const archivedIds = new Set(archivedSet.tasks.map((task) => task.id));
+    const topLevelTasks = archivedSet.tasks.filter(
+      (task) => !task.parentId || !archivedIds.has(task.parentId),
+    );
+    return {
+      topLevelTasks,
+      allTasks: archivedSet.tasks,
+      unfinishedTasks,
+      topLevelTasksWithUnfinishedWork: topLevelTasks.filter((task) =>
+        unfinishedTasks.some((item) => item.id === task.id || item.parentId === task.id),
+      ),
+    };
   }
 
   /**

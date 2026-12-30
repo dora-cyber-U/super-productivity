@@ -7,7 +7,9 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../t.const';
@@ -16,20 +18,40 @@ import { markOverlappingIds } from './calendar-day-drag.util';
 import { CalendarPeriodDrag, bindCalendarItemFocusRestore } from './calendar-period-drag';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { TaskService } from '../tasks/task.service';
+import { Store } from '@ngrx/store';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { DateService } from '../../core/date/date.service';
+import { INBOX_PROJECT } from '../project/project.const';
+import { DropStayService } from '../tasks/drop-stay.service';
 
 @Component({
   selector: 'calendar-week-view',
   templateUrl: './calendar-week-view.component.html',
   styleUrl: './calendar-week-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [FormsModule, TranslatePipe],
 })
 export class CalendarWeekViewComponent {
   private readonly _dt = inject(DateTimeFormatService);
   private readonly _translate = inject(TranslateService);
   private readonly _schedule = inject(CalendarScheduleService);
   private readonly _tasks = inject(TaskService);
+  private readonly _store = inject(Store);
+  private readonly _date = inject(DateService);
+  readonly dropStay = inject(DropStayService);
+  private readonly _entities = this._store.selectSignal(selectTaskEntities);
   readonly selectedTaskId = this._tasks.selectedTaskId;
+  readonly selectedDueDay = computed(() => {
+    const id = this.selectedTaskId();
+    const task = id ? this._entities()[id] : undefined;
+    if (!task) {
+      return '';
+    }
+    if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+      return this._date.todayStr(task.dueWithTime);
+    }
+    return task.dueDay ?? '';
+  });
   private readonly _host = inject(ElementRef<HTMLElement>);
   private readonly _drag = new CalendarPeriodDrag(this._host, (item, from, to) =>
     this._schedule.moveItemToDay(
@@ -48,6 +70,8 @@ export class CalendarWeekViewComponent {
   readonly openDay = output<string>();
 
   readonly drag = this._drag.state;
+  readonly composerDay = signal<string | null>(null);
+  readonly composerTitle = signal('');
   readonly overlapByDay = computed(() => {
     const map = new Map<string, ReadonlySet<string>>();
     for (const day of this.days()) {
@@ -116,6 +140,35 @@ export class CalendarWeekViewComponent {
       return;
     }
     this.openDay.emit(day);
+  }
+
+  onEmptyDayClick(ev: MouseEvent, day: string): void {
+    if (this.drag()?.active) {
+      return;
+    }
+    const target = ev.target as Element | null;
+    if (target?.closest('.week-task, .week-day-head, input, button, a')) {
+      return;
+    }
+    this.composerDay.set(day);
+    this.composerTitle.set('');
+  }
+
+  commitComposer(): void {
+    const day = this.composerDay();
+    const title = this.composerTitle().trim();
+    if (!day || !title) {
+      this.composerDay.set(null);
+      return;
+    }
+    this._tasks.add(title, false, { dueDay: day, projectId: INBOX_PROJECT.id });
+    this.composerDay.set(null);
+    this.composerTitle.set('');
+  }
+
+  cancelComposer(): void {
+    this.composerDay.set(null);
+    this.composerTitle.set('');
   }
 
   onItemBlur(): void {

@@ -3079,7 +3079,7 @@ describe('lwwUpdateMetaReducer', () => {
       );
     });
 
-    it('should keep a directly updated subtask in its parent project', () => {
+    it('keeps the projectId carried by a direct subtask update', () => {
       const state = createStateWithProjects(PROJECT_A, [TASK_ID], []);
       state[TASK_FEATURE_NAME] = {
         ...state[TASK_FEATURE_NAME]!,
@@ -3110,11 +3110,11 @@ describe('lwwUpdateMetaReducer', () => {
 
       const updatedState = mockReducer.calls.mostRecent().args[0] as Partial<RootState>;
       expect(updatedState[TASK_FEATURE_NAME]?.entities.subtask1?.projectId).toBe(
-        PROJECT_A,
+        PROJECT_B,
       );
     });
 
-    it('should move reverse-linked subtasks when recreating their parent', () => {
+    it('keeps a reverse-linked subtask project when the parent is recreated elsewhere', () => {
       const state = createStateWithProjects(PROJECT_A, ['subtask1'], []);
       state[TASK_FEATURE_NAME] = {
         ...state[TASK_FEATURE_NAME]!,
@@ -3142,11 +3142,11 @@ describe('lwwUpdateMetaReducer', () => {
 
       const updatedState = mockReducer.calls.mostRecent().args[0] as Partial<RootState>;
       expect(updatedState[TASK_FEATURE_NAME]?.entities.subtask1?.projectId).toBe(
-        PROJECT_B,
+        PROJECT_A,
       );
-      expect(updatedState[PROJECT_FEATURE_NAME]?.entities[PROJECT_A]?.taskIds).toEqual(
-        [],
-      );
+      expect(updatedState[PROJECT_FEATURE_NAME]?.entities[PROJECT_A]?.taskIds).toEqual([
+        'subtask1',
+      ]);
       expect(updatedState[PROJECT_FEATURE_NAME]?.entities[PROJECT_B]?.taskIds).toEqual([
         TASK_ID,
       ]);
@@ -5289,6 +5289,48 @@ describe('lwwUpdateMetaReducer', () => {
       reducer(state, action);
 
       expect(mockReducer).toHaveBeenCalledWith(state, action);
+    });
+
+    it('keeps a foreign subtask projectId when an LWW update arrives twice', () => {
+      const state = createMockState();
+      const parent = createMockTask({
+        id: 'parent',
+        projectId: PROJECT_ID,
+        subTaskIds: ['child'],
+      });
+      const child = createMockTask({
+        id: 'child',
+        parentId: 'parent',
+        projectId: INBOX_PROJECT.id,
+      });
+      state[TASK_FEATURE_NAME] = {
+        ...state[TASK_FEATURE_NAME]!,
+        ids: ['parent', 'child'],
+        entities: { parent, child },
+      };
+      const action = {
+        type: '[TASK] LWW Update',
+        ...child,
+        title: 'Foreign child',
+        meta: {
+          isPersistent: true,
+          entityType: 'TASK',
+          entityId: 'child',
+          isRemote: true,
+        },
+      };
+
+      reducer(state, action);
+      const once = mockReducer.calls.mostRecent().args[0] as Partial<RootState>;
+      expect(once[TASK_FEATURE_NAME]?.entities['child']?.projectId).toBe(
+        INBOX_PROJECT.id,
+      );
+
+      reducer(once as Partial<RootState>, action);
+      const twice = mockReducer.calls.mostRecent().args[0] as Partial<RootState>;
+      expect(twice[TASK_FEATURE_NAME]?.entities['child']?.projectId).toBe(
+        INBOX_PROJECT.id,
+      );
     });
 
     it('should apply a real PLUGIN_USER_DATA op end-to-end via convertOpToAction', () => {

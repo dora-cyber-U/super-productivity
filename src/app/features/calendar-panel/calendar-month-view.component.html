@@ -29,11 +29,18 @@
             [attr.data-cal-day]="cell.day"
             [class.is-today]="cell.isToday"
             [class.is-outside]="cell.isOutside"
+            [class.has-tasks]="cell.hasTasks"
+            [class.is-selected-due]="cell.isSelectedDue"
             [class.is-drop-target]="isDropTarget(cell.day)"
+            [class.is-drop-flash]="dropStay.flashTarget() === 'day:' + cell.day"
+            (click)="onEmptyDayClick($event, cell.day)"
           >
             <button
               type="button"
               class="month-day-num"
+              [class.is-today]="cell.isToday"
+              [class.has-tasks]="cell.hasTasks"
+              [class.is-selected-due]="cell.isSelectedDue"
               (click)="onOpenDay(cell.day)"
               [attr.aria-current]="cell.isToday ? 'date' : null"
               [attr.aria-label]="
@@ -74,6 +81,27 @@
               <span class="month-more">{{
                 T.F.CALENDAR_PANEL.MORE_TASKS | translate: { count: cell.overflow }
               }}</span>
+            }
+            @if (composerDay() === cell.day) {
+              <form
+                class="day-composer"
+                (submit)="commitComposer(); $event.preventDefault()"
+                (click)="$event.stopPropagation()"
+              >
+                <input
+                  type="text"
+                  [attr.aria-label]="
+                    T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: cell.day }
+                  "
+                  [attr.placeholder]="
+                    T.F.CALENDAR_PANEL.ADD_ON_DAY | translate: { day: cell.day }
+                  "
+                  [ngModel]="composerTitle()"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="composerTitle.set($event)"
+                  (keydown.escape)="cancelComposer()"
+                />
+              </form>
             }
           </div>
         }

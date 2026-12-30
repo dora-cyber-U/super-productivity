@@ -22,6 +22,8 @@ import { Section } from '../../section/section.model';
 import { CalendarExternalDropService } from '../../calendar-panel/calendar-external-drop.service';
 import { TaskNestService } from '../task-nest.service';
 import { TaskNestDropService } from '../task-nest-drop.service';
+import { TreeDropService } from '../tree-drop.service';
+import { DateService } from '../../../core/date/date.service';
 
 describe('TaskListComponent', () => {
   let component: TaskListComponent;
@@ -149,6 +151,16 @@ describe('TaskListComponent', () => {
             start: () => undefined,
             trackPointer: () => undefined,
             consumeTarget: () => null,
+            clear: () => undefined,
+          },
+        },
+        {
+          provide: TreeDropService,
+          useValue: {
+            beginDrag: () => undefined,
+            trackPointer: () => undefined,
+            wasHandled: () => false,
+            commit: () => false,
             clear: () => undefined,
           },
         },
@@ -775,6 +787,10 @@ describe('TaskListComponent', () => {
   // section when listId === 'PARENT'; subtask drop-lists ('SUB') also use
   // non-reserved ids (parent task ids) and must fall through to moveSubTask.
   describe('_move dispatch routing', () => {
+    afterEach(() => {
+      fixture.componentRef.setInput('tasks', []);
+    });
+
     // Cast to any to call the private method directly.
     const callMove = (
       taskId: string,
@@ -985,6 +1001,69 @@ describe('TaskListComponent', () => {
         .allArgs()
         .map((args) => args[0]);
       expect(dispatched.some((a) => a.type === moveTaskInTodayList.type)).toBe(true);
+    });
+
+    it('does not reorder an overdue row inside the Today table', () => {
+      const workContext = TestBed.inject(WorkContextService) as unknown as {
+        activeWorkContextId: string;
+      };
+      workContext.activeWorkContextId = 'TODAY';
+      fixture.componentRef.setInput('tasks', [
+        { id: 'today-1', dueDay: '2099-01-01' },
+        { id: 'overdue-1', dueDay: '2000-01-01' },
+      ]);
+
+      callMove(
+        'overdue-1',
+        'UNDONE',
+        'UNDONE',
+        'PARENT',
+        'PARENT',
+        ['overdue-1', 'today-1'],
+        { dueDay: '2000-01-01' },
+      );
+
+      const dispatched = (store.dispatch as jasmine.Spy).calls
+        .allArgs()
+        .map((args) => args[0]);
+      expect(dispatched.some((a) => a.type === moveTaskInTodayList.type)).toBe(false);
+      expect(
+        dispatched.some((a) => a.type === TaskSharedActions.planTasksForToday.type),
+      ).toBe(false);
+      fixture.componentRef.setInput('tasks', []);
+    });
+
+    it('skips overdue anchors when reordering a Today row', () => {
+      const workContext = TestBed.inject(WorkContextService) as unknown as {
+        activeWorkContextId: string;
+      };
+      workContext.activeWorkContextId = 'TODAY';
+      spyOn(TestBed.inject(DateService), 'todayStr').and.returnValue('2026-12-28');
+      fixture.componentRef.setInput('tasks', [
+        { id: 'today-1', dueDay: '2026-12-28' },
+        { id: 'overdue-1', dueDay: '2026-12-27' },
+        { id: 'today-2', dueDay: '2026-12-28' },
+      ]);
+
+      callMove(
+        'today-2',
+        'UNDONE',
+        'UNDONE',
+        'PARENT',
+        'PARENT',
+        ['today-1', 'overdue-1', 'today-2'],
+        { dueDay: '2026-12-28' },
+      );
+
+      const move = (store.dispatch as jasmine.Spy).calls
+        .allArgs()
+        .map((args) => args[0])
+        .find((action) => action.type === moveTaskInTodayList.type) as ReturnType<
+        typeof moveTaskInTodayList
+      >;
+      expect(move.afterTaskId).toBe('today-1');
+      // Leave the list empty so fixture teardown does not render real task rows.
+      fixture.componentRef.setInput('tasks', []);
     });
   });
 

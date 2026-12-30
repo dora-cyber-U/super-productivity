@@ -23,7 +23,7 @@
       "SETUP": "Set up sync"
     },
     "TITLE_BAR": {
-      "APP_NAME": "Super Productivity",
+      "APP_NAME": "Task Manager",
       "MENU": "Application menu"
     },
     "B_UPDATE_AVAILABLE": {
@@ -148,6 +148,11 @@
       }
     },
     "BOARDS": {
+      "ADD_TO_COLUMN": "Add task to “{{column}}”",
+      "KANBAN_TITLE": "Канбан",
+      "SHOW_COLUMNS": "Show columns",
+      "VIEW_KANBAN": "Канбан",
+      "VIEW_TABLE": "Таблиця",
       "DEFAULT": {
         "DONE": "Done",
         "EISENHAUER_MATRIX": "Eisenhower Matrix",
@@ -301,6 +306,7 @@
     },
     "CALENDAR_PANEL": {
       "ADD_AT_TIME": "New task at {{time}}",
+      "ADD_ON_DAY": "New task on {{day}}",
       "ALL_DAY": "All day",
       "COLLAPSE": "Collapse calendar",
       "CURRENT_TIME": "Current time",
@@ -1084,6 +1090,15 @@
         "L_THEME_COLOR": "Theme Color",
         "TITLE": "Theme"
       },
+      "FINISH": {
+        "TITLE": "Finish project “{{title}}”?",
+        "MSG": "The project and all its tasks ({{count}}) will move to the archive.",
+        "UNFINISHED": "Of these, {{count}} are not done. They will also go to the archive with their status.",
+        "OK": "Finish and archive",
+        "SNACK": "Project “{{title}}” moved to the archive",
+        "RESTORE": "Restore",
+        "ARCHIVE_SECTION": "Archive"
+      },
       "S": {
         "ARCHIVED": "Archived Project",
         "CREATED": "Created project <strong>{{title}}</strong>. You can select it from the sidebar.",
@@ -1100,7 +1115,8 @@
         "EMPTY": "No archived projects.",
         "NAV_LABEL": "Archived",
         "SEARCH": "Search archived projects",
-        "UNARCHIVE": "Restore project"
+        "UNARCHIVE": "Restore project",
+        "RESTORE": "Restore from archive"
       }
     },
     "PROJECT_FOLDER": {
@@ -1875,6 +1891,62 @@
       "ADD_SUBFOLDER": "Add subfolder",
       "ADD_TAG": "Add tag"
     },
+    "TASK_TABLE": {
+      "COL_TITLE": "Name",
+      "COL_DUE": "Due",
+      "COL_COMMENT": "Comment",
+      "COL_ASSIGNEE": "Assignee",
+      "COL_STATUS": "Status",
+      "SELECT_ALL": "Select all tasks",
+      "DESELECT_ALL": "Clear selection",
+      "DELETE_CONFIRM": "Delete task \"{{title}}\" and {{count}} subtasks?",
+      "DELETE_CONFIRM_MANY": "Delete {{count}} selected tasks and their subtasks?",
+      "IN_PROGRESS": "In progress",
+      "HAS_COMMENT": "Has a comment",
+      "PROGRESS_OVERDUE": "Overdue",
+      "PROGRESS_AT_RISK": "Due within 24 hours and not started",
+      "COLLAPSED_SUBTASKS": "{{nr}} hidden subtasks",
+      "ADD": "Add",
+      "TOGGLE_FILTERS": "Show or hide filters",
+      "SEARCH_TITLE": "Search by name",
+      "COMING_SOON": "Coming in a later update",
+      "FILTER_FUNNEL": "Filter menu",
+      "FILTER_ALL": "All tasks",
+      "FILTER_ACTIVE": "Active",
+      "FILTER_COMPLETED": "Completed",
+      "FILTER_RESET": "Reset filters",
+      "FILTER_ASSIGNED_TO_ME": "Assigned to me",
+      "FILTER_ASSIGNED_BY_ME": "Assigned by me",
+      "FILTER_OBSERVING": "Observing",
+      "FILTER_PROJECT": "Project",
+      "FILTER_CATEGORY": "Category",
+      "FILTER_CONTACT": "Contact",
+      "FILTER_DATE": "Date",
+      "FILTER_TAG": "Label",
+      "FILTER_MARKER": "Marker",
+      "FILTER_STATUS": "Completion status",
+      "STATUS_INCOMPLETE": "Incomplete",
+      "STATUS_IN_PROGRESS": "In progress",
+      "LT_STATUS": {
+        "not_started": "Not started",
+        "in_progress": "In progress",
+        "postponed": "Postponed",
+        "canceled": "Canceled",
+        "done": "Done",
+        "note": "Note"
+      },
+      "DATE_TODAY": "Today",
+      "DATE_TOMORROW": "Tomorrow",
+      "DATE_YESTERDAY": "Yesterday",
+      "DATE_PLUS_THREE": "+3 days",
+      "DATE_MONDAY": "Mon",
+      "DATE_TIME": "Time",
+      "DATE_CLEAR": "Clear",
+      "DATE_CLEAR_HINT": "Clear due date",
+      "DATE_OVERDUE": "Overdue",
+      "DATE_UPCOMING": "Upcoming",
+      "DATE_NONE": "No due date"
+    },
     "TASK": {
       "ADD_TASK_BAR": {
         "ADD_BACK_VIEW_VALUES": "Add back",
@@ -2016,7 +2088,11 @@
         "UPDATE_ISSUE_DATA": "Update issue data"
       },
       "D_CONFIRM_DELETE": {
-        "MSG": "Are you sure you want to delete the task \"{{title}}\"?",
+        "TITLE": "Delete task?",
+        "MSG": "“{{title}}”",
+        "MSG_WITH_SUBS_ONE": "“{{title}}”\n{{count}} subtask will be deleted with it.",
+        "MSG_WITH_SUBS_FEW": "“{{title}}”\n{{count}} subtasks will be deleted with it.",
+        "MSG_WITH_SUBS_MANY": "“{{title}}”\n{{count}} subtasks will be deleted with it.",
         "MSG_PLAINSPACE": "Delete the task \"{{title}}\"? It is also deleted in Plainspace for everyone in the Space.",
         "OK": "Delete"
       },
@@ -2226,6 +2302,17 @@
         "DEADLINE_REMOVED": "Deadline removed",
         "DEADLINE_SET": "Deadline set for {{date}}",
         "DELETED": "Deleted task \"{{title}}\"",
+        "DELETED_SHORT": "Task deleted",
+        "RESTORE_MOVE": "Undo",
+        "PROJECT_ADDED_TO_TASK": "Project “{{projectTitle}}” added to “{{taskTitle}}”",
+        "PROJECT_ADDED_TO_REPEAT": "Project “{{projectTitle}}” added to “{{taskTitle}}” and later repeats",
+        "DUE_SET_FOR_TASK": "Due “{{taskTitle}}”: {{date}}",
+        "TREE_MOVED": "Task moved",
+        "DELETED_WITH_SUBS": "Deleted task and {{count}} subtasks",
+        "DELETED_WITH_SUBS_ONE": "Deleted task and {{count}} subtask",
+        "DELETED_WITH_SUBS_FEW": "Deleted task and {{count}} subtasks",
+        "DELETED_WITH_SUBS_MANY": "Deleted task and {{count}} subtasks",
+        "RESTORE": "Restore",
         "DELETED_FIND_IN_HISTORY": "Deleted task \"{{title}}\". For {{days}} days, you can restore it from History → Recently deleted.",
         "DELETED_FIND_IN_SEARCH": "Deleted task \"{{title}}\". Search still finds it for {{days}} days.",
         "EMPTY_TITLE_VIA_APP_URI": "Task title was empty, no task was added",
@@ -2675,7 +2762,7 @@
     "EXTENSION_INFO": "Please <a target=\"_blank\" href=\"https://chrome.google.com/webstore/detail/super-productivity/ljkbjodfmekklcoibdnhahlaalhihmlb\"> download the Chrome extension</a> to allow communication with the Jira API and Idle Time Handling. Note that this doesn't work for mobile. <strong>Without the extension, the features will not work!</strong>",
     "HIDE": "Hide",
     "ICON_INP_DESCRIPTION": "All UTF-8 emojis are also supported!",
-    "INBOX_PROJECT_TITLE": "Inbox",
+    "INBOX_PROJECT_TITLE": "Вхідні",
     "MINUTES": "{{m}} minutes",
     "MORE_ACTIONS": "More actions",
     "MOVE_BACKWARD": "Move backward",

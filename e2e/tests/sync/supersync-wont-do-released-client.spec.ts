@@ -49,7 +49,7 @@ const renameOnReleased = async (
   from: string,
   to: string,
 ): Promise<void> => {
-  await getTaskElement(client, from).first().locator('task-title').dispatchEvent('click');
+  await getTaskElement(client, from).first().locator('task-title').dispatchEvent('dblclick');
   const textarea = client.page.locator('task-title textarea').first();
   await textarea.waitFor({ state: 'visible' });
   await textarea.evaluate((el: HTMLTextAreaElement, name: string) => {

@@ -415,18 +415,38 @@ body {
   // `--sidenav-active-text` historical comment); fixes a pre-existing
   // light-mode contrast issue.
   --brand: var(--palette-primary-600);
+  --accent: #2f5fb3;
   --focus-ring: var(--brand);
   // Must resolve to an opaque solid color: native Android uses this behind
   // its transparent system bars. `--bg` lets legacy themes participate while
   // modern themes can override this token directly.
   --system-surface: var(--bg, #f8f8f7);
 
-  // Desktop title bar: half a tone darker than the sidebar so the drag strip
-  // reads as its own band. Gradient stops stay close to the base fill.
-  --window-title-bar-bg: #d4d9e2;
-  --window-title-bar-bg-top: #dce0e8;
-  --window-title-bar-bg-bottom: #cfd5df;
-  --window-title-bar-border: #9ea6b4;
+  // Window and table headers. One definition per theme; every header reads these.
+  --danger: #c62828;
+  --tree-connector: #9aa1ac;
+  --status-overdue: #c62828;
+  --status-in-progress: #1b6e34;
+  --text-secondary: #5c6570;
+  --cal-bg: #ffffff;
+  --cal-weekday: #111418;
+  --cal-saturday: #1e40af;
+  --cal-sunday: #991b1b;
+  --cal-outside: #6b7280;
+  --day-selected: #d6e4f7;
+  --day-today-bg: #ffd98a;
+  --day-today-border: #c96a00;
+  --day-today-text: #1f2328;
+  --bg-header-top: #dce0e8;
+  --bg-header-bottom: #cfd5df;
+  --border-header: #9ea6b4;
+  --border: #c9ced6;
+  --border-strong: #9ea6b4;
+  --window-title-bar-bg: var(--bg-header-bottom);
+  --window-title-bar-bg-top: var(--bg-header-top);
+  --window-title-bar-bg-bottom: var(--bg-header-bottom);
+  --window-title-bar-border: var(--border-header);
+  --main-header-bg: var(--bg-header-bottom);
 
   // Input fields
   --input-bg: rgba(var(--ink-on-channel), 0.04);
@@ -452,14 +472,34 @@ body.isDarkTheme {
   --bg-overlay: rgba(0, 0, 0, 0.8);
 
   --brand: var(--palette-primary-400);
+  --accent: #8fb4f0;
   --focus-ring: var(--brand);
   --system-surface: var(--bg, #131314);
 
-  // Slightly lighter than the black sidebar so the title bar stays separated.
-  --window-title-bar-bg: #1c2026;
-  --window-title-bar-bg-top: #232830;
-  --window-title-bar-bg-bottom: #181c22;
-  --window-title-bar-border: #5c6574;
+  --danger: #c93c3c;
+  --tree-connector: #6b7480;
+  --status-overdue: #ef9a9a;
+  --status-in-progress: #5cc27a;
+  --text-secondary: #a8b0ba;
+  --cal-bg: #1e2228;
+  --cal-weekday: #f2f4f7;
+  --cal-saturday: #a5c8ff;
+  --cal-sunday: #ffb3b3;
+  --cal-outside: #8b93a0;
+  --day-selected: #243a5c;
+  --day-today-bg: #e0a030;
+  --day-today-border: #ffb547;
+  --day-today-text: #1a1407;
+  --bg-header-top: #2b313b;
+  --bg-header-bottom: #232830;
+  --border-header: #5c6574;
+  --border: #343b45;
+  --border-strong: #5c6574;
+  --window-title-bar-bg: var(--bg-header-bottom);
+  --window-title-bar-bg-top: var(--bg-header-top);
+  --window-title-bar-bg-bottom: var(--bg-header-bottom);
+  --window-title-bar-border: var(--border-header);
+  --main-header-bg: var(--bg-header-bottom);
 
   // Input fields
   --input-bg: rgba(var(--ink-on-channel), 0.06);
@@ -491,11 +531,11 @@ body.isDarkTheme {
   --sidenav-bg-mobile: var(--bg);
   --window-title-badge-bg: var(--c-primary);
   --window-title-badge-fg: var(--c-contrast);
-  --column-header-border: color-mix(in srgb, var(--text-color) 36%, transparent);
+  --column-header-border: color-mix(in srgb, var(--text-color) 68%, transparent);
   --task-body-window-bg: var(--surface-1);
   --task-body-toolbar-bg: var(--surface-0);
   --task-body-notes-bg: var(--surface-4);
-  --task-body-window-border: color-mix(in srgb, var(--text-color) 22%, transparent);
+  --task-body-window-border: color-mix(in srgb, var(--text-color) 58%, transparent);
   --calendar-task-bg: var(--surface-4);
   --calendar-task-border: color-mix(in srgb, var(--text-color) 42%, transparent);
   --calendar-task-selected-border: color-mix(in srgb, var(--text-color) 78%, transparent);
@@ -559,7 +599,7 @@ body.isDarkTheme {
   --task-c-bg: var(--card-bg);
   --task-c-current-bg: var(--surface-3);
   --task-c-drag-drop-bg: var(--surface-3);
-  --task-border-color: color-mix(in srgb, var(--text-color) 22%, transparent);
+  --task-border-color: color-mix(in srgb, var(--text-color) 58%, transparent);
   --task-border: 1px solid var(--task-border-color);
   --task-separator: none;
   // Top/bottom edge for rows that draw their own box (planner, boards, issue
@@ -567,7 +607,17 @@ body.isDarkTheme {
   // never cancel each other out on the same element.
   --task-row-edge: var(--task-border);
   --task-selected-edge: 3px solid color-mix(in srgb, var(--text-color) 65%, transparent);
-  --task-list-row-gap: var(--s-half);
+  --task-list-row-gap: 0px;
+  --lt-grid-line: color-mix(in srgb, var(--text-color) 28%, transparent);
+  --grid-dot: var(--lt-grid-line);
+  --tree-indent: 20px;
+  --task-grid-cols: 22px 28px 56px minmax(240px, 1fr) 72px 128px 28px;
+  --lt-zebra-bg: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  --lt-selected-bg: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
+  --lt-selected-border: var(--accent);
+  --row-hover: #e8edf4;
+  --row-selected: #d6e4f7;
+  --bg-panel-alt: #f4f6f8;
 
   // Task shadows (Cat A — same in both modes)
   --task-shadow: rgba(0, 0, 0, 0.16) 0px 1px 4px;
@@ -676,7 +726,7 @@ body {
   --sub-task-c-bg-done: var(--task-c-bg);
   --task-c-bg-done: var(--task-c-bg);
   --sub-task-c-bg-in-selected: var(--task-c-bg);
-  --sub-task-border-color: var(--extra-border-color);
+  --sub-task-border-color: var(--task-border-color);
 
   // Task shadows (Cat B)
   --task-shadow-sub-task: none;
@@ -722,6 +772,10 @@ body {
 
 /* stylelint-disable-next-line no-duplicate-selectors -- layered token file: Cat B follows Layer 1 primitives on the same selector */
 body.isDarkTheme {
+  --row-hover: #22272f;
+  --row-selected: #243a5c;
+  --bg-panel-alt: #252a31;
+
   // Background colors (Cat B)
   --bg-slightly-lighter: var(--dark4);
   --bg-super-light: #616161;
@@ -757,7 +811,7 @@ body.isDarkTheme {
   --task-c-bg-done: var(--task-c-bg);
   --sub-task-c-bg-in-selected: var(--task-c-bg);
   // Dark subtasks separate via a hairline border (like light), not a resting shadow.
-  --sub-task-border-color: var(--extra-border-color);
+  --sub-task-border-color: var(--task-border-color);
 
   // Task shadows (Cat B)
   --task-shadow-sub-task: none;
@@ -864,4 +918,12 @@ body.isDarkTheme {
   //--md-sys-level3:   0 8px 16px rgba(0,0,0,0.14), 0 10px 6px rgba(0,0,0,0.12);
   //--md-sys-level4:   0 12px 24px rgba(0,0,0,0.16), 0 16px 8px rgba(0,0,0,0.12);
   //--md-sys-level5:   0 20px 40px rgba(0,0,0,0.18), 0 28px 12px rgba(0,0,0,0.14);
+}
+
+// The desktop table keeps a 240px name floor. On a phone that floor plus the
+// other columns is wider than the viewport and pushes the title off-screen.
+@media (max-width: 599px) {
+  :root {
+    --task-grid-cols: 22px 24px 24px minmax(0, 1fr) 72px;
+  }
 }

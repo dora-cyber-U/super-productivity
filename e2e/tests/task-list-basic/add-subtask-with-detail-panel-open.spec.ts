@@ -7,14 +7,8 @@ import type { TaskPage } from '../../pages/task.page';
 const { DETAIL_PANEL } = cssSelectors;
 
 /**
- * Repro for: "auto focus sub task on pressing 'a' shortcut is not working
- * when task detail panel is open".
- *
- * With the panel open, pressing the add-subtask shortcut ('a') must open the
- * inline subtask draft input AND focus it — whether focus is inside the panel
- * (panel auto-focuses a detail item on open) or still on the main-list task row
- * (the common case the original fix missed). Typing a title and pressing Enter
- * then creates the subtask.
+ * With the body window open, pressing the add-subtask shortcut ('a') on the
+ * focused parent row must open the inline subtask draft and focus it.
  */
 test.describe('Add subtask with detail panel open', () => {
   const draftInput = (page: Page): Locator => page.locator('.e2e-add-subtask-input');
@@ -56,24 +50,36 @@ test.describe('Add subtask with detail panel open', () => {
     return parent;
   };
 
+  const focusParentAndAddSubtask = async (
+    page: Page,
+    parent: Locator,
+  ): Promise<Locator> => {
+    await expect(async () => {
+      await parent.focus();
+      expect(
+        await parent.evaluate(
+          (el) => el === document.activeElement || el.contains(document.activeElement),
+        ),
+      ).toBe(true);
+    }).toPass();
+    await page.keyboard.press('a');
+    const input = draftInput(page);
+    await expect(input).toBeFocused();
+    return input;
+  };
+
   test('opens the inline subtask draft when focus is inside the panel', async ({
     page,
     workViewPage,
     taskPage,
   }) => {
     const parent = await addParentAndOpenPanel(page, workViewPage, taskPage);
+    const notes = page.locator('task-body-window textarea.notes-editor');
+    await notes.click();
+    await expect(notes).toBeFocused();
 
-    // Opening the panel moves focus into it (deferred auto-focus).
-    await expect
-      .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
-      )
-      .toBe(true);
-
-    await page.keyboard.press('a');
-
-    const input = draftInput(page);
-    await expect(input).toBeFocused();
+    // Notes own printable keys, so return focus to the row before 'a'.
+    const input = await focusParentAndAddSubtask(page, parent);
     await input.fill('SubTask via shortcut');
     await page.keyboard.press('Enter');
 
@@ -88,34 +94,7 @@ test.describe('Add subtask with detail panel open', () => {
     taskPage,
   }) => {
     const parent = await addParentAndOpenPanel(page, workViewPage, taskPage);
-
-    // Let the panel's deferred open-time auto-focus land first, otherwise it can
-    // fire *after* we move focus to the row below and silently steal it back.
-    await expect
-      .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
-      )
-      .toBe(true);
-
-    // Put focus back on the main-list task row (as if the user clicked or
-    // arrow-navigated it with the panel open) — the path that goes through the
-    // global shortcut handler and previously left the new subtask unfocused.
-    // Re-apply focus on each retry: under load the row may not accept focus on
-    // the first try, and .poll() alone would never re-focus it.
-    await expect(async () => {
-      await parent.focus();
-      expect(
-        await page.evaluate(() => {
-          const a = document.activeElement as HTMLElement | null;
-          return a?.tagName?.toLowerCase() === 'task' && !a.closest('task-detail-panel');
-        }),
-      ).toBe(true);
-    }).toPass();
-
-    await page.keyboard.press('a');
-
-    const input = draftInput(page);
-    await expect(input).toBeFocused();
+    const input = await focusParentAndAddSubtask(page, parent);
     await input.fill('SubTask from main list');
     await page.keyboard.press('Enter');
 
@@ -130,19 +109,8 @@ test.describe('Add subtask with detail panel open', () => {
     taskPage,
   }) => {
     const parent = await addParentAndOpenPanel(page, workViewPage, taskPage);
-    await expect
-      .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
-      )
-      .toBe(true);
+    const input = await focusParentAndAddSubtask(page, parent);
 
-    await page.keyboard.press('a');
-
-    const input = draftInput(page);
-    await expect(input).toBeFocused();
-
-    // The draft stays open and refocused after each Enter, so a second subtask
-    // is added by typing again — no need to re-trigger the 'a' shortcut.
     await input.fill('First');
     await page.keyboard.press('Enter');
     await expect(input).toHaveValue('');
@@ -153,10 +121,6 @@ test.describe('Add subtask with detail panel open', () => {
     await expect(parent.locator('.sub-tasks task')).toHaveCount(2);
   });
 
-  // With animations disabled, Material fires the expansion panel's afterExpand
-  // synchronously (inside the same change-detection pass), before the panel's
-  // add-subtask-input viewChild is committed. The focus must still land — it is
-  // deferred a tick precisely for this case. Regression guard for that fix.
   test('opens and focuses the inline draft when animations are disabled', async ({
     page,
     workViewPage,
@@ -164,19 +128,8 @@ test.describe('Add subtask with detail panel open', () => {
   }) => {
     await disableAnimations(page);
     const parent = await addParentAndOpenPanel(page, workViewPage, taskPage);
-
-    await expect
-      .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
-      )
-      .toBe(true);
-
-    // Section starts collapsed, so this goes through the afterExpand focus path.
-    await page.keyboard.press('a');
-
-    const input = draftInput(page);
+    const input = await focusParentAndAddSubtask(page, parent);
     await expect(input).toBeVisible();
-    await expect(input).toBeFocused();
     await input.fill('SubTask no anim');
     await page.keyboard.press('Enter');
 

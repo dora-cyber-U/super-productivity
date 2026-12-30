@@ -46,10 +46,7 @@ const openTaskDetail = async (page: Page, taskName: string): Promise<void> => {
   // Hover the parent's OWN row: subtasks render inside the parent element, so
   // hovering the element centre lands on a subtask and opens ITS detail panel —
   // which has no repeat button (canRepeat requires !task.parentId).
-  await task.locator('.first-line').first().hover();
-  const showDetailBtn = page.getByRole('button', { name: 'Show/hide task panel' });
-  await showDetailBtn.waitFor({ state: 'visible', timeout: 5000 });
-  await showDetailBtn.click();
+  await page.locator('task-title').filter({ hasText: taskName }).first().click();
 };
 
 test.describe('Recurring task inherited subtasks (#9728)', () => {

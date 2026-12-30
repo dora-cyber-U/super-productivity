@@ -164,7 +164,8 @@ $rail-width: 36px;
 }
 
 .period-bar.is-today {
-  background: var(--calendar-today-header-bg);
+  background: var(--day-today-bg);
+  color: var(--day-today-text);
 }
 
 .today-btn {

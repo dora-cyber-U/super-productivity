@@ -142,11 +142,10 @@ const run = async () => {
     await page.locator('.route-wrapper').first().waitFor({ state: 'visible' });
 
     const taskTitle = `Packaged Electron smoke ${Date.now()}`;
-    const addTaskInput = page.locator('add-task-bar.global .main-input').first();
-    if (!(await addTaskInput.isVisible())) {
-      await page.locator('.tour-addBtn').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.locator('.tour-addBtn').click();
-    }
+    const addBtn = page.locator('.lt-add-btn').first();
+    await addBtn.waitFor({ state: 'visible', timeout: 20_000 });
+    await addBtn.click();
+    const addTaskInput = page.locator('textarea.e2e-quick-add-input').first();
     await addTaskInput.waitFor({ state: 'visible', timeout: 10_000 });
     await addTaskInput.fill(taskTitle);
     const operationProcessed = page.waitForEvent('console', {
@@ -154,7 +153,7 @@ const run = async () => {
         message.text().includes('OperationCaptureService: Processed action'),
       timeout: 20_000,
     });
-    await addTaskInput.press('Enter');
+    await page.locator('.e2e-quick-add-submit').first().click();
     await expect(page.locator('task').filter({ hasText: taskTitle })).toBeVisible({
       timeout: 20_000,
     });

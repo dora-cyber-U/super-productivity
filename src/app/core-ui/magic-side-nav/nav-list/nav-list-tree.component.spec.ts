@@ -12,6 +12,8 @@ import { DEFAULT_PROJECT } from '../../../features/project/project.const';
 import { Project } from '../../../features/project/project.model';
 import { MenuTreeKind } from '../../../features/menu-tree/store/menu-tree.model';
 import { MenuTreeService } from '../../../features/menu-tree/menu-tree.service';
+import { ProjectService } from '../../../features/project/project.service';
+import { of } from 'rxjs';
 import { selectOpenTaskIds } from '../../../features/tasks/store/task.selectors';
 import { TreeDndComponent } from '../../../ui/tree-dnd/tree.component';
 import { MagicNavConfigService } from '../magic-nav-config.service';
@@ -144,6 +146,7 @@ describe('NavListTreeComponent expand/collapse animation', () => {
           },
         },
         { provide: MenuTreeService, useValue: {} },
+        { provide: ProjectService, useValue: { archived$: of([]) } },
       ],
     })
       .overrideComponent(NavListTreeComponent, {
@@ -269,6 +272,7 @@ describe('NavListTreeComponent row indent (#10472)', () => {
           },
         },
         { provide: MenuTreeService, useValue: {} },
+        { provide: ProjectService, useValue: { archived$: of([]) } },
       ],
     })
       .overrideComponent(NavListTreeComponent, {
@@ -327,10 +331,9 @@ describe('NavListTreeComponent archived projects link (#10473)', () => {
   let fixture: ComponentFixture<ArchivedProjectsLinkHostComponent>;
   const archivedProjectsCount = signal(0);
 
-  const getLink = (): HTMLAnchorElement | null =>
-    fixture.nativeElement.querySelector('.archived-projects-link a');
-  const getLabel = (): string | undefined =>
-    getLink()?.querySelector('.nav-label')?.textContent?.trim();
+  const getLink = (): HTMLButtonElement | null =>
+    fixture.nativeElement.querySelector('.archive-section-toggle');
+  const getLabel = (): string | undefined => getLink()?.textContent?.trim();
 
   beforeEach(async () => {
     archivedProjectsCount.set(2);
@@ -348,6 +351,7 @@ describe('NavListTreeComponent archived projects link (#10473)', () => {
           useValue: { allUnarchivedProjects: signal([]), archivedProjectsCount },
         },
         { provide: MenuTreeService, useValue: {} },
+        { provide: ProjectService, useValue: { archived$: of([]) } },
       ],
     })
       .overrideComponent(NavListTreeComponent, {
@@ -358,7 +362,7 @@ describe('NavListTreeComponent archived projects link (#10473)', () => {
 
     const translateService = TestBed.inject(TranslateService);
     translateService.setTranslation('en', {
-      F: { PROJECT: { ARCHIVED_PROJECTS: { NAV_LABEL: 'Archived' } } },
+      F: { PROJECT: { FINISH: { ARCHIVE_SECTION: 'Archive' } } },
     });
     translateService.use('en');
 
@@ -366,19 +370,18 @@ describe('NavListTreeComponent archived projects link (#10473)', () => {
     fixture.detectChanges();
   });
 
-  it('links to the archived projects page and shows the count', () => {
+  it('shows the collapsed Archive section when a project is archived', () => {
     const link = getLink();
 
     expect(link).not.toBeNull();
-    expect(link!.getAttribute('href')).toBe('/archived-projects');
-    expect(getLabel()).toBe('Archived (2)');
+    expect(getLabel()).toContain('Archive');
   });
 
-  it('updates the count when another project is archived', () => {
+  it('keeps the Archive section when another project is archived', () => {
     archivedProjectsCount.set(3);
     fixture.detectChanges();
 
-    expect(getLabel()).toBe('Archived (3)');
+    expect(getLink()).not.toBeNull();
   });
 
   // The tree indents its top-level rows by the same step (#10472).
@@ -424,13 +427,10 @@ describe('NavListTreeComponent archived projects link (#10473)', () => {
     expect(getLink()).toBeNull();
   });
 
-  // magic-side-nav closes the mobile menu on itemClick; a navigation alone
-  // does not happen when the page is already open.
-  it('reports the click like the project rows do', () => {
+  it('expands the Archive section on click', () => {
     getLink()!.click();
+    fixture.detectChanges();
 
-    expect(fixture.componentInstance.clickedItems).toEqual([
-      jasmine.objectContaining({ type: 'route', route: '/archived-projects' }),
-    ]);
+    expect(getLink()?.textContent).toContain('▾');
   });
 });

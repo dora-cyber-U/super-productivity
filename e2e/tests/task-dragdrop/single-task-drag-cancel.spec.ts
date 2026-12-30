@@ -50,7 +50,7 @@ for (const cancel of ['Escape', 'outside', 'normal']) {
     )!.id;
     await startTaskDrag(
       page,
-      taskPage.getTaskByText('drag-mover').locator('done-toggle').first(),
+      taskPage.getTaskByText('drag-mover').locator('done-toggle, .first-line').first(),
     );
     await moveTo(page, parent.locator('.sub-tasks task').first());
     if (cancel === 'Escape') await page.keyboard.press('Escape');

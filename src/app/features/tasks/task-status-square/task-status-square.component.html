@@ -1,0 +1,130 @@
+<button
+  type="button"
+  class="status-square"
+  [class.is-in_progress]="status() === 'in_progress'"
+  [class.is-done]="status() === 'done'"
+  [class.is-canceled]="status() === 'canceled'"
+  [class.is-note]="status() === 'note'"
+  [class.is-postponed]="status() === 'postponed'"
+  [matMenuTriggerFor]="statusMenu"
+  [attr.aria-label]="labelKey(status()) | translate"
+  (click)="$event.stopPropagation()"
+>
+  @switch (status()) {
+    @case ('postponed') {
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M8 5v14M16 5v14" />
+      </svg>
+    }
+    @case ('canceled') {
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    }
+    @case ('done') {
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M5 12l5 5 9-10" />
+      </svg>
+    }
+    @case ('note') {
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M6 4h9l5 5v11H6zM15 4v5h5" />
+      </svg>
+    }
+  }
+</button>
+@if (showLabel()) {
+  <span class="status-label">{{ labelKey(status()) | translate }}</span>
+}
+<!-- Стилі меню лежать у src/styles/components/_leader-task-table.scss, бо overlay поза компонентом. -->
+<mat-menu
+  #statusMenu="matMenu"
+  class="lt-status-menu"
+>
+  @for (item of statuses; track item) {
+    <button
+      mat-menu-item
+      type="button"
+      (click)="setStatus(item)"
+    >
+      <span class="menu-glyph">
+        @switch (item) {
+          @case ('not_started') {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <rect
+                x="5"
+                y="5"
+                width="14"
+                height="14"
+                rx="2"
+              />
+            </svg>
+          }
+          @case ('in_progress') {
+            <span
+              class="status-half"
+              aria-hidden="true"
+            ></span>
+          }
+          @case ('postponed') {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M8 5v14M16 5v14" />
+            </svg>
+          }
+          @case ('canceled') {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          }
+          @case ('done') {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+          }
+          @case ('note') {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M6 4h9l5 5v11H6zM15 4v5h5" />
+            </svg>
+          }
+        }
+      </span>
+      <span class="menu-label">{{ labelKey(item) | translate }}</span>
+      @if (item === status()) {
+        <svg
+          class="menu-check"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M5 12l5 5 9-10" />
+        </svg>
+      }
+    </button>
+  }
+</mat-menu>

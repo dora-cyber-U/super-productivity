@@ -9,22 +9,10 @@
   ></div>
 
   <header class="toolbar">
-    <button
-      mat-icon-button
-      type="button"
-      class="done-btn"
-      (click)="toggleDone()"
-      [matTooltip]="
-        (task.isDone ? T.F.TASK.BODY_WINDOW.MARK_UNDONE : T.F.TASK.BODY_WINDOW.MARK_DONE)
-          | translate
-      "
-      [attr.aria-label]="
-        (task.isDone ? T.F.TASK.BODY_WINDOW.MARK_UNDONE : T.F.TASK.BODY_WINDOW.MARK_DONE)
-          | translate
-      "
-    >
-      <mat-icon>{{ task.isDone ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-    </button>
+    <task-status-square
+      [task]="task"
+      [showLabel]="true"
+    ></task-status-square>
 
     <div class="title-block">
       <div
@@ -53,7 +41,7 @@
                 type="button"
                 (click)="changeProject(project.id)"
               >
-                {{ project.title }}
+                {{ projectLabel(project) }}
               </button>
             }
           </mat-menu>
@@ -85,27 +73,33 @@
       }
     </div>
 
-    <button
-      mat-icon-button
-      type="button"
-      (click)="scheduleTask()"
-      [matTooltip]="T.F.TASK.ADDITIONAL_INFO.SCHEDULE_TASK | translate"
-      [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.SCHEDULE_TASK | translate"
-    >
-      <mat-icon>today</mat-icon>
-    </button>
-    @if (scheduleLabel()) {
-      <span class="schedule-label">{{ scheduleLabel() }}</span>
+    <span class="due-anchor">
       <button
-        mat-icon-button
         type="button"
-        (click)="clearSchedule()"
-        [matTooltip]="T.F.TASK.BODY_WINDOW.CLEAR_SCHEDULE | translate"
-        [attr.aria-label]="T.F.TASK.BODY_WINDOW.CLEAR_SCHEDULE | translate"
+        class="schedule-label"
+        [class.is-overdue]="isDueOverdue()"
+        (click)="toggleDuePopover()"
       >
-        <mat-icon>event_busy</mat-icon>
+        {{ scheduleLabel() || (T.F.TASK_TABLE.DATE_NONE | translate) }}
       </button>
-    }
+      @if (scheduleLabel()) {
+        <button
+          type="button"
+          class="due-clear"
+          (click)="clearSchedule()"
+          [matTooltip]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+          [attr.aria-label]="T.F.TASK_TABLE.DATE_CLEAR_HINT | translate"
+        >
+          ✕
+        </button>
+      }
+      @if (isDuePopoverOpen() && selectedTask(); as task) {
+        <due-date-popover
+          [task]="task"
+          (closed)="isDuePopoverOpen.set(false)"
+        ></due-date-popover>
+      }
+    </span>
 
     <button
       mat-icon-button
@@ -169,12 +163,19 @@
         ></task-attachment-list>
       </div>
     }
+    @if (isAddSubtaskInputVisible()) {
+      <add-subtask-input
+        [parentId]="task.id"
+        (closed)="onAddSubtaskInputClosed($event)"
+      ></add-subtask-input>
+    }
     <div class="notes-body">
       <textarea
         class="notes-editor"
         [ngModel]="notesDraft()"
         (ngModelChange)="onNotesInput($event)"
         (blur)="saveNotes()"
+        (keydown)="onNotesKeydown($event)"
         [attr.placeholder]="T.F.TASK.BODY_WINDOW.NOTES_PLACEHOLDER | translate"
         [attr.aria-label]="T.F.TASK.ADDITIONAL_INFO.NOTES | translate"
       ></textarea>

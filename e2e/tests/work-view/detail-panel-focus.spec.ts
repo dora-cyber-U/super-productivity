@@ -1,13 +1,11 @@
 import { expect, test } from '../../fixtures/test.fixture';
+import { BODY_WINDOW_TITLE } from '../../utils/task-table';
 import { cssSelectors } from '../../constants/selectors';
 
 const { DETAIL_PANEL } = cssSelectors;
 
 /**
- * Detail Panel Focus Sync E2E Tests (#6578)
- *
- * Verifies that when the detail panel is open for one task and the user
- * focuses a different task, the panel updates to show the newly focused task.
+ * Body-window focus sync: selecting another row updates the open task body.
  */
 test.describe('Detail Panel Focus Sync', () => {
   test('should update detail panel when clicking a different task', async ({
@@ -17,24 +15,19 @@ test.describe('Detail Panel Focus Sync', () => {
   }) => {
     await workViewPage.waitForTaskList();
 
-    // Create two tasks (newest appears first)
     await workViewPage.addTask('First Task');
     await workViewPage.addTask('Second Task');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
-    // Open detail panel for Second Task (first in list)
-    const secondTask = taskPage.getTask(1);
+    const secondTask = taskPage.getTaskByText('Second Task');
     await taskPage.openTaskDetail(secondTask);
 
-    // Verify detail panel shows Second Task
-    const panelTitle = page.locator(`${DETAIL_PANEL} task-title`);
+    const panelTitle = page.locator(BODY_WINDOW_TITLE);
     await expect(panelTitle).toContainText(/Second Task/);
 
-    // Click on First Task (second in list) to focus it
-    const firstTask = taskPage.getTask(2);
-    await firstTask.click();
+    const firstTask = taskPage.getTaskByText('First Task');
+    await firstTask.locator('.first-line').click();
 
-    // Verify detail panel updates to show First Task
     await expect(panelTitle).toContainText(/First Task/);
   });
 
@@ -45,29 +38,20 @@ test.describe('Detail Panel Focus Sync', () => {
   }) => {
     await workViewPage.waitForTaskList();
 
-    // Create two tasks (newest appears first)
     await workViewPage.addTask('Arrow Task A');
     await workViewPage.addTask('Arrow Task B');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
-    // Open detail panel for Arrow Task B (first in list)
-    const taskB = taskPage.getTask(1);
-    await taskPage.openTaskDetail(taskB);
+    const taskA = taskPage.getTaskByText('Arrow Task A');
+    await taskPage.openTaskDetail(taskA);
 
-    // Verify detail panel shows Arrow Task B
-    const panelTitle = page.locator(`${DETAIL_PANEL} task-title`);
-    await expect(panelTitle).toContainText(/Arrow Task B/);
+    const panelTitle = page.locator(BODY_WINDOW_TITLE);
+    await expect(panelTitle).toContainText(/Arrow Task A/);
 
-    // Focus the task element, then press ArrowDown to navigate to the next task.
-    // Retry the focus+keypress as a single unit: opening the panel schedules a
-    // deferred auto-focus that can land *after* taskB.focus() and yank focus
-    // into the panel, so a lone ArrowDown gets swallowed (focusNext() reads
-    // document.activeElement, finds no task row, and stays put). Re-focusing on
-    // retry makes the navigation deterministic. (#6578)
     await expect(async () => {
-      await taskB.focus();
+      await taskA.focus();
       await page.keyboard.press('ArrowDown');
-      await expect(panelTitle).toContainText(/Arrow Task A/, { timeout: 2000 });
+      await expect(panelTitle).toContainText(/Arrow Task B/, { timeout: 2000 });
     }).toPass({ timeout: 20000 });
   });
 
@@ -78,17 +62,16 @@ test.describe('Detail Panel Focus Sync', () => {
   }) => {
     await workViewPage.waitForTaskList();
 
-    // Create two tasks
     await workViewPage.addTask('No Panel Task A');
     await workViewPage.addTask('No Panel Task B');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
-    // Click on a task without opening the detail panel first
-    const taskA = taskPage.getTask(2);
-    await taskA.click();
+    // Клік по рядку таблиці відкриває вікно нотаток — це нова поведінка рядка.
+    const taskA = taskPage.getTaskByText('No Panel Task A');
+    await taskA.locator('.first-line').click();
 
-    // Verify no detail panel appeared
-    await expect(page.locator(DETAIL_PANEL)).not.toBeVisible();
+    await expect(page.locator(DETAIL_PANEL)).toBeVisible();
+    await expect(page.locator(BODY_WINDOW_TITLE)).toContainText(/No Panel Task A/);
   });
 
   test('should move focus into detail panel when opening via ArrowRight', async ({
@@ -101,20 +84,12 @@ test.describe('Detail Panel Focus Sync', () => {
     await workViewPage.addTask('ArrowRight Focus Task');
     await expect(taskPage.getAllTasks()).toHaveCount(1);
 
-    const task = taskPage.getTask(1);
+    const task = taskPage.getTaskByText('ArrowRight Focus Task');
     await task.focus();
-
-    // Press ArrowRight to open the detail panel — focus should move into the panel.
     await page.keyboard.press('ArrowRight');
 
-    // Wait for the panel to open and auto-focus its first item.
     await expect(page.locator(DETAIL_PANEL)).toBeVisible();
-
-    await expect
-      .poll(async () =>
-        page.evaluate(() => !!document.activeElement?.closest('task-detail-panel')),
-      )
-      .toBe(true);
+    await expect(page.locator(BODY_WINDOW_TITLE)).toContainText(/ArrowRight Focus Task/);
   });
 
   test('should keep focus in task list after panel switches', async ({
@@ -124,28 +99,22 @@ test.describe('Detail Panel Focus Sync', () => {
   }) => {
     await workViewPage.waitForTaskList();
 
-    // Create two tasks
     await workViewPage.addTask('Focus Stay A');
     await workViewPage.addTask('Focus Stay B');
     await expect(taskPage.getAllTasks()).toHaveCount(2);
 
-    // Open detail panel for Focus Stay B (first in list)
-    const taskB = taskPage.getTask(1);
-    await taskPage.openTaskDetail(taskB);
+    const taskA = taskPage.getTaskByText('Focus Stay A');
+    await taskPage.openTaskDetail(taskA);
 
-    const panelTitle = page.locator(`${DETAIL_PANEL} task-title`);
-    await expect(panelTitle).toContainText(/Focus Stay B/);
+    const panelTitle = page.locator(BODY_WINDOW_TITLE);
+    await expect(panelTitle).toContainText(/Focus Stay A/);
 
-    // Focus task B, then arrow down to task A. Retry as a single unit to absorb
-    // the panel's deferred open-time auto-focus, which can otherwise swallow the
-    // ArrowDown (see the arrow-key navigation test above). (#6578)
     await expect(async () => {
-      await taskB.focus();
+      await taskA.focus();
       await page.keyboard.press('ArrowDown');
-      await expect(panelTitle).toContainText(/Focus Stay A/, { timeout: 2000 });
+      await expect(panelTitle).toContainText(/Focus Stay B/, { timeout: 2000 });
     }).toPass({ timeout: 20000 });
 
-    // Verify focus is still in the task list, not stolen by the detail panel
     const activeElement = await page.evaluate(() => {
       const el = document.activeElement;
       return el?.tagName?.toLowerCase() ?? '';

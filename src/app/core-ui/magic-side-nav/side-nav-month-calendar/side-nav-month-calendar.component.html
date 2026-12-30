@@ -1,0 +1,65 @@
+<div class="month-cal">
+  <div class="month-cal-nav">
+    <button
+      type="button"
+      class="month-cal-shift"
+      (click)="shiftMonth(-1)"
+      aria-label="Previous month"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+    </button>
+    <div class="month-cal-title">{{ monthLabel() }}</div>
+    <button
+      type="button"
+      class="month-cal-shift"
+      (click)="shiftMonth(1)"
+      aria-label="Next month"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="m9 18 6-6-6-6" />
+      </svg>
+    </button>
+  </div>
+  <div
+    class="month-cal-weekdays"
+    aria-hidden="true"
+  >
+    @for (label of weekdayLabels(); track $index) {
+      <span
+        class="month-cal-weekday"
+        [class.is-saturday]="$index === 5"
+        [class.is-sunday]="$index === 6"
+        >{{ label }}</span
+      >
+    }
+  </div>
+  <div class="month-cal-grid">
+    @for (cell of cells(); track cell.day) {
+      <button
+        type="button"
+        class="month-cal-day"
+        [attr.data-cal-day]="cell.day"
+        [class.is-outside]="!cell.inMonth"
+        [class.is-today]="cell.isToday"
+        [class.is-selected]="cell.isSelected"
+        [class.is-drop-flash]="dropStay.flashTarget() === 'day:' + cell.day"
+        [class.has-tasks]="cell.hasTasks"
+        [class.is-saturday]="cell.weekday === 5"
+        [class.is-sunday]="cell.weekday === 6"
+        [attr.aria-pressed]="cell.isSelected"
+        [attr.aria-current]="cell.isToday ? 'date' : null"
+        (click)="selectDay(cell.day)"
+      >
+        {{ cell.label }}
+      </button>
+    }
+  </div>
+</div>

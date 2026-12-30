@@ -208,6 +208,19 @@ describe('OnboardingHintService', () => {
       expect(localStorage.getItem(LS.ONBOARDING_PRESET_DONE)).toBeNull();
     });
 
+    it('counts the first task when the store shows it after the add action', () => {
+      const service = createService();
+      const task = makeTask('late-task', { projectId: 'INBOX_PROJECT' });
+      dispatchAddTask(task);
+      expect(service.currentStep()).toBe('create-task');
+
+      setTasks([task]);
+      store.refreshState();
+      TestBed.tick();
+      expect(service.firstTaskId()).toBe('late-task');
+      expect(service.currentStep()).toBe('today-and-inbox');
+    });
+
     it('counts a task created outside the global add-task bar', () => {
       // e.g. planner inline add, boards, share: all dispatch addTask locally
       const service = createService();

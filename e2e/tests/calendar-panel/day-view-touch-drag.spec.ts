@@ -23,18 +23,18 @@ test.describe('Calendar day view touch drag', () => {
     const scale = page.locator('calendar-day-view .scale');
     await expect(scale).toBeVisible();
 
-    await scale.evaluate((el) => {
-      (el as HTMLElement).scrollTop = 0;
-    });
+    // Day view scrolls to "now" on open, including short layout retries.
+    // Wait until that settles so the click lands on the intended hour.
+    await page.waitForTimeout(400);
     const box = await scale.boundingBox();
     if (!box) {
       throw new Error('calendar scale has no box');
     }
-    // 10:00 on the scale (52 px per hour), from the top of the un-scrolled scale.
+    // Place the block in the lower half of the visible scale so a swipe
+    // cannot push it out of view before the long-press drag.
     const halfWidth = box.width / 2;
-    const tenHourY = 10 * PX_PER_HOUR;
     const clickX = box.x + halfWidth;
-    const clickY = box.y + tenHourY;
+    const clickY = box.y + Math.min(box.height - 40, Math.max(80, box.height * 0.55));
     await page.mouse.dblclick(clickX, clickY);
     const input = page.locator('calendar-day-view .day-composer input');
     await expect(input).toBeVisible();
@@ -84,6 +84,9 @@ test.describe('Calendar day view touch drag', () => {
       });
     });
 
+    // The swipe scrolls the scale, which can move the 10:00 block above the
+    // visible area. Bring it back before the long-press drag.
+    await moveBlock.scrollIntoViewIfNeeded();
     const mid = await moveBlock.boundingBox();
     if (!mid) {
       throw new Error('block has no box after swipe');

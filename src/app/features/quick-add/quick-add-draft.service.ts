@@ -25,6 +25,8 @@ import {
   QuickAddTarget,
   resolveQuickAddSurface,
 } from './quick-add.model';
+import { resolveTypeAnywhereParentId } from './is-type-anywhere-key';
+import { LeaderTaskDayViewService } from '../tasks/leader-task-day-view.service';
 
 /**
  * idle    — нічого не відбувається;
@@ -65,6 +67,7 @@ export class QuickAddDraftService implements OnDestroy {
   private readonly _store = inject(Store);
   private readonly _taskService = inject(TaskService);
   private readonly _workContextService = inject(WorkContextService);
+  private readonly _dayView = inject(LeaderTaskDayViewService);
   private readonly _snackService = inject(SnackService);
   private readonly _draftStore = inject(QuickAddDraftStore);
   private readonly _opLogFlush = inject(OperationWriteFlushService);
@@ -167,17 +170,89 @@ export class QuickAddDraftService implements OnDestroy {
     }
   }
 
+  private _isReparenting = false;
+
+  /**
+   * Переміщення DOM-слоту рядка підзадачі без хибного закриття на blur,
+   * який браузер генерує при `appendChild` уже сфокусованого елемента (рівень 2 → 3 → 4).
+   */
+  runWhileReparenting(fn: () => void): void {
+    this._isReparenting = true;
+    try {
+      fn();
+    } finally {
+      this._isReparenting = false;
+    }
+  }
+
+  /** Чи зараз триває перенесення DOM-вузла рядка підзадачі. */
+  isReparenting(): boolean {
+    return this._isReparenting;
+  }
+
+  /** Поточний текст чернетки (синхронізація поля при друці без кліку). */
+  currentTitle(): string {
+    return this._title;
+  }
+
+  /** Батько вказаної задачі або null для верхнього рівня. */
+  getParentOf(taskId: string | null): string | null {
+    if (!taskId) {
+      return null;
+    }
+    return this._taskEntities()[taskId]?.parentId ?? null;
+  }
+
   /** Подвійний клік або Enter/Alt+Enter: одразу показати порожній рядок. */
   open(listKey: string, parentId: string | null = null): void {
     this._start(listKey, parentId);
     this._state.set('editing');
-    // Розгортаємо лише якщо зараз згорнуто — інакше зайвий op «expand subtasks».
-    if (parentId) {
-      const parent = this._taskEntities()[parentId];
-      if (parent?._hideSubTasksMode != null) {
-        this._taskService.showSubTasks(parentId);
+    // Розгортаємо весь ланцюжок предків, якщо хтось згорнутий (3+ рівні)
+    let ancestorId: string | null | undefined = parentId;
+    const visited = new Set<string>();
+    while (ancestorId && !visited.has(ancestorId)) {
+      visited.add(ancestorId);
+      const ancestor = this._taskEntities()[ancestorId];
+      if (ancestor?._hideSubTasksMode != null) {
+        this._taskService.showSubTasks(ancestorId);
       }
+      ancestorId = ancestor?.parentId ?? null;
     }
+  }
+
+  /** Відкрити рядок одразу з першим надрукованим символом. */
+  openWithChar(
+    listKey: string,
+    initialChar: string,
+    parentId: string | null = null,
+  ): void {
+    this.open(listKey, parentId);
+    this.setTitle(initialChar);
+  }
+
+  /**
+   * Буферизує символи, надруковані за 1 кадр між відкриттям рядка (type-anywhere)
+   * і моментом, коли <input> отримав фокус у DOM — щоб жодна літера не губилась.
+   */
+  appendPendingChar(char: string): void {
+    if (this._state() !== 'editing') {
+      return;
+    }
+    this.setTitle(this._title + char);
+  }
+
+  /**
+   * Друк без кліку (LeaderTask): нова задача з'являється на тому самому рівні
+   * вкладеності, що й виділена задача (з тим самим parentId).
+   * Назва лишається рівно тим, що набрав користувач.
+   */
+  openTypeAnywhere(
+    listKey: string,
+    initialChar: string,
+    selectedTaskId: string | null,
+  ): void {
+    const parentId = resolveTypeAnywhereParentId(selectedTaskId, this._taskEntities());
+    this.openWithChar(listKey, initialChar, parentId);
   }
 
   /** Викликається на кожну зміну тексту в рядку. Операцій op-log не створює. */
@@ -245,15 +320,7 @@ export class QuickAddDraftService implements OnDestroy {
 
   /**
    * Alt/Ctrl/Cmd+Enter: зберегти поточний заголовок (якщо є) і відкрити
-   * рядок підзадачі під цією (або останньою) задачею.
-   *
-   * Super Productivity нативно тримає лише 2 рівні (задача + підзадача).
-   * addSubTask формально запише онука в store, але видалення, архів,
-   * перенесення, підрахунок часу і селектори дивляться лише на один рівень
-   * subTaskIds — онуки можуть осиротіти. Тому глибше не йдемо: якщо остання
-   * задача вже підзадача, відкриваємо сусідній рядок того самого батька
-   * і показуємо підказку. Зміну моделі даних / op-log / синхронізації
-   * тут не робимо.
+   * рядок підзадачі під цією (або останньою) задачею на будь-якому рівні.
    */
   startSubtaskRow(listKey: string): void {
     const title = this._title.trim();
@@ -264,26 +331,20 @@ export class QuickAddDraftService implements OnDestroy {
     if (!candidateId) {
       return;
     }
-    const parentOfCandidate =
-      this._lastTaskParentId ?? this._taskEntities()[candidateId]?.parentId ?? null;
-    if (parentOfCandidate) {
-      this._snackService.open({ msg: T.F.QUICK_ADD.DEPTH_LIMITED });
-      this.open(listKey, parentOfCandidate);
-      return;
-    }
     this.open(listKey, candidateId);
   }
 
   /**
-   * Порожній Esc / Shift+Tab на рядку підзадачі: піднятися на рівень вище.
-   * Поки глибина лише 2, це завжди верхній рівень того самого списку.
+   * Порожній Esc / Shift+Tab на рядку підзадачі: піднятися на ОДИН рівень вище.
    */
   goUpOneLevel(listKey: string): void {
-    if (!this._parentId()) {
+    const currentParentId = this._parentId();
+    if (!currentParentId) {
       return;
     }
+    const grandParentId = this.getParentOf(currentParentId);
     this.discard();
-    this.open(listKey, null);
+    this.open(listKey, grandParentId);
   }
 
   /**
@@ -416,11 +477,13 @@ export class QuickAddDraftService implements OnDestroy {
   ): string {
     const { workContextId, workContextType, parentId } = this._resolveTarget(target);
     // id задачі = id чернетки: повторне відновлення тієї самої чернетки впізнається
+    const selectedDay = this._dayView.selectedDay();
     const task = this._taskService.createNewTaskWithDefaults({
       title,
       id,
       workContextId,
       workContextType,
+      ...(!parentId && selectedDay ? { additional: { dueDay: selectedDay } } : {}),
     });
     if (parentId) {
       this._store.dispatch(addSubTask({ task, parentId }));

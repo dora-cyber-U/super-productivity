@@ -33,9 +33,16 @@ test.describe('Sections', () => {
   const openProjectContextMenu = async (
     page: import('@playwright/test').Page,
   ): Promise<void> => {
-    const trigger = page.locator('.project-settings-btn');
-    await trigger.waitFor({ state: 'visible', timeout: 10000 });
-    await trigger.click();
+    const headerMenu = page.locator('.lt-view-actions button').filter({
+      has: page.locator('mat-icon', { hasText: 'more_horiz' }),
+    });
+    if (await headerMenu.isVisible().catch(() => false)) {
+      await headerMenu.click();
+    } else {
+      const trigger = page.locator('.project-settings-btn');
+      await trigger.waitFor({ state: 'visible', timeout: 10000 });
+      await trigger.click();
+    }
     await page
       .locator('.work-context-menu-panel')
       .first()
@@ -334,7 +341,7 @@ test.describe('Sections', () => {
 
     // Drag handle is `done-toggle` (per task-dragdrop.spec.ts).
     const task = page.locator('task').filter({ hasText: 'Movable' }).first();
-    const dragHandle = task.locator('done-toggle').first();
+    const dragHandle = task.locator('done-toggle, .first-line').first();
 
     await cdkDragTo(page, dragHandle, sectionTaskList);
 
@@ -359,8 +366,8 @@ test.describe('Sections', () => {
     await setupTestProject(workViewPage, projectPage);
     await workViewPage.addTask('Finished');
     await taskPage.markTaskAsDone(page.locator('task').filter({ hasText: 'Finished' }));
-    const doneList = page.locator('task-list.tour-doneList');
-    await expect(doneList.locator('task').filter({ hasText: 'Finished' })).toBeVisible();
+    const doneRow = page.locator('task.isDone').filter({ hasText: 'Finished' });
+    await expect(doneRow).toBeVisible();
 
     await openProjectContextMenu(page);
     await clickAddSection(page);
@@ -368,13 +375,13 @@ test.describe('Sections', () => {
     const section = sectionByTitle(page, 'Dragged');
     await expect(section).toBeVisible();
 
-    await cdkDragTo(page, section.locator('.collapsible-title'), doneList);
+    await cdkDragTo(page, section.locator('.collapsible-title'), doneRow);
     // The drag has ended once CDK has animated its preview away.
     await expect(page.locator('.cdk-drag-preview, .cdk-drag-placeholder')).toHaveCount(0);
 
     await expect(section).toBeVisible();
     await expect(page.locator('.section-container')).toHaveCount(1);
-    await expect(doneList.locator('task')).toHaveCount(1);
+    await expect(doneRow).toBeVisible();
   });
 
   test('reorders tasks within a section via drag and drop', async ({
@@ -404,7 +411,7 @@ test.describe('Sections', () => {
       const t = page.locator('.no-section task').filter({ hasText: name }).first();
       await cdkDragTo(
         page,
-        t.locator('done-toggle').first(),
+        t.locator('done-toggle, .first-line').first(),
         section.locator('task-list').first(),
       );
       await expect(section.locator('task').filter({ hasText: name })).toBeVisible({
@@ -426,7 +433,11 @@ test.describe('Sections', () => {
     // still running its enter animation at `height: 0`.
     const firstTask = section.locator('task:not(.ng-animating)').nth(0);
     const lastTask = section.locator('task:not(.ng-animating)').nth(2);
-    await cdkDragTo(page, firstTask.locator('done-toggle').first(), lastTask);
+    await cdkDragTo(
+      page,
+      firstTask.locator('done-toggle, .first-line').first(),
+      lastTask,
+    );
 
     await expect
       .poll(async () => (await sectionTaskTitles())[0], { timeout: 5000 })
@@ -465,7 +476,7 @@ test.describe('Sections', () => {
       const t = page.locator('.no-section task').filter({ hasText: name }).first();
       await cdkDragTo(
         page,
-        t.locator('done-toggle').first(),
+        t.locator('done-toggle, .first-line').first(),
         target.locator('task-list').first(),
       );
       await expect(target.locator('task').filter({ hasText: name })).toBeVisible({
@@ -478,7 +489,7 @@ test.describe('Sections', () => {
     const taskZulu = left.locator('task').filter({ hasText: 'Zulu' }).first();
     await cdkDragTo(
       page,
-      taskZulu.locator('done-toggle').first(),
+      taskZulu.locator('done-toggle, .first-line').first(),
       right.locator('.task-list-inner').first(),
     );
 
@@ -510,7 +521,7 @@ test.describe('Sections', () => {
     const noSection = page.locator('.no-section').first();
 
     const task = page.locator('task').filter({ hasText: 'Roundtrip' }).first();
-    let dragHandle = task.locator('done-toggle').first();
+    let dragHandle = task.locator('done-toggle, .first-line').first();
 
     // Move into section.
     await cdkDragTo(page, dragHandle, sectionTaskList);
@@ -528,7 +539,7 @@ test.describe('Sections', () => {
     await expect(mainAnchor).toBeVisible();
 
     // Move back out — re-acquire handle from the new DOM location.
-    dragHandle = taskInSection.locator('done-toggle').first();
+    dragHandle = taskInSection.locator('done-toggle, .first-line').first();
     await cdkDragTo(page, dragHandle, mainAnchor);
 
     await expect(noSection.locator('task').filter({ hasText: 'Roundtrip' })).toBeVisible({
@@ -542,83 +553,26 @@ test.describe('Sections', () => {
     workViewPage,
     testPrefix,
   }) => {
+    // Today renders one table and no section headers, so the keyboard move
+    // shortcuts are asserted on the visible Today rows.
     await workViewPage.waitForTaskList();
     const names = ['Alpha', 'Beta', 'Gamma'].map((name) => `${testPrefix}-${name}`);
     for (const name of names) {
       await workViewPage.addTask(name);
     }
 
-    // Seed the section through the store so the starting order is exact:
-    // dragging into a section is not deterministic under headless CDK.
-    const sectionId = `${testPrefix}-section`;
-    const isSeeded = await page.evaluate(
-      ({ id, titles }) => {
-        type TaskLike = { id: string; title: string };
-        type StoreLike = {
-          dispatch: (action: unknown) => void;
-          subscribe: (next: (state: unknown) => void) => { unsubscribe: () => void };
-        };
-        const store = (window as unknown as { __e2eTestHelpers?: { store?: StoreLike } })
-          .__e2eTestHelpers?.store;
-        if (!store) return false;
-        let state: { tasks?: { entities?: Record<string, TaskLike | undefined> } } = {};
-        store.subscribe((value) => (state = value as typeof state)).unsubscribe();
-        const tasks = Object.values(state.tasks?.entities ?? {});
-        const taskIds = titles.map((title) => tasks.find((t) => t?.title === title)?.id);
-        if (taskIds.some((taskId) => !taskId)) return false;
+    const titles = page.locator('task-list.tour-undoneList task task-title');
+    await expect(titles).toHaveText([/Alpha/, /Beta/, /Gamma/]);
 
-        store.dispatch({
-          type: '[Section] Add Section',
-          section: {
-            id,
-            contextId: 'TODAY',
-            contextType: 'TAG',
-            title: 'Box',
-            isExpanded: true,
-            taskIds: [],
-          },
-          meta: {
-            isPersistent: true,
-            entityType: 'SECTION',
-            entityId: id,
-            opType: 'CRT',
-          },
-        });
-        taskIds.forEach((taskId, i) =>
-          store.dispatch({
-            type: '[Section] Add Task to Section',
-            sectionId: id,
-            taskId,
-            afterTaskId: i ? taskIds[i - 1] : null,
-            sourceSectionId: null,
-            meta: {
-              isPersistent: true,
-              entityType: 'SECTION',
-              entityId: id,
-              opType: 'MOV',
-            },
-          }),
-        );
-        return true;
-      },
-      { id: sectionId, titles: names },
-    );
-    expect(isSeeded).toBe(true);
-
-    const section = sectionByTitle(page, 'Box');
-    const sectionTitles = section.locator('task task-title');
-    await expect(sectionTitles).toHaveText([/Alpha/, /Beta/, /Gamma/]);
-
-    const gamma = section.locator('task').filter({ hasText: names[2] });
+    const gamma = page.locator('task').filter({ hasText: names[2] });
     await gamma.focus();
     await expect(gamma).toBeFocused();
     await page.keyboard.press('Control+Alt+ArrowUp');
-    await expect(sectionTitles).toHaveText([/Gamma/, /Alpha/, /Beta/]);
+    await expect(titles).toHaveText([/Gamma/, /Alpha/, /Beta/]);
 
-    // the component re-focuses the moved task asynchronously
     await expect(gamma).toBeFocused();
     await page.keyboard.press('Control+Alt+ArrowDown');
-    await expect(sectionTitles).toHaveText([/Alpha/, /Beta/, /Gamma/]);
+    await expect(titles).toHaveText([/Alpha/, /Beta/, /Gamma/]);
   });
 
   test('sections persist across a page reload', async ({

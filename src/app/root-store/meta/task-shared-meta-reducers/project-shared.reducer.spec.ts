@@ -123,6 +123,109 @@ describe('projectSharedMetaReducer', () => {
       );
     });
 
+    it('moves only the subtask project and lists it in the new project', () => {
+      const testState = createStateWithExistingTasks(['parent', 'child'], [], []);
+      testState[TASK_FEATURE_NAME].entities.parent = createMockTask({
+        id: 'parent',
+        projectId: 'project1',
+        subTaskIds: ['child'],
+      });
+      testState[TASK_FEATURE_NAME].entities.child = createMockTask({
+        id: 'child',
+        projectId: 'project1',
+        parentId: 'parent',
+      });
+      testState[PROJECT_FEATURE_NAME].entities.project2 = createMockProject({
+        id: 'project2',
+        title: 'Target Project',
+        taskIds: [],
+      });
+      (testState[PROJECT_FEATURE_NAME].ids as string[]) = [
+        ...(testState[PROJECT_FEATURE_NAME].ids as string[]),
+        'project2',
+      ];
+
+      const child: TaskWithSubTasks = {
+        ...testState[TASK_FEATURE_NAME].entities.child!,
+        subTasks: [],
+      };
+      metaReducer(testState, createMoveToOtherProjectAction(child, 'project2'));
+      expectStateUpdate(
+        {
+          [TASK_FEATURE_NAME]: jasmine.objectContaining({
+            entities: jasmine.objectContaining({
+              parent: jasmine.objectContaining({
+                projectId: 'project1',
+                subTaskIds: ['child'],
+              }),
+              child: jasmine.objectContaining({
+                projectId: 'project2',
+                parentId: 'parent',
+              }),
+            }),
+          }),
+          [PROJECT_FEATURE_NAME]: jasmine.objectContaining({
+            entities: jasmine.objectContaining({
+              project2: jasmine.objectContaining({ taskIds: ['child'] }),
+            }),
+          }),
+        },
+        createMoveToOtherProjectAction(child, 'project2'),
+        mockReducer,
+        testState,
+      );
+    });
+
+    it('does not move a subtask that already belongs to another project', () => {
+      const testState = createStateWithExistingTasks(['parent'], [], []);
+      testState[TASK_FEATURE_NAME].entities.parent = createMockTask({
+        id: 'parent',
+        projectId: 'project1',
+        subTaskIds: ['foreign'],
+      });
+      testState[TASK_FEATURE_NAME].entities.foreign = createMockTask({
+        id: 'foreign',
+        projectId: 'project3',
+        parentId: 'parent',
+      });
+      testState[TASK_FEATURE_NAME].ids = ['parent', 'foreign'];
+      testState[PROJECT_FEATURE_NAME].entities.project2 = createMockProject({
+        id: 'project2',
+        taskIds: [],
+      });
+      testState[PROJECT_FEATURE_NAME].entities.project3 = createMockProject({
+        id: 'project3',
+        taskIds: ['foreign'],
+      });
+      (testState[PROJECT_FEATURE_NAME].ids as string[]) = [
+        ...(testState[PROJECT_FEATURE_NAME].ids as string[]),
+        'project2',
+        'project3',
+      ];
+
+      const parent: TaskWithSubTasks = {
+        ...testState[TASK_FEATURE_NAME].entities.parent!,
+        subTasks: [],
+      };
+      metaReducer(testState, createMoveToOtherProjectAction(parent, 'project2'));
+      expectStateUpdate(
+        {
+          [TASK_FEATURE_NAME]: jasmine.objectContaining({
+            entities: jasmine.objectContaining({
+              parent: jasmine.objectContaining({ projectId: 'project2' }),
+              foreign: jasmine.objectContaining({
+                projectId: 'project3',
+                parentId: 'parent',
+              }),
+            }),
+          }),
+        },
+        createMoveToOtherProjectAction(parent, 'project2'),
+        mockReducer,
+        testState,
+      );
+    });
+
     it('should heal an orphan task (empty-string source projectId) into the Inbox without throwing (#8780)', () => {
       // This is the exact repair the #8780 navigation self-heal relies on: an
       // orphan with a falsy `projectId` whose source "project" does not exist.

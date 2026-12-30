@@ -198,6 +198,7 @@ export const repairTaskProjectForLww = (
   task: Pick<Task, 'id' | 'projectId' | 'subTaskIds'>,
   targetProjectId: string | undefined,
   operationTaskIds?: string[],
+  sourceProjectIdBeforeUpdate?: string,
 ): RootState => {
   const targetProject = targetProjectId
     ? getProjectOrUndefined(state, targetProjectId)
@@ -207,11 +208,23 @@ export const repairTaskProjectForLww = (
   // out-of-order task snapshot until the referenced project is replayed.
   if (targetProjectId && !targetProject) return state;
 
-  const allTaskIds = unique(
+  // Порівнюємо з проєктом до оновлення: після LWW батько вже має новий projectId.
+  const sourceProjectId =
+    sourceProjectIdBeforeUpdate ??
+    (state[TASK_FEATURE_NAME].entities[task.id] as Task | undefined)?.projectId;
+  const collected = unique(
     operationTaskIds !== undefined
       ? [task.id, ...operationTaskIds]
       : collectTaskAndSubTaskIds(state, [task.id], task.subTaskIds),
   ).filter((id) => !Object.prototype.hasOwnProperty.call(Object.prototype, id));
+  // Нащадок з іншим проєктом не їде разом із батьком.
+  const allTaskIds = collected.filter((id) => {
+    if (id === task.id) {
+      return true;
+    }
+    const child = state[TASK_FEATURE_NAME].entities[id] as Task | undefined;
+    return !child || child.projectId === sourceProjectId;
+  });
   let updatedState = removeTasksFromAllProjects(state, allTaskIds);
 
   if (targetProjectId && targetProject) {

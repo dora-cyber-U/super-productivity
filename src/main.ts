@@ -89,6 +89,7 @@ import { initializeMatMenuTouchFix } from './app/features/tasks/task-context-men
 import { Log, SyncLog } from './app/core/log';
 import { setLegacyKdfWarningHandler } from '@sp/sync-core';
 import { OperationWriteFlushService } from './app/op-log/sync/operation-write-flush.service';
+import { LayoutService } from './app/core-ui/layout/layout.service';
 import { BackgroundExitSyncService } from './app/imex/sync/background-exit-sync.service';
 import { handleIosBackground } from './app/features/ios/handle-ios-background';
 import { TaskService } from './app/features/tasks/task.service';
@@ -447,6 +448,7 @@ bootstrapApplication(AppComponent, {
         hydrationState: appRef.injector.get(m.HydrationStateService),
         flushPendingWrites: () =>
           appRef.injector.get(OperationWriteFlushService).flushPendingWrites(),
+        showAddTaskBar: () => appRef.injector.get(LayoutService).showAddTaskBar(),
         compact: async () => {
           const { OperationLogCompactionService } =
             await import('./app/op-log/persistence/operation-log-compaction.service');

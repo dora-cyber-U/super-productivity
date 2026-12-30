@@ -74,21 +74,11 @@ test.describe('Default task reminder option', () => {
     await task.scrollIntoViewIfNeeded();
     await task.hover({ force: true });
 
-    // Open the detail panel to access the schedule action
-    const detailBtn = task.locator('.show-additional-info-btn').first();
-    await detailBtn.waitFor({ state: 'visible', timeout: 10000 });
-    await detailBtn.click();
-
-    // Click on the schedule item in the detail panel
-    const scheduleItem = page
-      .locator(
-        'task-detail-item:has(mat-icon:text("alarm")), ' +
-          'task-detail-item:has(mat-icon:text("today")), ' +
-          'task-detail-item:has(mat-icon:text("schedule"))',
-      )
-      .first();
-    await scheduleItem.waitFor({ state: 'visible', timeout: 10000 });
-    await scheduleItem.click();
+    await task.click({ button: 'right' });
+    await page
+      .locator('.quick-access button')
+      .filter({ hasText: /Date|Дата/ })
+      .click();
 
     // Wait for the schedule dialog to appear
     const scheduleDialog = page.locator('dialog-schedule-task');
@@ -118,32 +108,26 @@ test.describe('Default task reminder option', () => {
     await page.getByRole('menuitem', { name: 'Inbox' }).click();
     await waitForNav();
 
-    // Click the add button to reveal the input if it's not already visible
-    const addTaskInput = page.locator('add-task-bar.global .main-input');
-    const inputCount = await addTaskInput.count();
-    if (inputCount === 0) {
-      const addBtn = page.locator('.tour-addBtn');
+    const addTaskInput = page.locator('textarea.e2e-quick-add-input').first();
+    if (!(await addTaskInput.isVisible().catch(() => false))) {
+      const addBtn = page.locator('.lt-add-btn').first();
       await addBtn.waitFor({ state: 'visible', timeout: 10000 });
       await addBtn.click();
     }
 
-    // Wait for the global add-task input to be available
     await addTaskInput.waitFor({ state: 'visible', timeout: 15000 });
     await addTaskInput.fill('due task @at 1pm');
-    await addTaskInput.press('Enter');
+    await addTaskInput.press('Shift+Enter');
 
-    // Close the add-task bar by clicking the backdrop
-    const backdrop = page.locator('.backdrop');
-    const backdropVisible = await backdrop.isVisible().catch(() => false);
-    if (backdropVisible) {
-      await backdrop.click();
-      await backdrop.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
-    }
+    await page.keyboard.press('Escape');
 
     // Wait for task to be created and reschedule button to appear
-    const rescheduleBtn = page.getByTitle('Reschedule').first();
-    await rescheduleBtn.waitFor({ state: 'visible', timeout: 10000 });
-    await rescheduleBtn.click();
+    const scheduledTask = page.locator('task').filter({ hasText: 'due task' }).first();
+    await scheduledTask.click({ button: 'right' });
+    await page
+      .locator('.quick-access button')
+      .filter({ hasText: /Date|Дата/ })
+      .click();
 
     const scheduleDialog = page.locator('dialog-schedule-task');
     await scheduleDialog.waitFor({ state: 'visible', timeout: 10000 });
@@ -173,15 +157,11 @@ test.describe('Default task reminder option', () => {
     await scheduleEvent.click();
 
     // Click on the schedule item in the detail panel (using icon-based selector for robustness)
-    const scheduleItem = page
-      .locator(
-        'task-detail-item:has(mat-icon:text("alarm")), ' +
-          'task-detail-item:has(mat-icon:text("today")), ' +
-          'task-detail-item:has(mat-icon:text("schedule"))',
-      )
-      .first();
-    await scheduleItem.waitFor({ state: 'visible', timeout: 10000 });
-    await scheduleItem.click();
+    await scheduleEvent.click({ button: 'right' });
+    await page
+      .locator('.quick-access button')
+      .filter({ hasText: /Date|Дата/ })
+      .click();
 
     const scheduleDialog = page.locator('dialog-schedule-task');
     await scheduleDialog.waitFor({ state: 'visible', timeout: 10000 });

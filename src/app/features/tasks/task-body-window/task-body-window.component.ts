@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +21,12 @@ import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { T } from '../../../t.const';
 import { openScheduleTaskDialog } from '../../planner/open-schedule-task-dialog';
 import { ProjectService } from '../../project/project.service';
+import { INBOX_PROJECT } from '../../project/project.const';
+import { projectDisplayTitle } from '../../project/project-display-title';
+import { Project } from '../../project/project.model';
+import { TranslateService } from '@ngx-translate/core';
+import { DateService } from '../../../core/date/date.service';
+import { normalizeTaskStatus } from '../util/normalize-task-status';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { selectTaskEntities } from '../store/task.selectors';
@@ -28,10 +35,22 @@ import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-
 import { DialogEditTaskAttachmentComponent } from '../task-attachment/dialog-edit-attachment/dialog-edit-task-attachment.component';
 import { TaskService } from '../task.service';
 import { TaskBodyWindowStateService } from './task-body-window-state.service';
+import { DueDatePopoverComponent } from '../due-date-popover/due-date-popover.component';
+import { TaskStatusSquareComponent } from '../task-status-square/task-status-square.component';
+import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
+import {
+  countTaskDescendants,
+  getTaskDeleteConfirmData,
+} from '../util/get-task-delete-confirm';
 import {
   TASK_BODY_WINDOW_COLLAPSED_HEIGHT_PX,
   clampTaskBodyWindowHeight,
 } from './task-body-window.const';
+import {
+  AddSubtaskInputComponent,
+  AddSubtaskInputCloseReason,
+} from '../add-subtask-input/add-subtask-input.component';
+import { AddSubtaskInputService } from '../add-subtask-input/add-subtask-input.service';
 
 const DRAG_THROTTLE_MS = 16;
 
@@ -50,6 +69,9 @@ const DRAG_THROTTLE_MS = 16;
     MatTooltip,
     TranslatePipe,
     TaskAttachmentListComponent,
+    DueDatePopoverComponent,
+    TaskStatusSquareComponent,
+    AddSubtaskInputComponent,
   ],
   host: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -72,7 +94,12 @@ export class TaskBodyWindowComponent {
   private readonly _dialog = inject(MatDialog);
   private readonly _store = inject(Store);
   private readonly _dt = inject(DateTimeFormatService);
+  private readonly _translate = inject(TranslateService);
+  private readonly _date = inject(DateService);
   private readonly _entities = this._store.selectSignal(selectTaskEntities);
+  private readonly _addSubtaskInput = inject(AddSubtaskInputService);
+  readonly addSubtaskInput = viewChild(AddSubtaskInputComponent);
+  readonly isAddSubtaskInputVisible = signal(false);
 
   readonly selectedTask = toSignal(this._taskService.selectedTask$, {
     initialValue: null,
@@ -101,15 +128,38 @@ export class TaskBodyWindowComponent {
     return clampTaskBodyWindowHeight(this._state.heightPx(), viewport);
   });
 
+  projectLabel(project: Project): string {
+    return projectDisplayTitle(project, this._translate.instant(T.G.INBOX_PROJECT_TITLE));
+  }
+
   readonly projectTitle = computed(() => {
     const task = this.selectedTask();
     if (!task?.projectId) {
       return '';
     }
+    if (task.projectId === INBOX_PROJECT.id) {
+      return this._translate.instant(T.G.INBOX_PROJECT_TITLE);
+    }
     return (
       this._projectService.list().find((project) => project.id === task.projectId)
         ?.title ?? ''
     );
+  });
+
+  readonly isDueOverdue = computed(() => {
+    const task = this.selectedTask();
+    if (!task) {
+      return false;
+    }
+    const status = normalizeTaskStatus(task);
+    if (status === 'done' || status === 'canceled' || status === 'note') {
+      return false;
+    }
+    const today = this._date.todayStr();
+    if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+      return task.dueWithTime < Date.now();
+    }
+    return !!task.dueDay && task.dueDay < today;
   });
 
   readonly parentTask = computed(() => {
@@ -149,13 +199,46 @@ export class TaskBodyWindowComponent {
           this.saveNotes();
           this._notesTaskId = task.id;
           this.notesDraft.set(task.notes ?? '');
+          this.isAddSubtaskInputVisible.set(false);
         }
+      });
+    });
+    effect(() => {
+      const requestedParentId = this._addSubtaskInput.openRequest();
+      const task = this.selectedTask();
+      if (!requestedParentId || !task || requestedParentId !== task.id) {
+        return;
+      }
+      // Table rows host their own draft. The body window only opens one when
+      // the parent is not rendered as a <task> (Planner, #8617).
+      if (document.getElementById(`t-${task.id}`)) {
+        return;
+      }
+      untracked(() => {
+        this._addSubtaskInput.consume();
+        this.isAddSubtaskInputVisible.set(true);
+        window.setTimeout(() => this.addSubtaskInput()?.focus());
       });
     });
   }
 
   onNotesInput(value: string): void {
     this.notesDraft.set(value);
+  }
+
+  /** Escape і Ctrl+Enter зберігають нотатку і повертають фокус до рядка. */
+  onNotesKeydown(ev: KeyboardEvent): void {
+    if (ev.key !== 'Escape' && !(ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey))) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.saveNotes();
+    (ev.target as HTMLTextAreaElement).blur();
+    const taskId = this.selectedTask()?.id;
+    if (taskId) {
+      document.getElementById(`t-${taskId}`)?.focus();
+    }
   }
 
   saveNotes(): void {
@@ -183,6 +266,12 @@ export class TaskBodyWindowComponent {
     }
   }
 
+  readonly isDuePopoverOpen = signal(false);
+
+  toggleDuePopover(): void {
+    this.isDuePopoverOpen.update((open) => !open);
+  }
+
   scheduleTask(): void {
     const task = this.selectedTask();
     if (!task) {
@@ -204,7 +293,16 @@ export class TaskBodyWindowComponent {
     if (!task) {
       return;
     }
-    this._taskService.addSubTaskTo(task.id);
+    if (task.parentId) {
+      this._taskService.addSubTaskTo(task.parentId);
+      return;
+    }
+    this.isAddSubtaskInputVisible.set(true);
+    window.setTimeout(() => this.addSubtaskInput()?.focus());
+  }
+
+  onAddSubtaskInputClosed(_reason: AddSubtaskInputCloseReason): void {
+    this.isAddSubtaskInputVisible.set(false);
   }
 
   deleteTask(): void {
@@ -212,8 +310,18 @@ export class TaskBodyWindowComponent {
     if (!task) {
       return;
     }
-    this._taskService.remove(task);
-    this._taskService.setSelectedId(null);
+    const count = countTaskDescendants(task);
+    this._dialog
+      .open(DialogConfirmComponent, {
+        data: getTaskDeleteConfirmData(task, task.title, false, count),
+      })
+      .afterClosed()
+      .subscribe((isConfirm) => {
+        if (isConfirm) {
+          this._taskService.remove(task);
+          this._taskService.setSelectedId(null);
+        }
+      });
   }
 
   addAttachment(): void {

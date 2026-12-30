@@ -50,7 +50,7 @@ const showPanelFor = async (page: Page, domId: string | null): Promise<void> => 
     await page.locator(`[id="${domId}"]`).focus();
     if ((await selectedTaskId(page)) !== taskId) await page.keyboard.press('i');
     await expect.poll(() => selectedTaskId(page), { timeout: 1000 }).toBe(taskId);
-    await expect(page.locator('task-detail-panel')).toBeVisible({ timeout: 1000 });
+    await expect(page.locator('task-body-window.is-open')).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
 };
 
@@ -65,8 +65,8 @@ test('duplicate attachment edits and deletion stay scoped to the copied task', a
   const originalId = await original.getAttribute('id');
   await original.focus();
   await page.keyboard.press('i');
-  const panel = page.locator('task-detail-panel');
-  await panel.locator('task-detail-item').filter({ hasText: 'Links & Files' }).click();
+  const panel = page.locator('task-body-window.is-open');
+  await panel.getByRole('button', { name: /Add Link|Links & Files|Додати/i }).click();
   await page
     .locator('dialog-edit-task-attachment input[name="title"]')
     .fill('Synthetic original link');
@@ -84,8 +84,11 @@ test('duplicate attachment edits and deletion stay scoped to the copied task', a
     .poll(() => attachmentPath(page, copyId))
     .toBe('https://attachment.example.test/original');
   await showPanelFor(page, copyId);
-  await panel.locator('.attachment').hover();
-  await panel.locator('.edit-btn').click();
+  const attachment = panel.locator('task-attachment-list .attachment').first();
+  await expect(attachment).toBeVisible();
+  await attachment.hover();
+  await attachment.locator('.edit-btn').click();
+  await expect(page.locator('dialog-edit-task-attachment')).toBeVisible();
   await saveAttachment(page, 'https://attachment.example.test/copied');
   await expect
     .poll(() => attachmentPath(page, copyId))
@@ -102,8 +105,9 @@ test('duplicate attachment edits and deletion stay scoped to the copied task', a
   await expect
     .poll(() => attachmentPath(page, copyId))
     .toBe('https://attachment.example.test/copied');
-  await panel.locator('.attachment').hover();
-  await panel.locator('.trash-btn').click();
+  const copyAttachment = panel.locator('task-attachment-list .attachment').first();
+  await copyAttachment.hover();
+  await copyAttachment.locator('.trash-btn').click();
   const confirm = page.locator('[e2e="confirmBtn"]');
   if (await confirm.isVisible()) await confirm.click();
   await expect(panel.locator('a.attachment-link')).toHaveCount(0);

@@ -33,6 +33,7 @@ import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions'
 import { Log } from '../../../core/log';
 import { Subscription } from 'rxjs';
 import { ScheduleExternalDragService } from '../schedule-week/schedule-external-drag.service';
+import { TaskMultiDragService } from '../../tasks/task-multi-drag.service';
 import { ScheduleService } from '../schedule.service';
 import { ScheduleEvent } from '../schedule.model';
 import { GlobalConfigService } from '../../config/global-config.service';
@@ -124,6 +125,7 @@ export class ScheduleDayPanelComponent implements AfterViewInit, OnDestroy {
   private _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
   private _dragDropRegistry = inject(DragDropRegistry);
   private _externalDragService = inject(ScheduleExternalDragService);
+  private _multiDrag = inject(TaskMultiDragService);
   private _cdr = inject(ChangeDetectorRef);
   private _ngZone = inject(NgZone);
   private _scheduleService = inject(ScheduleService);
@@ -354,7 +356,7 @@ export class ScheduleDayPanelComponent implements AfterViewInit, OnDestroy {
     this._stopScheduleMode();
     this._externalDragService.setActiveTask(null);
 
-    if (!task || !targetDay) {
+    if (!task || !targetDay || this._multiDrag.isCancelled()) {
       return;
     }
 

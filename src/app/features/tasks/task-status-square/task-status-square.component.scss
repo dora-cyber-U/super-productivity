@@ -1,0 +1,55 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--text-secondary);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.status-square svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status-square.is-in_progress {
+  border-color: var(--status-in-progress);
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    transparent 50% 100%
+  );
+}
+
+.status-square:hover {
+  background: var(--row-hover);
+}
+
+.status-square.is-in_progress:hover {
+  background: linear-gradient(
+    to right,
+    var(--status-in-progress) 0 50%,
+    var(--row-hover) 50% 100%
+  );
+}
+
+.status-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+}

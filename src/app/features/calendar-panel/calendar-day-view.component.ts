@@ -20,6 +20,7 @@ import { T } from '../../t.const';
 import { PlannerActions } from '../planner/store/planner.actions';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { TaskService } from '../tasks/task.service';
+import { DropStayService } from '../tasks/drop-stay.service';
 import { SnackService } from '../../core/snack/snack.service';
 import {
   CALENDAR_DAY_DRAG_THRESHOLD_PX,
@@ -49,6 +50,7 @@ import {
   snapMinutes,
 } from './calendar-day.util';
 import { getDbDateStr } from '../../util/get-db-date-str';
+import { INBOX_PROJECT } from '../project/project.const';
 
 type DayDragMode = 'move' | 'resize' | 'fromAllDay';
 
@@ -87,6 +89,7 @@ interface DayDragState {
 })
 export class CalendarDayViewComponent {
   private readonly _tasks = inject(TaskService);
+  readonly dropStay = inject(DropStayService);
   private readonly _dt = inject(DateTimeFormatService);
   private readonly _store = inject(Store);
   private readonly _injector = inject(Injector);
@@ -237,6 +240,7 @@ export class CalendarDayViewComponent {
 
   private _nowTimer: number | null = null;
   private _scrolledForDay: string | null = null;
+  private _autoScrollTop: number | null = null;
   private readonly _scrollRetryIds: number[] = [];
   private _longPressTimer: number | null = null;
   private _moveFrame = 0;
@@ -319,6 +323,10 @@ export class CalendarDayViewComponent {
   isDragReady(id: string): boolean {
     const s = this.dragSession();
     return !!s && s.id === id && !s.touchPending;
+  }
+
+  onScaleClick(ev: MouseEvent): void {
+    this.onScaleDblClick(ev);
   }
 
   onScaleDblClick(ev: MouseEvent): void {
@@ -490,11 +498,26 @@ export class CalendarDayViewComponent {
       const thirdVisible = scroller.clientHeight / 3;
       const target = Math.max(0, nowTop - thirdVisible);
       scroller.scrollTop = target;
+      this._autoScrollTop = scroller.scrollTop;
     };
     apply();
     // Overlay і flex-розкладка можуть дати остаточну висоту пізніше за перший кадр.
+    // Якщо користувач уже прокрутив шкалу, повтор не повертає її до «зараз».
     for (const delay of [50, 250]) {
-      this._scrollRetryIds.push(window.setTimeout(apply, delay));
+      this._scrollRetryIds.push(
+        window.setTimeout(() => {
+          const host = this._host.nativeElement;
+          const scale = host.querySelector('.scale') as HTMLElement | null;
+          const scroller = scale ?? (host as HTMLElement);
+          if (
+            this._autoScrollTop != null &&
+            Math.abs(scroller.scrollTop - this._autoScrollTop) > 1
+          ) {
+            return;
+          }
+          apply();
+        }, delay),
+      );
     }
   }
 
@@ -525,6 +548,7 @@ export class CalendarDayViewComponent {
     this._tasks.add(title, false, {
       dueWithTime,
       timeEstimate: this.step() * 60 * 1000,
+      projectId: INBOX_PROJECT.id,
     });
     this.composer.set(null);
   }

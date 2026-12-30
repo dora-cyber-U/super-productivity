@@ -19,8 +19,8 @@ describe('mobile bottom nav slot', () => {
   });
 
   describe('resolveBottomNavSlot', () => {
-    it('defaults to Planner when nothing is stored', () => {
-      expect(resolveBottomNavSlot(null, features())?.id).toBe('planner');
+    it('defaults to Inbox when nothing is stored', () => {
+      expect(resolveBottomNavSlot(null, features())?.id).toBe('inbox');
     });
 
     BOTTOM_NAV_SLOT_OPTIONS.forEach((option) => {
@@ -29,46 +29,36 @@ describe('mobile bottom nav slot', () => {
       });
     });
 
-    it('falls back to Planner for an unknown stored value', () => {
-      expect(resolveBottomNavSlot('nonsense', features())?.id).toBe('planner');
-      expect(resolveBottomNavSlot('', features())?.id).toBe('planner');
+    it('falls back to Inbox for an unknown stored value', () => {
+      expect(resolveBottomNavSlot('nonsense', features())?.id).toBe('inbox');
+      expect(resolveBottomNavSlot('', features())?.id).toBe('inbox');
     });
 
-    it('falls back to Planner when the stored option is disabled', () => {
+    it('falls back to Inbox when the stored option is disabled', () => {
       expect(
         resolveBottomNavSlot('boards', features({ isBoardsEnabled: false }))?.id,
-      ).toBe('planner');
-      expect(
-        resolveBottomNavSlot('schedule', features({ isSchedulerEnabled: false }))?.id,
-      ).toBe('planner');
+      ).toBe('inbox');
+      expect(resolveBottomNavSlot('schedule', features())?.id).toBe('inbox');
       expect(
         resolveBottomNavSlot('search', features({ isSearchEnabled: false }))?.id,
-      ).toBe('planner');
-    });
-
-    it('keeps an enabled choice while Planner is disabled', () => {
-      expect(
-        resolveBottomNavSlot('inbox', features({ isPlannerEnabled: false }))?.id,
       ).toBe('inbox');
     });
 
-    it('hides the slot when the fallback Planner is disabled too', () => {
-      const noPlanner = features({ isPlannerEnabled: false });
-      expect(resolveBottomNavSlot(null, noPlanner)).toBeNull();
-      expect(resolveBottomNavSlot('planner', noPlanner)).toBeNull();
-      expect(
-        resolveBottomNavSlot('boards', { ...noPlanner, isBoardsEnabled: false }),
-      ).toBeNull();
+    it('keeps an enabled choice', () => {
+      expect(resolveBottomNavSlot('inbox', features())?.id).toBe('inbox');
+    });
+
+    it('falls back to Inbox when a stored planner slot is gone', () => {
+      expect(resolveBottomNavSlot(null, features())?.id).toBe('inbox');
+      expect(resolveBottomNavSlot('planner', features())?.id).toBe('inbox');
     });
   });
 
   describe('getAvailableBottomNavSlotOptions', () => {
     it('offers every option by default', () => {
       expect(getAvailableBottomNavSlotOptions(features()).map((o) => o.id)).toEqual([
-        'planner',
         'inbox',
         'boards',
-        'schedule',
         'search',
       ]);
     });
@@ -94,19 +84,12 @@ describe('mobile bottom nav slot', () => {
 
     it('offers each view in place of the generic Views entry', () => {
       const options = getAvailableBottomNavSlotOptions(features(), { views });
-      expect(options.map((o) => o.id)).toEqual([
-        'planner',
-        'inbox',
-        'view:v1',
-        'view:v2',
-        'schedule',
-        'search',
-      ]);
-      const kanban = options[3];
+      expect(options.map((o) => o.id)).toEqual(['inbox', 'view:v1', 'view:v2', 'search']);
+      const kanban = options[2];
       expect(kanban.kind === 'route' && kanban.route).toBe('/boards/v2');
       expect(kanban.kind === 'route' && kanban.labelKey).toBe('Kanban');
       expect(kanban.icon).toBe('view_kanban');
-      expect(options[2].icon).toBe('view_list');
+      expect(options[1].icon).toBe('view_list');
     });
 
     it('resolves a pinned view', () => {
@@ -118,13 +101,11 @@ describe('mobile bottom nav slot', () => {
       expect(resolveBottomNavSlot('view:gone', features(), { views })?.id).toBe('boards');
     });
 
-    it('falls back to Planner when Views are disabled', () => {
+    it('falls back to Inbox when Views are disabled', () => {
       const off = features({ isBoardsEnabled: false });
-      expect(resolveBottomNavSlot('view:v1', off, { views })?.id).toBe('planner');
+      expect(resolveBottomNavSlot('view:v1', off, { views })?.id).toBe('inbox');
       expect(getAvailableBottomNavSlotOptions(off, { views }).map((o) => o.id)).toEqual([
-        'planner',
         'inbox',
-        'schedule',
         'search',
       ]);
     });
@@ -146,7 +127,7 @@ describe('mobile bottom nav slot', () => {
       const ids = getAvailableBottomNavSlotOptions(features(), {
         pluginEntries: entries,
       }).map((o) => o.id);
-      expect(ids.slice(5)).toEqual([
+      expect(ids.slice(3)).toEqual([
         'plugin:p1:Doc Mode',
         'plugin:p1:Other',
         'plugin:p2:Kanban',
@@ -169,14 +150,14 @@ describe('mobile bottom nav slot', () => {
       ).toBe('plugin:p1:Doc Mode');
     });
 
-    it('falls back to Planner while the plugin is not (yet) registered', () => {
+    it('falls back to Inbox while the plugin is not (yet) registered', () => {
       expect(
         resolveBottomNavSlot('plugin:p3:Gone', features(), { pluginEntries: entries })
           ?.id,
-      ).toBe('planner');
+      ).toBe('inbox');
       expect(
         resolveBottomNavSlot('plugin:p1:Doc Mode', features(), { pluginEntries: [] })?.id,
-      ).toBe('planner');
+      ).toBe('inbox');
     });
   });
 
@@ -193,13 +174,15 @@ describe('mobile bottom nav slot', () => {
     };
 
     it('is active on the slot route and below it', () => {
-      expect(isBottomNavSlotActive(route('schedule'), '/schedule')).toBe(true);
-      expect(isBottomNavSlotActive(route('planner'), '/planner?x=1')).toBe(true);
+      expect(isBottomNavSlotActive(route('search'), '/search')).toBe(true);
+      expect(isBottomNavSlotActive(route('inbox'), '/project/INBOX_PROJECT/tasks')).toBe(
+        true,
+      );
       expect(isBottomNavSlotActive(plugin, '/plugins/p1/index')).toBe(true);
     });
 
     it('is not active on a sibling route that shares the prefix', () => {
-      expect(isBottomNavSlotActive(route('schedule'), '/scheduled-list')).toBe(false);
+      expect(isBottomNavSlotActive(route('search'), '/search-extra')).toBe(false);
       expect(isBottomNavSlotActive(plugin, '/plugins/p12/index')).toBe(false);
     });
 

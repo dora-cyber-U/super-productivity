@@ -47,12 +47,22 @@ import { LS } from '../../../core/persistence/storage-keys.const';
 import { skipWhileApplyingRemoteOps } from '../../../util/skip-during-sync.operator';
 import { DateService } from '../../../core/date/date.service';
 import { isBlankTask } from '../util/is-blank-task';
+import { countTaskDescendants } from '../util/get-task-delete-confirm';
+
+/** Українська множина: 1 підзадачу, 2 підзадачі, 5 підзадач. */
+export const deletedWithSubsKey = (count: number): string => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) {
+    return T.F.TASK.S.DELETED_WITH_SUBS_ONE;
+  }
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return T.F.TASK.S.DELETED_WITH_SUBS_FEW;
+  }
+  return T.F.TASK.S.DELETED_WITH_SUBS_MANY;
+};
 import { TaskMultiSelectService } from '../task-multi-select.service';
-import { TASK_DELETE_UNDO_WINDOW_MS } from '../../../app.constants';
-import {
-  isRecentlyDeletedTrashable,
-  RECENTLY_DELETED_RETENTION_DAYS,
-} from '../recently-deleted/recently-deleted.util';
+import { RECENTLY_DELETED_RETENTION_DAYS } from '../recently-deleted/recently-deleted.util';
 
 @Injectable()
 export class TaskUiEffects {
@@ -139,10 +149,11 @@ export class TaskUiEffects {
             translateParams: {
               title: truncate(task.title),
               days: RECENTLY_DELETED_RETENTION_DAYS,
+              count: countTaskDescendants(task),
             },
             msg: this._getDeletedSnackMsg(task),
-            config: { duration: TASK_DELETE_UNDO_WINDOW_MS },
-            actionStr: T.G.UNDO,
+            config: { duration: 6000 },
+            actionStr: T.F.TASK.S.RESTORE,
             actionFn: () => {
               const payload = getLastDeletePayload();
               if (payload) {
@@ -367,11 +378,10 @@ export class TaskUiEffects {
   // Point at the shortest way back once the undo window is gone: Search lists
   // trashed tasks; without Search, the trash link at the bottom of History.
   private _getDeletedSnackMsg(task: TaskWithSubTasks): string {
-    if (!isRecentlyDeletedTrashable(task, task.subTasks ?? [])) {
-      return T.F.TASK.S.DELETED;
+    const subCount = countTaskDescendants(task);
+    if (subCount > 0) {
+      return deletedWithSubsKey(subCount);
     }
-    return this._globalConfigService.appFeatures().isSearchEnabled
-      ? T.F.TASK.S.DELETED_FIND_IN_SEARCH
-      : T.F.TASK.S.DELETED_FIND_IN_HISTORY;
+    return T.F.TASK.S.DELETED_SHORT;
   }
 }

@@ -177,25 +177,7 @@
       class="play-actions"
       [class.is-launching]="isLaunching()"
     >
-      <button
-        mat-fab
-        color="primary"
-        [matTooltip]="
-          isPlayButtonDisabled()
-            ? (T.F.FOCUS_MODE.SELECT_TASK_FIRST | translate)
-            : (T.F.FOCUS_MODE.START_FOCUS_SESSION | translate)
-        "
-        [attr.aria-label]="
-          isPlayButtonDisabled()
-            ? (T.F.FOCUS_MODE.SELECT_TASK_FIRST | translate)
-            : (T.F.FOCUS_MODE.START_FOCUS_SESSION | translate)
-        "
-        [disabled]="isPlayButtonDisabled() || isLaunching()"
-        (click)="startSession()"
-        class="play-button"
-      >
-        <mat-icon>play_arrow</mat-icon>
-      </button>
+      <!-- Кнопку старту сесії ▶ прибрано з інтерфейсу. -->
 
       @if (isShowPomodoroSettings()) {
         <button
@@ -244,15 +226,7 @@
     >
       <!-- Pause / resume the session (the task-row time stack is read-only). -->
       @if (focusModeService.isSessionPaused()) {
-        <button
-          mat-icon-button
-          class="pause-resume-btn"
-          [matTooltip]="T.F.FOCUS_MODE.RESUME_SESSION | translate"
-          [attr.aria-label]="T.F.FOCUS_MODE.RESUME_SESSION | translate"
-          (click)="resumeSession()"
-        >
-          <mat-icon>play_arrow</mat-icon>
-        </button>
+        <!-- Відновлення сесії ▶ прибрано разом із кнопкою таймера. -->
       } @else {
         <button
           mat-icon-button

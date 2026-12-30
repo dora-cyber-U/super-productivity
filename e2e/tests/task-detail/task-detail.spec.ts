@@ -2,29 +2,36 @@ import { Locator, Page } from 'playwright/test';
 
 import { expect, test } from '../../fixtures/test.fixture';
 import { WorkViewPage } from '../../pages/work-view.page';
+import { markTaskDone } from '../../utils/task-table';
 
 test.describe('Task detail', () => {
-  test.use({ locale: 'en-US', timezoneId: 'UTC' });
+  test.use({ locale: 'en-US', timezoneId: 'UTC', viewport: { width: 480, height: 800 } });
 
   const addAndOpenIncompleteTask = async (
     workViewPage: WorkViewPage,
     page: Page,
   ): Promise<void> => {
     await workViewPage.waitForTaskList();
-
     await workViewPage.addTask('task');
-    await page.getByText(/task/).first().hover();
-    await page.getByRole('button', { name: 'Show/hide task panel' }).click();
+    await page
+      .locator('task')
+      .filter({ hasText: 'task' })
+      .first()
+      .locator('.first-line')
+      .click();
+    await expect(page.locator('task-detail-panel')).toBeVisible();
   };
 
   const addAndOpenCompleteTask = async (
     workViewPage: WorkViewPage,
     page: Page,
   ): Promise<void> => {
-    await addAndOpenIncompleteTask(workViewPage, page);
-
-    await page.getByText(/task/).first().hover();
-    await page.getByRole('checkbox', { name: 'Toggle completion status' }).click();
+    await workViewPage.waitForTaskList();
+    await workViewPage.addTask('task');
+    const task = page.locator('task').filter({ hasText: 'task' }).first();
+    await markTaskDone(task);
+    await task.locator('.first-line').click();
+    await expect(page.locator('task-detail-panel')).toBeVisible();
   };
 
   const findDateInfo = (page: Page, infoPrefix: string): Locator =>
@@ -33,11 +40,9 @@ test.describe('Task detail', () => {
   const clearDateTimeInputs = async (page: Page): Promise<void> => {
     const dateInput = page.getByRole('textbox', { name: 'Date' });
     const timeInput = page.getByRole('combobox', { name: 'Time' });
-    // Let Angular's deferred initial ngModel writes settle before editing.
     await expect(dateInput).toHaveValue(/\S/);
     await expect(timeInput).toHaveValue(/\S/);
     await dateInput.fill('');
-    // Blur to trigger form update (ngModelOptions: updateOn: 'blur')
     await dateInput.press('Tab');
     await timeInput.fill('');
     await timeInput.press('Tab');
@@ -53,9 +58,7 @@ test.describe('Task detail', () => {
     await createdInfo.click();
 
     const timeInput = page.getByRole('combobox', { name: 'Time' });
-    // Use fill() with a fixed valid time - simpler and more reliable than computing relative changes
     await timeInput.fill('11:59 PM');
-    // Blur to trigger form update (ngModelOptions: updateOn: 'blur')
     await timeInput.press('Tab');
     await page.getByRole('button', { name: 'Save' }).click();
 
@@ -65,13 +68,12 @@ test.describe('Task detail', () => {
   test('should update completed with a date change', async ({ page, workViewPage }) => {
     await addAndOpenCompleteTask(workViewPage, page);
 
-    const completedInfo = await findDateInfo(page, 'Completed');
+    const completedInfo = findDateInfo(page, 'Completed');
     const completedInfoText = await completedInfo.textContent();
     await completedInfo.click();
 
     await page.locator('mat-datepicker-toggle button').first().click();
     await page.getByRole('button', { name: 'Next month' }).click();
-    // Picking the first day of the next month should guarantee a change
     await page.locator('mat-month-view button').first().click();
     await page.getByRole('button', { name: 'Save' }).click();
 
@@ -86,9 +88,7 @@ test.describe('Task detail', () => {
     await completedInfo.click();
 
     const timeInput = page.getByRole('combobox', { name: 'Time' });
-    // Use fill() with a fixed valid time - simpler and more reliable than computing relative changes
     await timeInput.fill('11:59 PM');
-    // Blur to trigger form update (ngModelOptions: updateOn: 'blur')
     await timeInput.press('Tab');
     await page.getByRole('button', { name: 'Save' }).click();
 

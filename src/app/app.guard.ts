@@ -206,6 +206,11 @@ export class FeatureEnabledGuard {
       return of(true);
     }
 
+    // Канбан відкривається і тоді, коли дошки вимкнені. Прапорець у сховищі не змінюється.
+    if (key === 'isBoardsEnabled' && next.params?.['boardId'] === 'KANBAN_DEFAULT') {
+      return of(true);
+    }
+
     return this._dataInitStateService.isAllDataLoadedInitially$.pipe(
       concatMap(() => this._configService.appFeatures$),
       take(1),

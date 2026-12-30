@@ -60,6 +60,7 @@ import { DialogTimeEstimateComponent } from '../../dialog-time-estimate/dialog-t
 import { throttle } from '../../../../util/decorators';
 import { DialogConfirmComponent } from '../../../../ui/dialog-confirm/dialog-confirm.component';
 import {
+  countTaskDescendants,
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
 } from '../../util/get-task-delete-confirm';
@@ -563,7 +564,12 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
     if (isTaskDeleteConfirmRequired(this.task, isConfirmBeforeDelete, isNoLongerListed)) {
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: getTaskDeleteConfirmData(this.task, undefined, isNoLongerListed),
+          data: getTaskDeleteConfirmData(
+            this.task,
+            undefined,
+            isNoLongerListed,
+            countTaskDescendants(this.task),
+          ),
         })
         .afterClosed()
         .subscribe(async (isConfirm) => {

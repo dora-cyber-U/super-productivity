@@ -1,4 +1,4 @@
-@if (isHideDone() || isHideAll()) {
+@if ((isHideDone() || isHideAll()) && !(isSubTaskList() && isHideAll())) {
   <div
     @expandFadeFast
     class="done-task-box"
@@ -25,7 +25,9 @@
 <div
   cdkDropList
   [cdkDropListConnectedTo]="dropListService.dropLists | async"
-  [cdkDropListSortingDisabled]="isSortingDisabled()"
+  [cdkDropListSortingDisabled]="
+    isSortingDisabled() || !!table.sortColumn() || isCentralTreeList()
+  "
   [cdkDropListEnterPredicate]="enterPredicate"
   [cdkDropListData]="dropModelDataForList()"
   (cdkDropListDropped)="drop($event)"
@@ -37,11 +39,18 @@
   "
   [attr.data-id]="listModelId()"
   [class.is-multi-dragging]="!isInView && multiDrag.isListGroupDrag()"
+  [class.is-tree-drop-list]="isTreeDropList()"
   class="task-list-inner"
 >
-  @for (task of filteredTasks(); track trackByFn($index, task); let i = $index) {
+  @for (task of displayTasks(); track trackByFn($index, task); let i = $index) {
     <task
       [isInSubTaskList]="isSubTaskList()"
+      [isLeaderTaskTable]="true"
+      [nestingLevel]="nestingLevel()"
+      [parentProjectId]="parentProjectId()"
+      [isLastSibling]="i === displayTasks().length - 1"
+      [ancestorContinues]="ancestorContinues()"
+      [isZebraOdd]="!!stripeMap().get(task.id)"
       [isBacklog]="isBacklog()"
       [task]="task"
       cdkDrag
@@ -57,18 +66,20 @@
       (cdkDragEnded)="onDragEnded()"
     >
       <ng-template cdkDragPreview>
-        @if (multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1) {
-          <div class="task-drag-icon-preview is-multi">
-            <mat-icon>assignment</mat-icon>
+        <div
+          class="task-drag-ghost"
+          [class.is-multi]="
+            multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1
+          "
+        >
+          <task-status-square [task]="task"></task-status-square>
+          <span class="task-drag-ghost-title">{{ task.title }}</span>
+          @if (multiDrag.selectedIds().has(task.id) && multiDrag.selectionSize() > 1) {
             <span class="task-drag-icon-preview-count">{{
-              multiDrag.ids().length || multiDrag.selectionSize()
+              '+' + (multiDrag.ids().length || multiDrag.selectionSize())
             }}</span>
-          </div>
-        } @else {
-          <div class="task-drag-icon-preview">
-            <mat-icon>assignment</mat-icon>
-          </div>
-        }
+          }
+        </div>
       </ng-template>
     </task>
   }

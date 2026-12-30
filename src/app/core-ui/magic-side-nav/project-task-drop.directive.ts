@@ -1,9 +1,9 @@
 import { AfterViewInit, Directive, OnDestroy, inject, input } from '@angular/core';
 import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { DropListService } from '../drop-list/drop-list.service';
-import { TaskMultiDragService } from '../../features/tasks/task-multi-drag.service';
-import { TaskService } from '../../features/tasks/task.service';
 import { TaskWithSubTasks } from '../../features/tasks/task.model';
+import { SidebarProjectDropTargetService } from './sidebar-project-drop-target.service';
+import { SidebarProjectDropService } from './sidebar-project-drop.service';
 
 export interface ProjectTaskDropData {
   kind: 'PROJECT_NAV';
@@ -18,8 +18,8 @@ export class ProjectTaskDropDirective implements AfterViewInit, OnDestroy {
   readonly projectTaskDrop = input.required<string>();
   private readonly _dropList = inject(CdkDropList);
   private readonly _dropLists = inject(DropListService);
-  private readonly _taskService = inject(TaskService);
-  private readonly _multiDrag = inject(TaskMultiDragService);
+  private readonly _dropTarget = inject(SidebarProjectDropTargetService);
+  private readonly _projectDrop = inject(SidebarProjectDropService);
 
   ngAfterViewInit(): void {
     this._dropList.enterPredicate = (drag) => {
@@ -27,6 +27,10 @@ export class ProjectTaskDropDirective implements AfterViewInit, OnDestroy {
       return !!data && typeof data.id === 'string';
     };
     this._dropList.sortingDisabled = true;
+    this._dropList.entered.subscribe(() =>
+      this._dropTarget.enter(this.projectTaskDrop()),
+    );
+    this._dropList.exited.subscribe(() => this._dropTarget.leave(this.projectTaskDrop()));
     this._dropList.dropped.subscribe((event) =>
       this._onDrop(event as CdkDragDrop<ProjectTaskDropData, unknown, TaskWithSubTasks>),
     );
@@ -40,19 +44,10 @@ export class ProjectTaskDropDirective implements AfterViewInit, OnDestroy {
   private _onDrop(
     event: CdkDragDrop<ProjectTaskDropData, unknown, TaskWithSubTasks>,
   ): void {
-    const projectId = this.projectTaskDrop();
-    const dragged = event.item.data;
-    if (!projectId || !dragged?.id) {
-      return;
-    }
-    const groupIds = this._multiDrag.ids();
-    if (groupIds.length > 1) {
-      void this._multiDrag.moveToProject(projectId, groupIds);
-      return;
-    }
-    if (dragged.projectId === projectId) {
-      return;
-    }
-    this._taskService.moveToProject(dragged, projectId);
+    this._projectDrop.handleProjectDrop({
+      source: 'cdk',
+      projectId: this.projectTaskDrop() || null,
+      task: event.item.data ?? null,
+    });
   }
 }

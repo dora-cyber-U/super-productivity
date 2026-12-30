@@ -12,82 +12,7 @@
       quickAddSurface="UNDONE"
     >
       @if (!pluginEmbedId()) {
-        <header class="work-view-header task-list-wrapper">
-          @if (estimateRemainingToday() || workingToday()) {
-            <div
-              @fade
-              class="status-bar"
-            >
-              <div
-                class="item"
-                matTooltip="{{ T.WW.TODAY_REMAINING | translate }} ~{{
-                  todayRemainingInProject() | msToString
-                }}"
-                [matTooltipDisabled]="
-                  !(workContextService.isActiveWorkContextProject$ | async)
-                "
-                matTooltipPosition="above"
-              >
-                <span class="label">{{ T.WW.ESTIMATE_REMAINING | translate }}</span>
-                <span class="no-wrap">
-                  ~<strong class="time-val">{{
-                    (estimateRemainingToday() | msToString: false : true) || '0m'
-                  }}</strong>
-                  <mat-icon>hourglass_empty</mat-icon>
-                </span>
-              </div>
-              <div class="item">
-                <span class="label">{{ T.WW.WORKING_TODAY | translate }}</span>
-                <span class="no-wrap">
-                  <strong class="time-val">{{
-                    (workingToday() | msToString: false : true) || '0m'
-                  }}</strong>
-                  @if (
-                    workContextService.workingTodayArchived$ | async;
-                    as workingTodayArchived
-                  ) {
-                    <span [matTooltip]="T.WW.WORKING_TODAY_ARCHIVED | translate"
-                      >(+{{ workingTodayArchived | msToString }})</span
-                    >
-                  }
-                  <mat-icon>timelapse</mat-icon>
-                </span>
-              </div>
-              @if (isShowTimeWorkedWithoutBreak) {
-                <div class="item hide-xs">
-                  <span class="label">{{ T.WW.WITHOUT_BREAK | translate }} </span>
-                  <span
-                    class="no-wrap"
-                    matTooltip="{{ T.F.TIME_TRACKING.D_IDLE.BREAK | translate }}: {{
-                      breakTimeToday() | msToString
-                    }}"
-                    [matTooltipDisabled]="!breakTimeToday()"
-                    matTooltipPosition="above"
-                  >
-                    <strong class="time-val">{{
-                      (takeABreakService.timeWorkingWithoutABreak$
-                        | async
-                        | msToString: false : true) || '0m'
-                    }}</strong
-                    ><mat-icon>timer</mat-icon>
-                  </span>
-                  <div
-                    [matTooltip]="T.WW.RESET_BREAK_TIMER | translate"
-                    class="take-a-break-reset-btn"
-                  >
-                    <button
-                      (click)="resetBreakTimer()"
-                      color="lighter"
-                      mat-mini-fab
-                    >
-                      <mat-icon>timer_off</mat-icon>
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </header>
+        <leader-task-table-header></leader-task-table-header>
       }
 
       @if (pluginEmbedId(); as embedId) {
@@ -100,7 +25,12 @@
         }
       } @else {
         <div class="task-list-wrapper">
-          @if (!(workContextService.isHasTasksToWorkOn$ | async)) {
+          @if (
+            !(workContextService.isHasTasksToWorkOn$ | async) &&
+            !(isOnTodayList() && todayTableTasks().length) &&
+            !(!isOnTodayList() && projectTableTasks().length) &&
+            !dayView.selectedDay()
+          ) {
             <!-- The archived count loads asynchronously (null until then). Wait
                  for it, so headline and hint render once in their final form
                  instead of flashing the "nothing planned" variant first. -->
@@ -157,7 +87,7 @@
                whichever container holds the target, and it mirrors these
                conditions to know which ones are on screen. (#8780) -->
           @if (customizedUndoneTasks(); as customized) {
-            @if (customized.groups) {
+            @if (!dayView.selectedDay() && !isOnTodayList() && customized.groups) {
               @for (group of customized.groups; track group.key) {
                 <collapsible
                   class="task-section"
@@ -205,8 +135,18 @@
                   ></task-list>
                 </collapsible>
               }
-            } @else if (sections().length && !customizerService.isCustomized()) {
-              @let bySection = undoneTasksBySection();
+              <quick-add-row
+                listKey="UNDONE"
+                [visibleTaskIds]="visibleUndoneTaskIds()"
+              ></quick-add-row>
+              <quick-add-subtask-outlet></quick-add-subtask-outlet>
+            } @else if (
+              !dayView.selectedDay() &&
+              !isOnTodayList() &&
+              sections().length &&
+              !customizerService.isCustomized()
+            ) {
+              @let bySection = projectTasksBySection();
               <div
                 class="sections-wrapper"
                 data-section-selection-scope
@@ -298,12 +238,22 @@
                   </div>
                 }
               </div>
+              <quick-add-row
+                listKey="UNDONE"
+                [visibleTaskIds]="visibleUndoneTaskIds()"
+              ></quick-add-row>
+              <quick-add-subtask-outlet></quick-add-subtask-outlet>
             } @else {
               <task-list
                 class="tour-undoneList"
-                [tasks]="customized.list"
+                [tasks]="
+                  dayView.selectedDay() || isOnTodayList()
+                    ? todayTableTasks()
+                    : projectTableTasks()
+                "
                 listId="PARENT"
                 listModelId="UNDONE"
+                [isTreeDropList]="!dayView.selectedDay() && !isOnTodayList()"
               ></task-list>
               <!-- Форк: inline-рядок швидкого додавання (features/quick-add) -->
               <quick-add-row
@@ -314,93 +264,20 @@
             }
           }
 
-          @if (isShowOverduePanel()) {
-            <section
-              class="overdue-tasks"
-              @expandFade
-            >
-              <!-- OVERDUE Outline -->
-              <collapsible
-                class="task-section"
-                [title]="(T.G.OVERDUE | translate) + ' (' + overdueTasks().length + ')'"
-                [isExpanded]="!isOverdueHidden()"
-                (isExpandedChange)="isOverdueHidden.set(!$event)"
-                [isIconBefore]="true"
-                [isGroup]="true"
-              >
-                <div class="overdue-btn-wrapper">
-                  <button
-                    mat-stroked-button
-                    color="primary"
-                    (click)="addAllOverdueToMyDay()"
-                  >
-                    <mat-icon>wb_sunny</mat-icon>
-                    {{ T.F.TASK.CMP.ADD_TO_MY_DAY | translate }}
-                  </button>
-                  <!--                <button-->
-                  <!--                  mat-stroked-button-->
-                  <!--                  color="primary"-->
-                  <!--                  tabindex="1"-->
-                  <!--                >-->
-                  <!--                  <mat-icon>edit_calendar</mat-icon>-->
-                  <!--                  {{ T.F.PLANNER.D.ADD_PLANNED.RE_PLAN_ALL | translate }}-->
-                  <!--                </button>-->
-                </div>
-
-                <div>
-                  <task-list
-                    [tasks]="overdueTasks()"
-                    [isSortingDisabled]="true"
-                    listId="PARENT"
-                    listModelId="OVERDUE"
-                  ></task-list>
-                </div>
-              </collapsible>
-            </section>
-          }
-
           @if (
-            (laterTodayTasks().length > 0 || laterTodayCalendarEvents().length > 0) &&
-            isOnTodayList()
+            isOnTodayList() && !dayView.selectedDay() && laterTodayCalendarEvents().length
           ) {
-            <div
-              @expand
-              class="collapsible-section"
-            >
-              <collapsible
-                class="task-section"
-                [title]="
-                  (T.WW.LATER_TODAY | translate) +
-                  ' (' +
-                  (laterTodayTasks().length + laterTodayCalendarEvents().length) +
-                  ')'
-                "
-                [isExpanded]="!isLaterTodayHidden()"
-                (isExpandedChange)="isLaterTodayHidden.set(!$event)"
-                [isIconBefore]="true"
-                [isGroup]="true"
-              >
-                <task-list
-                  [tasks]="laterTodayTasks()"
-                  [isSortingDisabled]="true"
-                  listId="PARENT"
-                  listModelId="LATER_TODAY"
-                ></task-list>
-                @if (laterTodayCalendarEvents().length) {
-                  <div class="later-today-cal-events">
-                    @for (calEv of laterTodayCalendarEvents(); track calEv.id) {
-                      <planner-calendar-event
-                        [calendarEvent]="calEv"
-                        [showStartTime]="true"
-                      ></planner-calendar-event>
-                    }
-                  </div>
-                }
-              </collapsible>
+            <div class="later-today-cal-events">
+              @for (calEv of laterTodayCalendarEvents(); track calEv.id) {
+                <planner-calendar-event
+                  [calendarEvent]="calEv"
+                  [showStartTime]="true"
+                ></planner-calendar-event>
+              }
             </div>
           }
 
-          @if (hasDoneTasks()) {
+          @if (hasDoneTasks() && !dayView.selectedDay() && isOnTodayList()) {
             @let nrOfDoneArchived =
               doneTasks()?.length === 0
                 ? (workContextService.doneTodayArchived$ | async)

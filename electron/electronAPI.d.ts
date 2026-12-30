@@ -41,6 +41,8 @@ export interface ElectronAPI {
   // INVOKE
   // ------
   getUserDataPath(): Promise<string>;
+  dndDebugStart(): Promise<string>;
+  dndDebugWrite(line: string): void;
 
   getBackupPath(): Promise<string>;
 

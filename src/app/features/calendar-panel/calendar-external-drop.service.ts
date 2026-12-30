@@ -1,4 +1,4 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { PlannerActions } from '../planner/store/planner.actions';
@@ -11,6 +11,9 @@ import { CalendarPanelStateService } from './calendar-panel-state.service';
 import { selectStartOfNextDayDiffMs } from '../../root-store/app-state/app-state.selectors';
 import { Task } from '../tasks/task.model';
 import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { DropStayService } from '../tasks/drop-stay.service';
+import { offerCalendarDropUndo } from '../tasks/calendar-drop-undo';
+import { logDndAccept } from '../../core-ui/magic-side-nav/dnd-debug';
 
 @Injectable({ providedIn: 'root' })
 export class CalendarExternalDropService {
@@ -18,6 +21,8 @@ export class CalendarExternalDropService {
   private readonly _multiDrag = inject(TaskMultiDragService);
   private readonly _store = inject(Store);
   private readonly _panel = inject(CalendarPanelStateService);
+  private readonly _dropStay = inject(DropStayService);
+  private readonly _injector = inject(Injector);
   private readonly _entities = toSignal(this._store.select(selectTaskEntities), {
     initialValue: {},
   });
@@ -35,6 +40,10 @@ export class CalendarExternalDropService {
   }
 
   dropAt(clientX: number, clientY: number): boolean {
+    // Escape скасовує планування: жодна операція не пишеться.
+    if (this._multiDrag.isCancelled()) {
+      return false;
+    }
     const ids = this._draggedIds();
     if (!ids.length) {
       return false;
@@ -50,6 +59,12 @@ export class CalendarExternalDropService {
       }
       if (hit.minutes != null) {
         this._scheduleAt(task, hit.day, hit.minutes);
+        offerCalendarDropUndo(
+          this._injector,
+          task,
+          hit.day,
+          minutesToTimestamp(hit.day, this._startOfNextDayDiffMs() ?? 0, hit.minutes),
+        );
       } else {
         this._store.dispatch(
           PlannerActions.planTaskForDay({
@@ -58,9 +73,12 @@ export class CalendarExternalDropService {
             isShowSnack: false,
           }),
         );
+        offerCalendarDropUndo(this._injector, task, hit.day, null);
       }
     }
     this._external.setCancelNextDrop(true);
+    this._dropStay.remember(ids, `day:${hit.day}`);
+    logDndAccept('CALENDAR_DROP', { taskId: ids[0] ?? null });
     return true;
   }
 
@@ -83,7 +101,13 @@ export class CalendarExternalDropService {
     x: number,
     y: number,
   ): { day: string; minutes: number | null } | null {
-    const el = document.elementFromPoint(x, y);
+    const stack = document.elementsFromPoint(x, y);
+    const el = stack.find(
+      (node) =>
+        !node.closest(
+          '.cdk-drag-preview, .cdk-drag-placeholder, .mat-mdc-tooltip-panel, .task-drag-icon-preview',
+        ),
+    );
     if (!el) {
       return null;
     }

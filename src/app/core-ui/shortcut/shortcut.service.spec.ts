@@ -132,7 +132,7 @@ describe('ShortcutService', () => {
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
 
-    it('should navigate to schedule when Shift+S is pressed and scheduler is enabled', () => {
+    it('does not open the removed schedule page on Shift+S', () => {
       mockConfigService.appFeatures.set({
         isFocusModeEnabled: true,
         isSchedulerEnabled: true,
@@ -148,7 +148,7 @@ describe('ShortcutService', () => {
       service.handleKeyDown(ev);
 
       expect(mockTaskShortcutService.handleTaskShortcuts).toHaveBeenCalledWith(ev);
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/schedule']);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
 
     it('should NOT navigate to schedule when scheduler is disabled', () => {
@@ -169,7 +169,7 @@ describe('ShortcutService', () => {
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
 
-    it('should navigate to planner when Shift+L is pressed and planner is enabled', () => {
+    it('does not open the removed planner page on Shift+L', () => {
       mockConfigService.cfg.set({ keyboard: { goToPlanner: 'Shift+L' } });
       mockConfigService.appFeatures.set({ isPlannerEnabled: true });
 
@@ -178,7 +178,7 @@ describe('ShortcutService', () => {
 
       service.handleKeyDown(ev);
 
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/planner']);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
 
     it('should NOT navigate to planner when planner is disabled', () => {

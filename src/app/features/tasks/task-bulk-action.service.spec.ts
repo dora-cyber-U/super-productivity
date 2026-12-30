@@ -523,7 +523,8 @@ describe('TaskBulkActionService', () => {
         jasmine.objectContaining({
           data: jasmine.objectContaining({
             message: T.F.TASK.D_CONFIRM_DELETE.MSG,
-            isFocusConfirm: true,
+            isFocusConfirm: false,
+            isFocusCancel: true,
           }),
         }),
       );

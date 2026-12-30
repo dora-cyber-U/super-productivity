@@ -1,0 +1,90 @@
+<div
+  class="due-popover"
+  role="dialog"
+  [style.left.px]="popLeft()"
+  [style.top.px]="popTop()"
+  [attr.aria-label]="T.F.TASK_TABLE.COL_DUE | translate"
+>
+  <div class="presets">
+    <button
+      type="button"
+      (click)="pickToday()"
+    >
+      {{ T.F.TASK_TABLE.DATE_TODAY | translate }}
+    </button>
+    <button
+      type="button"
+      (click)="pickTomorrow()"
+    >
+      {{ T.F.TASK_TABLE.DATE_TOMORROW | translate }}
+    </button>
+    <button
+      type="button"
+      (click)="pickPlusThree()"
+    >
+      {{ T.F.TASK_TABLE.DATE_PLUS_THREE | translate }}
+    </button>
+    <button
+      type="button"
+      (click)="pickNextMonday()"
+    >
+      {{ T.F.TASK_TABLE.DATE_MONDAY | translate }}
+    </button>
+  </div>
+  <div class="month-nav">
+    <button
+      type="button"
+      (click)="shiftMonth(-1)"
+    >
+      ‹
+    </button>
+    <span>{{ monthLabel() }}</span>
+    <button
+      type="button"
+      (click)="shiftMonth(1)"
+    >
+      ›
+    </button>
+  </div>
+  <div class="weekdays">
+    @for (label of weekdayLabels(); track label) {
+      <span>{{ label }}</span>
+    }
+  </div>
+  @for (week of weeks(); track $index) {
+    <div class="week">
+      @for (cell of week; track cell.day) {
+        <button
+          type="button"
+          class="day"
+          [class.is-outside]="cell.outside"
+          [class.is-selected]="cell.selected"
+          [class.is-today]="cell.today"
+          [class.has-tasks]="cell.hasTasks"
+          (click)="pickDay(cell.day)"
+        >
+          {{ cell.num }}
+        </button>
+      }
+    </div>
+  }
+  <div class="time-row">
+    <label>
+      {{ T.F.TASK_TABLE.DATE_TIME | translate }}
+      <input
+        type="text"
+        inputmode="numeric"
+        placeholder="--:--"
+        [ngModel]="timeValue()"
+        (ngModelChange)="timeValue.set($event)"
+        (keydown.enter)="applyTime()"
+      />
+    </label>
+    <button
+      type="button"
+      (click)="clear()"
+    >
+      {{ T.F.TASK_TABLE.DATE_CLEAR | translate }}
+    </button>
+  </div>
+</div>

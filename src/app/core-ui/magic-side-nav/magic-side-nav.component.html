@@ -103,6 +103,9 @@
     }
 
     @if (isDataLoaded()) {
+      @if (showText()) {
+        <side-nav-month-calendar></side-nav-month-calendar>
+      }
       <!-- Navigation Items -->
       <ul
         class="nav-list"
@@ -157,25 +160,73 @@
               >
                 @switch (item.type) {
                   @case ('workContext') {
-                    <nav-item
-                      [workContext]="item.workContext"
-                      [type]="item.workContextType"
-                      [defaultIcon]="item.defaultIcon"
-                      [activeWorkContextId]="activeWorkContextId() || ''"
-                      [variant]="'nav'"
-                      [showLabels]="showText()"
+                    <div
+                      class="project-task-drop"
+                      [class.is-drop-flash]="
+                        item.workContextType === WorkContextType.PROJECT &&
+                        dropStay.flashTarget() === 'project:' + item.workContext.id
+                      "
+                      [class.is-drop-target]="
+                        item.workContextType === WorkContextType.PROJECT &&
+                        dropTarget.activeProjectId() === item.workContext.id
+                      "
                       [attr.data-project-id]="
                         item.workContextType === WorkContextType.PROJECT
                           ? item.workContext.id
                           : null
                       "
-                      [attr.data-tag-id]="
-                        item.workContextType === WorkContextType.TAG
-                          ? item.workContext.id
-                          : null
+                      [cdkDropListDisabled]="
+                        item.workContextType !== WorkContextType.PROJECT
                       "
-                      (clicked)="onItemClick(item)"
-                    ></nav-item>
+                      cdkDropList
+                      [projectTaskDrop]="
+                        item.workContextType === WorkContextType.PROJECT
+                          ? item.workContext.id
+                          : ''
+                      "
+                      [cdkDropListData]="{
+                        kind: 'PROJECT_NAV',
+                        projectId: item.workContext.id,
+                      }"
+                    >
+                      <nav-item
+                        [workContext]="item.workContext"
+                        [type]="item.workContextType"
+                        [defaultIcon]="item.defaultIcon"
+                        [activeWorkContextId]="activeWorkContextId() || ''"
+                        [variant]="'nav'"
+                        [showLabels]="showText()"
+                        [attr.data-project-id]="
+                          item.workContextType === WorkContextType.PROJECT
+                            ? item.workContext.id
+                            : null
+                        "
+                        [attr.data-tag-id]="
+                          item.workContextType === WorkContextType.TAG
+                            ? item.workContext.id
+                            : null
+                        "
+                        (clicked)="onItemClick(item)"
+                      ></nav-item>
+                      @if (
+                        item.workContextType === WorkContextType.PROJECT &&
+                        dropTarget.activeProjectId() === item.workContext.id
+                      ) {
+                        <svg
+                          class="project-drop-target-icon"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <polyline points="15 10 20 15 15 20" />
+                          <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+                        </svg>
+                      }
+                    </div>
                   }
                   @case ('route') {
                     <nav-item

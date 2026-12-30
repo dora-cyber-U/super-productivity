@@ -20,13 +20,7 @@
        stays here in the header, as it always has. -->
   <div class="pill-slot">
     @if (isDataLoaded()) {
-      <tracked-task-pill
-        [currentTask]="currentTask()"
-        [currentTaskContext]="currentTaskContext()"
-      ></tracked-task-pill>
-      <!-- Ambient presence chip: what ANOTHER device is tracking. Only when
-           this device is not tracking itself — one tracking surface at a
-           time, and the takeover rule guarantees a single active session. -->
+      <!-- Назву активної задачі не виносимо в шапку: вона лишається в списку. -->
       @if (isRemoteTrackingShown()) {
         <remote-tracking-pill></remote-tracking-pill>
       }
@@ -66,13 +60,7 @@
       (wheel)="onActionWheel($event)"
     >
       <div class="header-action-group primary-action-group">
-        @if (isDataLoaded() && isTimeTrackingEnabled()) {
-          <play-button
-            [isMobile]="isXs()"
-            [currentTaskId]="currentTaskId()"
-            [hasTrackableTasks]="hasTrackableTasks()"
-          ></play-button>
-        }
+        <!-- Кнопку обліку часу ▶ прибрано з інтерфейсу; дані timeSpent лишаються. -->
 
         <!-- Not gated on isDataLoaded: the shell paints before op-log hydration
              finishes, and the primary quick-capture entry point must not be
@@ -98,27 +86,13 @@
         <div class="header-action-group secondary-action-group counters-action-group">
           <!-- Focus button: keep the entry point discoverable on desktop and
                mobile (#8157). -->
-          @if (isFocusModeEnabled()) {
-            <focus-button></focus-button>
-          }
+          <!-- Вхід у фокус-режим прибрано разом із кнопкою таймера. -->
           <!-- Inline while there is room for their readouts -- an elapsed time,
                a count -- which is the whole point of a counter button and the
                reason these are not behind a tray on desktop. Below 600px they
                collapse into the single trigger pinned after this row, because
                the user may define any number of them. -->
-          @if (!hasCounterDropdown()) {
-            @for (
-              simpleCounter of enabledSimpleCounters();
-              track trackById($index, simpleCounter)
-            ) {
-              @if (!simpleCounter.isHideButton) {
-                <simple-counter-button
-                  [matTooltip]="simpleCounter.title"
-                  [simpleCounter]="simpleCounter"
-                ></simple-counter-button>
-              }
-            }
-          }
+          <!-- Лічильники звичок прибрані з шапки. Дані лічильників лишаються. -->
         </div>
 
         @if (isSyncIconEnabled()) {
@@ -190,7 +164,7 @@
       the tray was open would stop firing repeated-countdown reminders.
       `inert` holds the closed tray out of the tab order and the a11y tree.
     -->
-    @if (isDataLoaded() && hasCounterDropdown()) {
+    @if (false && isDataLoaded() && hasCounterDropdown()) {
       <div class="header-action-group secondary-action-group mobile-dropdown-wrapper">
         <button
           (click)="

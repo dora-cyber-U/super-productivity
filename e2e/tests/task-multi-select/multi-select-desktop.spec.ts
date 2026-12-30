@@ -26,7 +26,7 @@ test.describe('Task multi-select (desktop)', () => {
     const task = taskPage.getTaskByText(title);
     const bar = page.locator(BAR);
 
-    await task.locator('done-toggle').click({ modifiers: ['Control'] });
+    await task.locator('.first-line').click({ modifiers: ['Control'] });
 
     await expect(bar).toContainText('1 selected');
     await expect(task).toHaveClass(/isMultiSelected/);
@@ -197,5 +197,64 @@ test.describe('Task multi-select (desktop)', () => {
     await expect(taskPage.getTaskByText(gone[1])).toHaveCount(0);
     await expect(taskPage.getTaskByText(keep)).toHaveCount(1);
     await expect(bar).toBeHidden();
+  });
+
+  test('Ctrl+A and the header checkbox select the same visible rows including subtasks', async ({
+    page,
+    workViewPage,
+    taskPage,
+    testPrefix,
+  }) => {
+    await workViewPage.waitForTaskList();
+    const parent = `${testPrefix}-Select Parent`;
+    await workViewPage.addTask(parent);
+    await workViewPage.addTask(`${testPrefix}-Select Other`);
+    await workViewPage.addSubTask(
+      taskPage.getTaskByText(parent),
+      `${testPrefix}-Select Child`,
+    );
+    const visible = page.locator('work-view task[data-task-id]');
+    const visibleCount = await visible.count();
+    expect(visibleCount).toBeGreaterThanOrEqual(3);
+
+    await taskPage.getTaskByText(parent).focus();
+    await page.keyboard.press('Control+A');
+    const bar = page.locator(BAR);
+    await expect(bar).toContainText(`${visibleCount} selected`);
+    await expect(page.locator('task.isMultiSelected')).toHaveCount(visibleCount);
+
+    await page.keyboard.press('Escape');
+    await expect(bar).toBeHidden();
+
+    await page.locator('leader-task-table-header .lt-select-all').click();
+    await expect(bar).toContainText(`${visibleCount} selected`);
+    await expect(page.locator('task.isMultiSelected')).toHaveCount(visibleCount);
+
+    await expect(page.locator('leader-task-table-header play-button')).toHaveCount(0);
+    await expect(page.locator('leader-task-table-header .lt-col-status')).toBeVisible();
+  });
+
+  test('Ctrl-click after a plain click adds to the selection', async ({
+    page,
+    workViewPage,
+    taskPage,
+    testPrefix,
+  }) => {
+    await workViewPage.waitForTaskList();
+    const first = `${testPrefix}-Plain Then Ctrl A`;
+    const second = `${testPrefix}-Plain Then Ctrl B`;
+    await workViewPage.addTask(first);
+    await workViewPage.addTask(second);
+    const a = taskPage.getTaskByText(first);
+    const b = taskPage.getTaskByText(second);
+    const bar = page.locator(BAR);
+
+    await a.locator('.first-line').click();
+    await expect(page.locator('task-body-window.is-open')).toBeVisible();
+    await expect(bar).toBeHidden();
+    await b.click({ modifiers: ['Control'] });
+    await expect(bar).toContainText('2 selected');
+    await expect(a).toHaveClass(/isMultiSelected/);
+    await expect(b).toHaveClass(/isMultiSelected/);
   });
 });

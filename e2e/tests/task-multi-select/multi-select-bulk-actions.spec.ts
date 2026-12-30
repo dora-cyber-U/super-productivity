@@ -62,7 +62,10 @@ const ctrlSelect = async (taskPage: TaskPage, titles: string[]): Promise<void> =
     const task = taskPage.getTaskByText(title);
     // A row leaving another list animates out; wait for the single live one.
     await expect(task).toHaveCount(1);
-    await task.click({ modifiers: ['Control'] });
+    await task
+      .locator('.task-title')
+      .first()
+      .click({ modifiers: ['Control'] });
   }
 };
 
@@ -401,8 +404,8 @@ test.describe('Task multi-select bulk actions', () => {
   }) => {
     await workViewPage.waitForTaskList();
     const titles = await addTasks(workViewPage, testPrefix, ['Ext A', 'Ext B', 'Ext C']);
-    // Newest first: C is on top.
-    const top = taskPage.getTaskByText(titles[2]);
+    // Table order is oldest first: A is on top.
+    const top = taskPage.getTaskByText(titles[0]);
     await top.focus();
     await expect(top).toBeFocused();
     // Extension is throttled to one step per 100ms (key auto-repeat); the
@@ -411,7 +414,7 @@ test.describe('Task multi-select bulk actions', () => {
     await expect(page.locator(BAR)).toContainText('2 selected');
     await page.keyboard.press('Shift+ArrowDown', { delay: 150 });
     await expect(page.locator(BAR)).toContainText('3 selected');
-    await expect(taskPage.getTaskByText(titles[0])).toBeFocused();
+    await expect(taskPage.getTaskByText(titles[2])).toBeFocused();
     await page.keyboard.press('Shift+ArrowUp', { delay: 150 });
     await expect(page.locator(BAR)).toContainText('2 selected');
   });

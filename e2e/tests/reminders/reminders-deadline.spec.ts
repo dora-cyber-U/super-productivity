@@ -1,8 +1,5 @@
 import { expect, test } from '../../fixtures/test.fixture';
-import {
-  openTaskDetailPanel,
-  closeDetailPanelIfOpen,
-} from '../../utils/schedule-task-helper';
+import { closeDetailPanelIfOpen } from '../../utils/schedule-task-helper';
 import { fillTimeInput } from '../../utils/time-input-helper';
 
 const REMINDER_DIALOG = 'dialog-view-task-reminder';
@@ -10,8 +7,6 @@ const REMINDER_DIALOG_TASK = `${REMINDER_DIALOG} .task`;
 const REMINDER_DIALOG_TASK_1 = `${REMINDER_DIALOG_TASK}:first-of-type`;
 const DEADLINE_DIALOG = 'dialog-deadline';
 const SCHEDULE_MAX_WAIT_TIME = 60000;
-
-const DETAIL_PANEL_DEADLINE_ITEM = 'task-detail-item:has(mat-icon:text("flag"))';
 
 test.describe('Deadline Reminders', () => {
   test('should show reminder dialog when deadline with reminder is reached and dismiss correctly', async ({
@@ -31,11 +26,8 @@ test.describe('Deadline Reminders', () => {
     const task = page.locator(`task:has-text("${escapedTitle}")`).first();
     await task.waitFor({ state: 'visible', timeout: 10000 });
 
-    // Open detail panel and click deadline item
-    await openTaskDetailPanel(page, task);
-    const deadlineItem = page.locator(DETAIL_PANEL_DEADLINE_ITEM).first();
-    await deadlineItem.waitFor({ state: 'visible', timeout: 5000 });
-    await deadlineItem.click();
+    await task.focus();
+    await page.keyboard.press('Shift+S');
 
     // Wait for deadline dialog
     const deadlineDialog = page.locator(DEADLINE_DIALOG);
@@ -110,10 +102,8 @@ test.describe('Deadline Reminders', () => {
     const task = page.locator(`task:has-text("${escapedTitle}")`).first();
     await task.waitFor({ state: 'visible', timeout: 10000 });
 
-    await openTaskDetailPanel(page, task);
-    const deadlineItem = page.locator(DETAIL_PANEL_DEADLINE_ITEM).first();
-    await deadlineItem.waitFor({ state: 'visible', timeout: 5000 });
-    await deadlineItem.click();
+    await task.focus();
+    await page.keyboard.press('Shift+S');
 
     const deadlineDialog = page.locator(DEADLINE_DIALOG);
     await deadlineDialog.waitFor({ state: 'visible', timeout: 10000 });
@@ -174,10 +164,8 @@ test.describe('Deadline Reminders', () => {
     await task.waitFor({ state: 'visible', timeout: 10000 });
 
     // Open detail panel and set deadline
-    await openTaskDetailPanel(page, task);
-    const deadlineItem = page.locator(DETAIL_PANEL_DEADLINE_ITEM).first();
-    await deadlineItem.waitFor({ state: 'visible', timeout: 5000 });
-    await deadlineItem.click();
+    await task.focus();
+    await page.keyboard.press('Shift+S');
 
     const deadlineDialog = page.locator(DEADLINE_DIALOG);
     await deadlineDialog.waitFor({ state: 'visible', timeout: 10000 });

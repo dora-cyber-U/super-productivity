@@ -22,6 +22,17 @@ export interface ProjectBasicCfg {
   isDone?: boolean;
   doneOn?: number | null;
   isHiddenFromMenu?: boolean;
+  /**
+   * Id задач, знятих із живого стану під час «Завершити проєкт».
+   * Відновлення бере саме цей список, а не фільтр за projectId.
+   */
+  finishedArchiveTaskIds?: string[];
+  /** Позиція задачі P під живим батьком з іншого проєкту або «Вхідних». */
+  finishedArchiveDetachments?: {
+    taskId: string;
+    parentId: string;
+    index: number;
+  }[];
   isEnableBacklog?: boolean;
   taskIds: string[];
   backlogTaskIds: string[];

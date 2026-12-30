@@ -119,12 +119,7 @@
         >
           <mat-icon>{{ (isDone$ | async) ? 'replay' : 'unarchive' }}</mat-icon>
           <span class="text">
-            {{
-              ((isDone$ | async)
-                ? T.F.PROJECT.COMPLETE.REOPEN
-                : T.F.PROJECT.ARCHIVED_PROJECTS.UNARCHIVE
-              ) | translate
-            }}
+            {{ T.F.PROJECT.ARCHIVED_PROJECTS.RESTORE | translate }}
           </span>
         </button>
       } @else {
@@ -132,7 +127,7 @@
           (click)="completeProject()"
           mat-menu-item
         >
-          <mat-icon>check_circle</mat-icon>
+          <mat-icon>archive</mat-icon>
           <span class="text">{{ T.MH.COMPLETE_PROJECT | translate }}</span>
         </button>
       }

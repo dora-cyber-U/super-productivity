@@ -90,17 +90,6 @@
               ) | translate
             }}
           </button>
-        } @else {
-          <button
-            (click)="play()"
-            [disabled]="isDisableControls"
-            color="primary"
-            mat-flat-button
-            type="button"
-          >
-            <mat-icon>play_arrow</mat-icon>
-            {{ T.F.TASK.D_REMINDER_VIEW.START | translate }}
-          </button>
         }
       </div>
     </div>
@@ -148,15 +137,6 @@
       >
         <mat-icon>done_all</mat-icon>
         {{ T.F.TASK.D_REMINDER_VIEW.COMPLETE | translate }}
-      </button>
-    } @else if (isAllDeadline) {
-      <button
-        (click)="play()"
-        [disabled]="isDisableControls"
-        mat-menu-item
-      >
-        <mat-icon>play_arrow</mat-icon>
-        {{ T.F.TASK.D_REMINDER_VIEW.START | translate }}
       </button>
     }
     @if (!isMultiple && !isAllDeadline && !(isSingleOnToday$ | async)) {

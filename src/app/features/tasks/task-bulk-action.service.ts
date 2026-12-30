@@ -32,6 +32,7 @@ import { remindOptionToMilliseconds } from './util/remind-option-to-milliseconds
 import { getDeadlineAutoPlanFields } from './util/get-deadline-auto-plan-fields';
 import { playDoneSound } from './util/play-done-sound';
 import {
+  countTaskDescendants,
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
 } from './util/get-task-delete-confirm';
@@ -175,7 +176,87 @@ export class TaskBulkActionService {
    * `deleteTasks` reducer would keep the dangling id in the parent's
    * subTaskIds and fail post-sync validation (rule 10 — degrade gracefully).
    */
-  async deleteSelected(): Promise<void> {
+  /** Delete key: always confirm, including the subtask count. */
+  async deleteFromKeyboard(taskId: string | null): Promise<void> {
+    if (this._multiSelect.isActive() && this._multiSelect.selectedIds().size > 1) {
+      const tasks = dedupeSubtasksOfSelectedParents(this._resolveInVisualOrder());
+      if (!tasks.length) {
+        return;
+      }
+      const isConfirm = await firstValueFrom(
+        this._matDialog
+          .open(DialogConfirmComponent, {
+            data: {
+              title: T.F.TASK.D_CONFIRM_DELETE.TITLE,
+              okTxt: T.F.TASK.D_CONFIRM_DELETE.OK,
+              cancelTxt: T.G.CANCEL,
+              message: T.F.TASK_TABLE.DELETE_CONFIRM_MANY,
+              isFocusConfirm: false,
+              isFocusCancel: true,
+              isDanger: true,
+              translateParams: { count: tasks.length },
+            },
+          })
+          .afterClosed(),
+      );
+      if (!isConfirm) {
+        return;
+      }
+      await this.deleteSelected(true);
+      return;
+    }
+    const id = taskId ?? [...this._multiSelect.selectedIds()][0] ?? null;
+    const task = id ? this._taskEntities()[id] : undefined;
+    if (!task) {
+      return;
+    }
+    const withSubTasks = await this._withSubTasks(task);
+    const count = withSubTasks
+      ? countTaskDescendants(withSubTasks)
+      : task.subTaskIds.length;
+    const isConfirm = await firstValueFrom(
+      this._matDialog
+        .open(DialogConfirmComponent, {
+          data: getTaskDeleteConfirmData(task, task.title, false, count),
+        })
+        .afterClosed(),
+    );
+    if (!isConfirm || !withSubTasks) {
+      return;
+    }
+    const focusTargetId = this._getFocusTargetAfterRemoval();
+    this._taskService.remove(withSubTasks);
+    this._multiSelect.clear();
+    await this._flush();
+    this._finish(focusTargetId);
+  }
+
+  private _countDescendants(task: TaskWithSubTasks): number {
+    const seen = new Set<string>([task.id]);
+    const walk = (
+      nodes: readonly { id: string; subTasks?: readonly unknown[] }[] | undefined,
+      depth: number,
+    ): number => {
+      if (!nodes?.length || depth > 32) {
+        return 0;
+      }
+      let count = 0;
+      for (const node of nodes) {
+        if (!node?.id || seen.has(node.id)) {
+          continue;
+        }
+        seen.add(node.id);
+        const nested = node.subTasks as
+          | readonly { id: string; subTasks?: readonly unknown[] }[]
+          | undefined;
+        count += 1 + walk(nested, depth + 1);
+      }
+      return count;
+    };
+    return walk(task.subTasks, 0) || task.subTaskIds.length;
+  }
+
+  async deleteSelected(alreadyConfirmed = false): Promise<void> {
     const tasks = dedupeSubtasksOfSelectedParents(this._resolveInVisualOrder());
     if (!tasks.length) {
       return;
@@ -186,27 +267,29 @@ export class TaskBulkActionService {
       await this._deleteSingle(tasks[0]);
       return;
     }
-    const isConfirm = await firstValueFrom(
-      this._matDialog
-        .open(DialogConfirmComponent, {
-          data: {
-            okTxt: T.F.TASK.MULTI_SELECT.D_CONFIRM_DELETE.OK,
-            message: this._plural(
-              // A task Plainspace no longer lists for me is only deleted here.
-              tasks.some(
-                (t) =>
-                  t.issueType === PLAINSPACE_TYPE &&
-                  !this._issueSyncState.isMissing(t.id),
-              )
-                ? 'F.TASK.MULTI_SELECT.D_CONFIRM_DELETE.MSG_PLAINSPACE'
-                : 'F.TASK.MULTI_SELECT.D_CONFIRM_DELETE.MSG',
-              tasks.length,
-            ),
-            translateParams: { count: tasks.length },
-          },
-        })
-        .afterClosed(),
-    );
+    const isConfirm = alreadyConfirmed
+      ? true
+      : await firstValueFrom(
+          this._matDialog
+            .open(DialogConfirmComponent, {
+              data: {
+                okTxt: T.F.TASK.MULTI_SELECT.D_CONFIRM_DELETE.OK,
+                message: this._plural(
+                  // A task Plainspace no longer lists for me is only deleted here.
+                  tasks.some(
+                    (t) =>
+                      t.issueType === PLAINSPACE_TYPE &&
+                      !this._issueSyncState.isMissing(t.id),
+                  )
+                    ? 'F.TASK.MULTI_SELECT.D_CONFIRM_DELETE.MSG_PLAINSPACE'
+                    : 'F.TASK.MULTI_SELECT.D_CONFIRM_DELETE.MSG',
+                  tasks.length,
+                ),
+                translateParams: { count: tasks.length },
+              },
+            })
+            .afterClosed(),
+        );
     if (!isConfirm) {
       return;
     }

@@ -46,6 +46,7 @@ import { first, map, take } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 
 import { recordSearchNavDebug } from './util/search-nav-debug';
+import { startDndDebug } from './core-ui/magic-side-nav/dnd-debug';
 import { warpAnimation, warpInAnimation } from './ui/animations/warp.ani';
 import {
   AddTaskBarComponent,
@@ -290,6 +291,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     // Claim the one-shot certificate-trust API before plugins load (#11097)
     this._certTrustService.init();
     this._startupService.init();
+    startDndDebug();
     // Once the shell has rendered, uncover the phone bottom bar; once data is
     // loaded too, fade the boot splash out, and end the entrance when its
     // animation has played (at once if animations are off).
@@ -500,6 +502,20 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     }
     const page = this.getPage(this._routerOutlet);
     return page === 'tag-tasks' || page === 'project-tasks';
+  }
+
+  /** Task table and the finish-day page use the LeaderTask chrome, not the old strip. */
+  hidesLegacyHeader(): boolean {
+    if (!this._routerOutlet) {
+      return false;
+    }
+    const page = this.getPage(this._routerOutlet);
+    return (
+      page === 'tag-tasks' ||
+      page === 'project-tasks' ||
+      page === 'daily-summary' ||
+      page === 'boards'
+    );
   }
 
   getActiveWorkContextId(): string | null {

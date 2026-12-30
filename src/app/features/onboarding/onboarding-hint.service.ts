@@ -83,6 +83,8 @@ export class OnboardingHintService {
   private _navigationSub: Subscription | null = null;
   private _declinedTimeout: ReturnType<typeof setTimeout> | null = null;
   private _taskEntities = this._store.selectSignal(selectTaskEntities);
+  /** Задача вже створена, але селектор ще не встиг її показати. */
+  private readonly _pendingFirstTaskId = signal<string | null>(null);
   private _activeWorkContextId = toSignal(this._workContextService.activeWorkContextId$, {
     initialValue: null,
   });
@@ -206,6 +208,18 @@ export class OnboardingHintService {
       )
       .subscribe(({ task }) => this._onFirstTaskCandidate(task.id));
 
+    // addTask може прийти раніше, ніж selectSignal побачить нову задачу.
+    effect(() => {
+      const pendingId = this._pendingFirstTaskId();
+      if (
+        pendingId &&
+        this._phase() === 'await-first-task' &&
+        this._taskEntities()[pendingId]
+      ) {
+        untracked(() => this._onFirstTaskCandidate(pendingId));
+      }
+    });
+
     // The last tip is done once the user moves on to any page, e.g. the Inbox;
     // the tour is offered there once more, and leaving again ends it.
     this._navigationSub = this._router.events
@@ -280,9 +294,14 @@ export class OnboardingHintService {
   }
 
   private _onFirstTaskCandidate(taskId: string): void {
-    if (this._phase() !== 'await-first-task' || !this._taskEntities()[taskId]) {
+    if (this._phase() !== 'await-first-task') {
       return;
     }
+    if (!this._taskEntities()[taskId]) {
+      this._pendingFirstTaskId.set(taskId);
+      return;
+    }
+    this._pendingFirstTaskId.set(null);
     // From here on a reload counts as having finished the first step.
     localStorage.setItem(LS.ONBOARDING_PRESET_DONE, 'true');
     this.firstTaskId.set(taskId);
@@ -334,6 +353,7 @@ export class OnboardingHintService {
     this._navigationSub = null;
     this._clearDeclinedTimeout();
     this.firstTaskId.set(null);
+    this._pendingFirstTaskId.set(null);
     this._phase.set('idle');
   }
 }

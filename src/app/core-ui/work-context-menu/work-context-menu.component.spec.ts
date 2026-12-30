@@ -19,7 +19,6 @@ import { DialogCompleteResolveTasksComponent } from '../../features/project/dial
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
 import { DateService } from '../../core/date/date.service';
-import { DialogProjectCompleteComponent } from '../../features/project/dialog-project-complete/dialog-project-complete.component';
 import { PlainspaceShareService } from '../../features/issue/providers/plainspace/plainspace-share.service';
 
 @Component({
@@ -81,6 +80,8 @@ describe('WorkContextMenuComponent', () => {
       'getCompletionInfo',
       'moveTasksToInbox',
       'markTasksDone',
+      'finishAndArchive',
+      'restoreFinishedProject',
       'getByIdOnce$',
       'getByIdLive$',
       'update',
@@ -99,6 +100,8 @@ describe('WorkContextMenuComponent', () => {
     );
     mockProjectService.moveTasksToInbox.and.returnValue(Promise.resolve());
     mockProjectService.markTasksDone.and.returnValue(Promise.resolve());
+    mockProjectService.finishAndArchive.and.returnValue(Promise.resolve());
+    mockProjectService.restoreFinishedProject.and.returnValue(Promise.resolve());
     mockProjectService.getByIdLive$.and.returnValue(
       of({ id: 'project-123', title: 'Demo project' } as any),
     );
@@ -188,68 +191,29 @@ describe('WorkContextMenuComponent', () => {
       topLevelTasksWithUnfinishedWork: [{ id: 't1', isDone: false } as any],
     };
 
-    it('completes the project and navigates away when it is active', async () => {
+    it('archives the project and navigates away when it is active', async () => {
       mockWorkContextService.activeWorkContextId = 'project-123';
       await component.completeProject();
-      expect(mockProjectService.complete).toHaveBeenCalledWith(
-        'project-123',
-        logicalDoneOn,
-      );
+      expect(mockProjectService.finishAndArchive).toHaveBeenCalledWith('project-123');
       expect(router.navigateByUrl).toHaveBeenCalledWith('/');
     });
 
     it('does not navigate when completing a non-active project', async () => {
       mockWorkContextService.activeWorkContextId = 'other-project';
       await component.completeProject();
-      expect(mockProjectService.complete).toHaveBeenCalled();
+      expect(mockProjectService.finishAndArchive).toHaveBeenCalled();
       expect(router.navigateByUrl).not.toHaveBeenCalled();
     });
 
-    it('moves unfinished tasks to the Inbox when chosen, then completes', async () => {
+    it('shows the unfinished-task warning when some tasks are open', async () => {
       mockProjectService.getCompletionInfo.and.returnValue(Promise.resolve(undoneInfo));
-      resolveResult$ = of('inbox');
       await component.completeProject();
-      expect(mockProjectService.moveTasksToInbox).toHaveBeenCalledWith(
-        undoneInfo.topLevelTasksWithUnfinishedWork,
-      );
-      expect(mockProjectService.complete).toHaveBeenCalled();
-      // Resolution must run BEFORE the flag flip, else the project is archived
-      // while its unfinished tasks are still attached.
-      expect(mockProjectService.moveTasksToInbox).toHaveBeenCalledBefore(
-        mockProjectService.complete,
-      );
-    });
-
-    it('resolves using the initially captured info, not a re-fetch', async () => {
-      const refreshedInfo = {
-        topLevelTasks: [{ id: 't2', isDone: false } as any],
-        allTasks: [{ id: 't2', isDone: false } as any],
-        unfinishedTasks: [{ id: 't2', isDone: false } as any],
-        topLevelTasksWithUnfinishedWork: [{ id: 't2', isDone: false } as any],
-      };
-      // First call gates the resolve prompt; the second (post-resolution) only
-      // feeds the celebration stats — it must NOT change which tasks get resolved.
-      mockProjectService.getCompletionInfo.and.returnValues(
-        Promise.resolve(undoneInfo),
-        Promise.resolve(refreshedInfo),
-      );
-      resolveResult$ = of('inbox');
-
-      await component.completeProject();
-
-      expect(mockProjectService.moveTasksToInbox).toHaveBeenCalledWith(
-        undoneInfo.topLevelTasksWithUnfinishedWork,
-      );
-    });
-
-    it('recomputes completion info after resolving so stats reflect the final list', async () => {
-      mockProjectService.getCompletionInfo.and.returnValue(Promise.resolve(undoneInfo));
-      resolveResult$ = of('markDone');
-
-      await component.completeProject();
-
-      // Once to gate the prompt, once after resolution for the stats.
-      expect(mockProjectService.getCompletionInfo).toHaveBeenCalledTimes(2);
+      const confirmCall = mockMatDialog.open.calls
+        .all()
+        .find((call) => call.args[0] === DialogConfirmComponent);
+      expect(
+        (confirmCall?.args[1] as { data: { warning?: string } }).data.warning,
+      ).toBeTruthy();
     });
 
     it('fetches completion info only once when there is no unfinished work', async () => {
@@ -266,62 +230,11 @@ describe('WorkContextMenuComponent', () => {
 
       await component.completeProject();
 
-      expect(mockProjectService.complete).not.toHaveBeenCalled();
+      expect(mockProjectService.finishAndArchive).not.toHaveBeenCalled();
       expect(snackSpy).toHaveBeenCalled();
     });
 
-    it('marks all unfinished tasks done when chosen, then completes', async () => {
-      mockProjectService.getCompletionInfo.and.returnValue(Promise.resolve(undoneInfo));
-      resolveResult$ = of('markDone');
-      await component.completeProject();
-      expect(mockProjectService.markTasksDone).toHaveBeenCalledWith(
-        undoneInfo.unfinishedTasks,
-      );
-      expect(mockProjectService.complete).toHaveBeenCalled();
-      // Resolution must run BEFORE the flag flip.
-      expect(mockProjectService.markTasksDone).toHaveBeenCalledBefore(
-        mockProjectService.complete,
-      );
-    });
-
-    it('does not move unfinished tasks when Inbox is chosen but confirmation is cancelled', async () => {
-      mockProjectService.getCompletionInfo.and.returnValue(Promise.resolve(undoneInfo));
-      resolveResult$ = of('inbox');
-      confirmResult$ = of(false);
-
-      await component.completeProject();
-
-      expect(mockProjectService.complete).not.toHaveBeenCalled();
-      expect(
-        mockMatDialog.open.calls
-          .allArgs()
-          .some((args) => args[0] === DialogProjectCompleteComponent),
-      ).toBe(false);
-    });
-
-    it('does not mark unfinished tasks done when chosen but confirmation is cancelled', async () => {
-      mockProjectService.getCompletionInfo.and.returnValue(Promise.resolve(undoneInfo));
-      resolveResult$ = of('markDone');
-      confirmResult$ = of(false);
-
-      await component.completeProject();
-
-      expect(mockProjectService.complete).not.toHaveBeenCalled();
-      expect(
-        mockMatDialog.open.calls
-          .allArgs()
-          .some((args) => args[0] === DialogProjectCompleteComponent),
-      ).toBe(false);
-    });
-
-    it('aborts without completing when the unfinished-task prompt is cancelled', async () => {
-      mockProjectService.getCompletionInfo.and.returnValue(Promise.resolve(undoneInfo));
-      resolveResult$ = of(undefined);
-      await component.completeProject();
-      expect(mockProjectService.complete).not.toHaveBeenCalled();
-    });
-
-    it('asks for confirmation before completing', async () => {
+    it('asks for confirmation before archiving', async () => {
       await component.completeProject();
       expect(mockMatDialog.open).toHaveBeenCalledWith(
         DialogConfirmComponent,
@@ -331,30 +244,13 @@ describe('WorkContextMenuComponent', () => {
           }),
         }),
       );
-      expect(mockProjectService.complete).toHaveBeenCalled();
-      const confirmCall = mockMatDialog.open.calls
-        .all()
-        .find((call) => call.args[0] === DialogConfirmComponent);
-      expect((confirmCall as any)?.invocationOrder).toBeLessThan(
-        (mockProjectService.complete.calls.first() as any).invocationOrder,
-      );
+      expect(mockProjectService.finishAndArchive).toHaveBeenCalled();
     });
 
-    it('opens the celebration as a fullscreen overlay', async () => {
-      await component.completeProject();
-      expect(mockMatDialog.open).toHaveBeenCalledWith(
-        DialogProjectCompleteComponent,
-        jasmine.objectContaining({
-          panelClass: 'project-complete-fullscreen-dialog',
-          ariaLabelledBy: 'project-complete-title',
-        }),
-      );
-    });
-
-    it('aborts without completing when confirmation is cancelled', async () => {
+    it('aborts without archiving when confirmation is cancelled', async () => {
       confirmResult$ = of(false);
       await component.completeProject();
-      expect(mockProjectService.complete).not.toHaveBeenCalled();
+      expect(mockProjectService.finishAndArchive).not.toHaveBeenCalled();
     });
   });
 
@@ -465,10 +361,11 @@ describe('WorkContextMenuComponent', () => {
   });
 
   describe('restoreProject()', () => {
-    it('unarchives the project', async () => {
-      mockProjectService.unarchive.and.returnValue(Promise.resolve());
+    it('restores the archived project and its tasks', async () => {
       await component.restoreProject();
-      expect(mockProjectService.unarchive).toHaveBeenCalledWith('project-123');
+      expect(mockProjectService.restoreFinishedProject).toHaveBeenCalledWith(
+        'project-123',
+      );
     });
   });
 
@@ -480,16 +377,16 @@ describe('WorkContextMenuComponent', () => {
       mockProjectService.getByIdOnce$.and.returnValue(
         of({ id: 'project-123', isArchived: true, isDone: false } as any),
       );
-      mockProjectService.unarchive.and.returnValue(Promise.resolve());
       openMenu();
 
-      expect(menuButtonByIcon('archive')).toBeNull();
       const restoreBtn = menuButtonByIcon('unarchive');
       expect(restoreBtn).toBeTruthy();
 
       restoreBtn!.click();
       await fixture.whenStable();
-      expect(mockProjectService.unarchive).toHaveBeenCalledWith('project-123');
+      expect(mockProjectService.restoreFinishedProject).toHaveBeenCalledWith(
+        'project-123',
+      );
     });
 
     it('renders Reopen for a completed project', async () => {
@@ -506,11 +403,9 @@ describe('WorkContextMenuComponent', () => {
 
       reopenBtn!.click();
       await fixture.whenStable();
-      expect(mockProjectService.reopen).toHaveBeenCalledWith('project-123', {
-        id: 'project-123',
-        isArchived: true,
-        isDone: true,
-      } as any);
+      expect(mockProjectService.restoreFinishedProject).toHaveBeenCalledWith(
+        'project-123',
+      );
     });
 
     it('renders Complete but not Archive for a non-archived project', async () => {
@@ -519,10 +414,8 @@ describe('WorkContextMenuComponent', () => {
       );
       openMenu();
 
-      // Archive was collapsed into Complete — it's the single retire path.
       expect(menuButtonByIcon('unarchive')).toBeNull();
-      expect(menuButtonByIcon('archive')).toBeNull();
-      expect(menuButtonByIcon('check_circle')).toBeTruthy();
+      expect(menuButtonByIcon('archive')).toBeTruthy();
     });
   });
 

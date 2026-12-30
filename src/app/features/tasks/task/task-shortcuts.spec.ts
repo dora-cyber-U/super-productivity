@@ -149,6 +149,8 @@ describe('TaskComponent shortcut handling', () => {
             remove: () => {},
             removeWhenUnrendered: () => {},
             clear: () => {},
+            notePlainSelection: () => {},
+            lastPlainSelectedId: () => null,
             requestMenuOpen: () => {},
             isBulkFeedbackSuppressed: signal(false),
             isSelecting: signal(false),

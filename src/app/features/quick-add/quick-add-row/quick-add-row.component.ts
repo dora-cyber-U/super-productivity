@@ -90,11 +90,22 @@ export class QuickAddRowComponent implements OnInit {
       }
       const isArmed = this.isArmed();
       untracked(() => {
+        // При друці без кліку чернетка може вже містити перші символи,
+        // надруковані до фокусу input — синхронізуємо їх без втрат
+        if (!isArmed && this._document.activeElement !== el) {
+          const initialTitle = this._draft.currentTitle();
+          if (initialTitle && el.value !== initialTitle) {
+            el.value = initialTitle;
+          }
+        }
         // У стані armed не прокручуємо до кінця списку — поле ще невидиме
         if (this._document.activeElement !== el) {
           el.focus({ preventScroll: isArmed });
         }
         if (!isArmed) {
+          if (el.value) {
+            this._moveCaretToEnd();
+          }
           el.scrollIntoView({ block: 'nearest' });
         }
         this._resizeInput();
@@ -207,15 +218,20 @@ export class QuickAddRowComponent implements OnInit {
     this._draft.open(this.listKey(), parentId);
   }
 
-  /** Shift+Tab з текстом на рядку підзадачі: зберегти і піднятися наверх. */
+  /** Shift+Tab з текстом на рядку підзадачі: зберегти і піднятися на рівень вище. */
   private _commitAndGoUp(): void {
+    const grandParentId = this._draft.getParentOf(this._draft.parentId());
     this._draft.setTitle(this._liveValue());
     this._draft.commit('enter');
     this._clearInput();
-    this._draft.open(this.listKey(), null);
+    this._draft.open(this.listKey(), grandParentId);
   }
 
   onBlur(): void {
+    // Перенесення слоту підзадачі між рівнями (2 → 3 → 4) викликає синхронний blur
+    if (this._draft.isReparenting()) {
+      return;
+    }
     // Перемкнулись в інше вікно (Alt+Tab): чернетку в цю мить записано в
     // IndexedDB (QuickAddDraftStore слухає blur вікна), тож лишаємо рядок
     // відкритим — після повернення фокус повернеться в поле

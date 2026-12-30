@@ -15,6 +15,8 @@ import { TaskBulkActionService } from './task-bulk-action.service';
 import { taskToMarkdownChecklist } from './task-to-markdown-checklist';
 import { GROUP_NAV_SELECTOR } from '../../ui/collapsible/collapsible.component';
 import { findAdjacentFocusable } from '../../util/find-adjacent-focusable';
+import { AddSubtaskInputService } from './add-subtask-input/add-subtask-input.service';
+import { TaskDetailTargetPanel } from './task.model';
 
 type TaskId = string;
 
@@ -55,6 +57,7 @@ export class TaskShortcutService {
   private readonly _configService = inject(GlobalConfigService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
   private readonly _bulkActions = inject(TaskBulkActionService);
+  private readonly _addSubtaskInput = inject(AddSubtaskInputService);
   readonly isTimeTrackingEnabled = computed(
     () => this._configService.appFeatures().isTimeTrackingEnabled,
   );
@@ -156,6 +159,35 @@ export class TaskShortcutService {
       }
     }
 
+    // Delete works on the focused row, the selected row, or the multi-selection,
+    // and never while a text field has focus (ShortcutService already skips inputs).
+    if (ev.key === 'Delete' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey) {
+      const deleteId =
+        focusedTaskId ?? this._taskService.selectedTaskId() ?? shortcutTargetId;
+      if (deleteId || this._multiSelect.isActive()) {
+        void this._bulkActions.deleteFromKeyboard(deleteId);
+        ev.preventDefault();
+        return true;
+      }
+    }
+
+    // Planner rows have no <task> host, so `a` never reaches TaskComponent.
+    // Open the body-window draft for the focused planner card instead (#8617).
+    if (!focusedTaskId && checkKeyCombo(ev, keys.taskAddSubTask)) {
+      const plannerTaskId =
+        shortcutTargetId ?? this._taskService.selectedTaskId() ?? null;
+      if (plannerTaskId) {
+        this._taskService.setSelectedId(
+          plannerTaskId,
+          TaskDetailTargetPanel.Default,
+          true,
+        );
+        this._addSubtaskInput.requestOpen(plannerTaskId);
+        ev.preventDefault();
+        return true;
+      }
+    }
+
     // All other shortcuts require a focused task
     if (!focusedTaskId) {
       return false;
@@ -199,7 +231,9 @@ export class TaskShortcutService {
     // Basic task actions that work through component delegation
     if (
       !isContextMenuOpen &&
-      (checkKeyCombo(ev, keys.taskEditTitle) || ev.key === 'Enter')
+      (checkKeyCombo(ev, keys.taskEditTitle) ||
+        ev.key === 'Enter' ||
+        (ev.key === 'F2' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey))
     ) {
       this._handleTaskShortcut(focusedTaskId, 'focusTitleForEdit');
       ev.preventDefault();
@@ -613,22 +647,8 @@ export class TaskShortcutService {
     const cfg = this._configService.cfg();
     if (!cfg) return false;
 
-    if (checkKeyCombo(ev, cfg.keyboard.togglePlay) && this.isTimeTrackingEnabled()) {
-      // Check for selected task (e.g., from Schedule view)
-      const selectedId = this._taskService.selectedTaskId();
-      if (selectedId) {
-        const currentTaskId = this._taskService.currentTaskId();
-        if (currentTaskId === selectedId) {
-          // Already tracking this task - stop tracking
-          this._taskService.setCurrentId(null);
-        } else {
-          // Start tracking the selected task
-          this._taskService.setCurrentId(selectedId);
-        }
-      } else {
-        // Neither focused nor selected - use global toggle
-        this._taskService.toggleStartTask();
-      }
+    // Облік часу з клавіатури прибрано разом із кнопкою ▶.
+    if (checkKeyCombo(ev, cfg.keyboard.togglePlay)) {
       ev.preventDefault();
       return true;
     }

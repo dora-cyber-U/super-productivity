@@ -53,6 +53,8 @@ const createEmptyArchiveModel = (): ArchiveModel => ({
 const ARCHIVE_AFFECTING_ACTION_TYPES: string[] = [
   TaskSharedActions.moveToArchive.type,
   TaskSharedActions.restoreTask.type,
+  TaskSharedActions.archiveFinishedProject.type,
+  TaskSharedActions.restoreFinishedProject.type,
   TaskSharedActions.updateTask.type,
   TaskSharedActions.updateTasks.type,
   flushYoungToOld.type,
@@ -196,6 +198,14 @@ export class ArchiveOperationHandler implements ArchiveSideEffectPort<Persistent
         await this._handleRestoreTask(action);
         break;
 
+      case TaskSharedActions.archiveFinishedProject.type:
+        await this._handleArchiveFinishedProject(action);
+        break;
+
+      case TaskSharedActions.restoreFinishedProject.type:
+        await this._handleRestoreFinishedProject(action);
+        break;
+
       case TaskSharedActions.updateTask.type:
         await this._handleUpdateTask(action);
         break;
@@ -269,6 +279,27 @@ export class ArchiveOperationHandler implements ArchiveSideEffectPort<Persistent
    * @localBehavior Executes normally (acquires DB lock)
    * @remoteBehavior Executes under the TASK_ARCHIVE mutex
    */
+  private async _handleArchiveFinishedProject(action: PersistentAction): Promise<void> {
+    if (!action.meta?.isRemote) {
+      return; // Локально архів уже записано до dispatch.
+    }
+    const { tasks } = action as ReturnType<
+      typeof TaskSharedActions.archiveFinishedProject
+    >;
+    await this._getArchiveService().storeTasksPreservingState(tasks);
+  }
+
+  private async _handleRestoreFinishedProject(action: PersistentAction): Promise<void> {
+    const { tasks } = action as ReturnType<
+      typeof TaskSharedActions.restoreFinishedProject
+    >;
+    const isRemote = !!action.meta?.isRemote;
+    await this._getTaskArchiveService().deleteTasks(
+      tasks.map((task) => task.id),
+      isRemote ? { isIgnoreDBLock: true } : {},
+    );
+  }
+
   private async _handleRestoreTask(action: PersistentAction): Promise<void> {
     const task = (action as ReturnType<typeof TaskSharedActions.restoreTask>).task;
     const taskIds = [task.id, ...task.subTaskIds];

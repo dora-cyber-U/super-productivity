@@ -250,18 +250,54 @@ export class TaskMultiSelectService {
     );
   }
 
-  /** Ctrl/Cmd+A: select every row of the focused row's list; it becomes the anchor. */
+  /** Виділяє передані видимі рядки таблиці. Порожній список знімає виділення. */
+  selectVisible(ids: readonly string[]): void {
+    if (!ids.length) {
+      this.clear();
+      return;
+    }
+    this._selectedIds.set(new Set(ids));
+    const anchorId = ids[0];
+    this._setAnchor(anchorId, this._findRowEl(anchorId));
+  }
+
+  private _lastPlainSelectedId: string | null = null;
+
+  /** Звичайний клік лишає рядок для наступного Ctrl-кліку. */
+  notePlainSelection(id: string): void {
+    this._lastPlainSelectedId = id;
+  }
+
+  lastPlainSelectedId(): string | null {
+    return this._lastPlainSelectedId;
+  }
+
+  /** Ctrl/Cmd+A: ті самі видимі рядки, що й «Виділити все», включно з підзадачами. */
   selectAllInListOfFocused(): void {
     const focused = this._focusedRow();
     if (!focused) {
       return;
     }
     const { el: focusedEl, id: focusedId } = focused;
-    const ids = this._listRowsFor(focusedEl)
+    const ids = this._selectAllRowsFor(focusedEl)
       .map((el) => el.getAttribute('data-task-id'))
       .filter((id): id is string => !!id);
     this._selectedIds.set(new Set(ids));
     this._setAnchor(focusedId, focusedEl);
+  }
+
+  /** Рядки для Ctrl+A: у таблиці — усі видимі, у Planner — рядки дня. */
+  private _selectAllRowsFor(el: HTMLElement): HTMLElement[] {
+    const plannerScope = el.closest<HTMLElement>(
+      '[data-planner-selection-scope], [data-board-selection-scope]',
+    );
+    if (plannerScope) {
+      return this._listRowsFor(el);
+    }
+    const scope = el.closest('work-view') ?? document;
+    return Array.from(scope.querySelectorAll<HTMLElement>('task[data-task-id]')).filter(
+      (row) => !this._destroyedHosts.has(row) && !row.closest('task-detail-panel'),
+    );
   }
 
   /**
@@ -329,6 +365,7 @@ export class TaskMultiSelectService {
 
   /** Empties the selection and leaves touch selection mode. */
   clear(): void {
+    this._lastPlainSelectedId = null;
     this._clearSelectionState();
     if (this._selectedIds().size) {
       this._selectedIds.set(new Set());

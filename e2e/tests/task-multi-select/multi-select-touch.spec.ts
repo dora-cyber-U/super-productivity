@@ -54,7 +54,7 @@ test.describe('Task multi-select (touch)', () => {
     await expect(a).toHaveClass(/isTouchSelectionMode/);
     await expect(a.locator('.select-ring.isOn')).toHaveCount(1);
     await expect(b.locator('.select-ring')).toHaveCount(1);
-    await expect(page.locator('task done-toggle')).toHaveCount(0);
+    await expect(page.locator('task task-status-square')).toHaveCount(0);
 
     await b.tap();
     await expect(bar).toContainText('2 selected');
@@ -66,7 +66,7 @@ test.describe('Task multi-select (touch)', () => {
     await b.tap();
     await expect(bar).toBeHidden();
     await expect(page.locator('task .select-ring')).toHaveCount(0);
-    await expect(page.locator('task done-toggle')).toHaveCount(2);
+    await expect(page.locator('task task-status-square')).toHaveCount(2);
 
     // A completed action ends the mode as well.
     await a.focus();
@@ -143,8 +143,8 @@ test.describe('Task multi-select (touch)', () => {
     await expect(a).toHaveClass(/isMultiSelected/);
     await expect(a).toHaveClass(/cdk-drag-disabled/);
     await expect(b).toHaveClass(/cdk-drag-disabled/);
-    await expect(a.locator('done-toggle')).toHaveCount(0);
-    await expect(b.locator('done-toggle')).toHaveCount(0);
+    await expect(a.locator('task-status-square')).toHaveCount(0);
+    await expect(b.locator('task-status-square')).toHaveCount(0);
     await swipe(b, 'right');
     // Swipe completion and the task-done animation dispatch after 200ms each.
     await page.waitForTimeout(600);
@@ -153,7 +153,7 @@ test.describe('Task multi-select (touch)', () => {
     await b.locator('.title').tap();
     await expect(bar).toContainText('2 selected');
     await expect(b).toHaveClass(/isMultiSelected/);
-    await expect(page.locator('task-detail-panel')).toBeHidden();
+    await expect(page.locator('task-body-window.is-open')).toHaveCount(0);
 
     await a.locator('.title').tap();
     await expect(bar).toContainText('1 selected');
@@ -162,6 +162,6 @@ test.describe('Task multi-select (touch)', () => {
     await expect(a).not.toHaveClass(/cdk-drag-disabled/);
     await expect(b).not.toHaveClass(/cdk-drag-disabled/);
     await expect(a.locator('done-toggle')).toBeVisible();
-    await expect(page.locator('task-detail-panel')).toBeHidden();
+    await expect(page.locator('task-body-window.is-open')).toHaveCount(0);
   });
 });

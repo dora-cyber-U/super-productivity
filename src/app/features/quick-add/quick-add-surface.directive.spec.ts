@@ -2,6 +2,7 @@ import { NO_ERRORS_SCHEMA, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { TaskMultiSelectService } from '../tasks/task-multi-select.service';
+import { TaskService } from '../tasks/task.service';
 import { QuickAddDraftService } from './quick-add-draft.service';
 import { QuickAddSurfaceDirective } from './quick-add-surface.directive';
 
@@ -12,7 +13,8 @@ import { QuickAddSurfaceDirective } from './quick-add-surface.directive';
       quickAddSurface="UNDONE"
     >
       <div class="gap"></div>
-      <task><span class="title">Task</span></task>
+      <input class="field" />
+      <task data-task-id="t1"><span class="title">Task</span></task>
     </div>
   `,
   imports: [QuickAddSurfaceDirective],
@@ -25,6 +27,8 @@ describe('QuickAddSurfaceDirective', () => {
   let fixture: ComponentFixture<HostComponent>;
   let draft: jasmine.SpyObj<QuickAddDraftService>;
   const isMultiSelectActive = signal(false);
+  const selectedTaskId = signal<string | null>(null);
+  const draftState = signal<'idle' | 'armed' | 'editing'>('idle');
   const openDialogs: unknown[] = [];
 
   const el = (sel: string): HTMLElement =>
@@ -48,13 +52,21 @@ describe('QuickAddSurfaceDirective', () => {
   };
 
   beforeEach(() => {
+    // A previous spec can leave an input focused or a menu node in the document.
+    // Type-anywhere then refuses the key and this file fails only in the full run.
+    (document.activeElement as HTMLElement | null)?.blur();
+    document
+      .querySelectorAll('.mat-mdc-menu-panel, .cdk-drag-preview, .cdk-overlay-pane')
+      .forEach((node) => node.remove());
     isMultiSelectActive.set(false);
+    selectedTaskId.set(null);
+    draftState.set('idle');
     openDialogs.length = 0;
-    draft = jasmine.createSpyObj<QuickAddDraftService>('QuickAddDraftService', [
-      'open',
-      'arm',
-      'hasRow',
-    ]);
+    draft = jasmine.createSpyObj<QuickAddDraftService>(
+      'QuickAddDraftService',
+      ['open', 'arm', 'hasRow', 'openTypeAnywhere', 'appendPendingChar'],
+      { state: draftState.asReadonly() },
+    );
     draft.hasRow.and.returnValue(true);
 
     TestBed.configureTestingModule({
@@ -62,6 +74,10 @@ describe('QuickAddSurfaceDirective', () => {
       providers: [
         { provide: QuickAddDraftService, useValue: draft },
         { provide: TaskMultiSelectService, useValue: { isActive: isMultiSelectActive } },
+        {
+          provide: TaskService,
+          useValue: { selectedTaskId: selectedTaskId.asReadonly() },
+        },
         { provide: MatDialog, useValue: { openDialogs } },
       ],
     });
@@ -139,5 +155,36 @@ describe('QuickAddSurfaceDirective', () => {
     expect(draft.hasRow).toHaveBeenCalledWith('UNDONE');
     expect(draft.open).not.toHaveBeenCalled();
     expect(draft.arm).not.toHaveBeenCalled();
+  });
+
+  describe('друк без кліку (type-anywhere)', () => {
+    it('відкриває рядок із першим символом на верхньому рівні, коли нічого не виділено', () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'К', bubbles: true }));
+
+      expect(draft.openTypeAnywhere).toHaveBeenCalledOnceWith('UNDONE', 'К', null);
+    });
+
+    it('передає selectedTaskId для наслідування рівня виділеної підзадачі', () => {
+      selectedTaskId.set('sub-lvl-3');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'П', bubbles: true }));
+
+      expect(draft.openTypeAnywhere).toHaveBeenCalledOnceWith('UNDONE', 'П', 'sub-lvl-3');
+    });
+
+    it('ігнорує друк усередині input та комбінації з Ctrl/Alt/Meta', () => {
+      const input = el('.field') as HTMLInputElement;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true }),
+      );
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'a', altKey: true, bubbles: true }),
+      );
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }),
+      );
+
+      expect(draft.openTypeAnywhere).not.toHaveBeenCalled();
+    });
   });
 });

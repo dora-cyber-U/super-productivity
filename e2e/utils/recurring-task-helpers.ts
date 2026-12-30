@@ -23,12 +23,29 @@ export const openRecurDialog = async (page: Page): Promise<Locator> => {
       }),
     })
     .first();
-  await expect(scheduleItem).toBeVisible({ timeout: 5000 });
-  await scheduleItem.click();
+  if (await scheduleItem.isVisible().catch(() => false)) {
+    await scheduleItem.click();
+  } else {
+    // У таблиці розклад відкривається з меню рядка.
+    const selected = page.locator('task.isSelected').first();
+    const row = (await selected.count()) > 0 ? selected : page.locator('task').first();
+    const title = row.locator('task-title').first();
+    if ((await title.count()) > 0) {
+      await title.click({ button: 'right' });
+    } else {
+      await row.click({ button: 'right' });
+    }
+    await page
+      .locator('.quick-access button')
+      .filter({ hasText: /Date|Дата/ })
+      .click();
+  }
 
   const scheduleDialog = page.locator(SCHEDULE_DIALOG);
   await scheduleDialog.waitFor({ state: 'visible', timeout: 10000 });
-  await scheduleDialog.locator('[data-test-id="schedule-repeat-field"]').click();
+  const repeatField = scheduleDialog.locator('[data-test-id="schedule-repeat-field"]');
+  await repeatField.scrollIntoViewIfNeeded();
+  await repeatField.click();
 
   const dialog = page.locator(DIALOG_CONTAINER);
   await dialog.waitFor({ state: 'visible', timeout: 10000 });
@@ -217,7 +234,9 @@ export const gotoToday = (page: Page): Promise<void> =>
   gotoHashRoute(
     page,
     '/#/tag/TODAY/tasks',
-    page.locator('page-title .page-title-text', { hasText: /^\s*Today\s*$/ }),
+    page.locator('page-title .page-title-text, .lt-view-title', {
+      hasText: /^\s*Today\s*$/,
+    }),
   );
 
 export interface RepeatSeriesTaskView {

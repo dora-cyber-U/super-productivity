@@ -51,7 +51,7 @@ const renameTask = async (
 ): Promise<void> => {
   const row = taskRow(page, title);
   const taskId = await row.getAttribute('data-task-id');
-  await row.locator('task-title').click();
+  await row.locator('task-title').dblclick();
   const textarea = page.locator(`task[data-task-id="${taskId}"] textarea`).first();
   await expect(textarea).toBeVisible();
   await textarea.fill(newTitle);

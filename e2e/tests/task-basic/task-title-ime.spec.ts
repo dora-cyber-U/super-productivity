@@ -20,9 +20,15 @@ test('confirming an IME candidate with Enter keeps editing the task title', asyn
   await workViewPage.waitForTaskList();
   await workViewPage.addTask('IME original');
   const [original] = await readTitles(page);
-  await page.locator('task task-title .display-value').click();
+  const title = page.locator('task task-title .display-value');
+  await title.dblclick();
   const input = page.locator('task task-title textarea');
-  await input.fill('');
+  if (!(await input.isVisible().catch(() => false))) {
+    await title.dblclick();
+  }
+  await input.click();
+  await input.press('Control+A');
+  await input.press('Backspace');
 
   // Chromium's IME emulation: the Enter that confirms the candidate is a
   // keydown with isComposing set, as with a real Japanese or Chinese IME.
@@ -37,6 +43,10 @@ test('confirming an IME candidate with Enter keeps editing the task title', asyn
   await expect.poll(() => readTitles(page)).toEqual([original]);
 
   await input.press('End');
+  const composed = await input.inputValue();
+  if (composed.endsWith(' ')) {
+    await input.press('Backspace');
+  }
   await page.keyboard.insertText('の予定');
   await input.press('Enter');
   await session.detach();

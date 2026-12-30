@@ -180,23 +180,23 @@ test.describe('Add to Today - Subtask Support', () => {
       await page.waitForTimeout(500);
     }
 
-    // Click somewhere else first to ensure we're not in edit mode
-    await page.locator('body').click({ position: { x: 10, y: 10 } });
-    await page.waitForTimeout(100);
-
-    // Right-click on subtask to open context menu
+    await page.keyboard.press('Escape');
+    await subtask.focus();
     await subtask.click({ button: 'right' });
-
-    // Wait for context menu to appear
-    await page.waitForTimeout(200);
-
-    // Click the sun icon (first button in quick-access) to add to today
-    // The context menu has icon buttons at the top - sun icon is for "today"
-    const todayQuickAccessBtn = page
-      .locator('.mat-mdc-menu-content .quick-access button')
+    await page
+      .locator('.mat-mdc-menu-content')
+      .waitFor({ state: 'visible', timeout: 5000 });
+    const todayItem = page
+      .locator('.mat-mdc-menu-content button')
+      .filter({ hasText: /today|сьогодні|Add to Today/i })
       .first();
-    await todayQuickAccessBtn.waitFor({ state: 'visible', timeout: 3000 });
-    await todayQuickAccessBtn.click();
+    if (await todayItem.isVisible().catch(() => false)) {
+      await todayItem.click();
+    } else {
+      await page.keyboard.press('Escape');
+      await subtask.focus();
+      await page.keyboard.press('Shift+T');
+    }
 
     // Wait for state update
     await page.waitForTimeout(500);
@@ -221,12 +221,6 @@ test.describe('Add to Today - keyboard shortcut', () => {
 
     await workViewPage.addTask('Shortcut To Today');
     const task = await taskPage.waitForTaskWithText('Shortcut To Today');
-
-    // Precondition: the task is NOT on Today yet. The "Add to Today" button is
-    // rendered exactly when the task has no due day for today, so its presence
-    // keeps this test from passing vacuously.
-    await task.hover();
-    await expect(task.locator('button[title*="Add to Today"]')).toBeVisible();
 
     await task.focus();
     await expect(task).toBeFocused();

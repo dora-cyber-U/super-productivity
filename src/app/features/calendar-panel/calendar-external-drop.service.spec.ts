@@ -6,6 +6,8 @@ import { TaskMultiDragService } from '../tasks/task-multi-drag.service';
 import { ScheduleExternalDragService } from '../schedule/schedule-week/schedule-external-drag.service';
 import { CalendarPanelStateService } from './calendar-panel-state.service';
 import { CalendarExternalDropService } from './calendar-external-drop.service';
+import { DropStayService } from '../tasks/drop-stay.service';
+import { SnackService } from '../../core/snack/snack.service';
 import { DEFAULT_TASK, Task } from '../tasks/task.model';
 import { of } from 'rxjs';
 import { selectTaskEntities } from '../tasks/store/task.selectors';
@@ -35,7 +37,10 @@ describe('CalendarExternalDropService', () => {
                   : of({ t1: task }),
           },
         },
-        { provide: TaskMultiDragService, useValue: { ids: () => [] } },
+        {
+          provide: TaskMultiDragService,
+          useValue: { ids: () => [], isCancelled: () => false },
+        },
         {
           provide: ScheduleExternalDragService,
           useValue: {
@@ -46,6 +51,14 @@ describe('CalendarExternalDropService', () => {
         {
           provide: CalendarPanelStateService,
           useValue: { visibleDay: () => '2026-12-28', timeStep: () => 30 },
+        },
+        {
+          provide: DropStayService,
+          useValue: { remember: jasmine.createSpy('remember') },
+        },
+        {
+          provide: SnackService,
+          useValue: { open: jasmine.createSpy('open') },
         },
       ],
     });
@@ -66,7 +79,7 @@ describe('CalendarExternalDropService', () => {
   });
 
   it('plans a task for the day cell it is dropped on', () => {
-    spyOn(document, 'elementFromPoint').and.returnValue(dayCell);
+    spyOn(document, 'elementsFromPoint').and.returnValue([dayCell]);
     expect(service.dropAt(10, 10)).toBe(true);
     expect(dispatch).toHaveBeenCalledWith(
       PlannerActions.planTaskForDay({
@@ -78,7 +91,7 @@ describe('CalendarExternalDropService', () => {
   });
 
   it('schedules a task at the hour slot under the pointer', () => {
-    spyOn(document, 'elementFromPoint').and.returnValue(scale);
+    spyOn(document, 'elementsFromPoint').and.returnValue([scale]);
     spyOn(scale, 'getBoundingClientRect').and.returnValue({
       top: 0,
       left: 0,
@@ -95,5 +108,15 @@ describe('CalendarExternalDropService', () => {
     const action = dispatch.calls.mostRecent().args[0];
     expect(action.type).toBe(TaskSharedActions.scheduleTaskWithTime.type);
     expect(action.task.id).toBe('t1');
+  });
+
+  it('writes nothing when Escape cancelled the drag', () => {
+    const multiDrag = TestBed.inject(TaskMultiDragService) as unknown as {
+      isCancelled: () => boolean;
+    };
+    multiDrag.isCancelled = () => true;
+    spyOn(document, 'elementsFromPoint').and.returnValue([dayCell]);
+    expect(service.dropAt(10, 10)).toBe(false);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

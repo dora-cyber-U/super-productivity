@@ -39,13 +39,20 @@
   // needed for z-index to work
   position: relative;
   user-select: none;
+  -webkit-user-select: none;
   border-radius: var(--card-border-radius);
   //z-index: var(--z-task-title);
   z-index: 4;
   border: 1px solid transparent;
   transition: var(--transition-leave);
   padding: 3px 3px 3px 5px;
-  cursor: text;
+  cursor: default;
+
+  &.is-editing {
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+  }
 
   &:focus {
     outline: none !important;

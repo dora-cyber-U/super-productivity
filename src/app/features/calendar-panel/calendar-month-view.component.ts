@@ -7,7 +7,9 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { DateTimeFormatService } from '../../core/date-time-format/date-time-format.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../t.const';
@@ -17,6 +19,11 @@ import { isSameMonth } from './calendar-period.util';
 import { CalendarPeriodDrag, bindCalendarItemFocusRestore } from './calendar-period-drag';
 import { CalendarScheduleService } from './calendar-schedule.service';
 import { TaskService } from '../tasks/task.service';
+import { Store } from '@ngrx/store';
+import { selectTaskEntities } from '../tasks/store/task.selectors';
+import { DateService } from '../../core/date/date.service';
+import { DropStayService } from '../tasks/drop-stay.service';
+import { INBOX_PROJECT } from '../project/project.const';
 import { shiftDayStr } from './calendar-day.util';
 
 const MONTH_VISIBLE_ITEMS = 2;
@@ -26,6 +33,8 @@ export interface MonthCellView {
   dayNum: string;
   isToday: boolean;
   isOutside: boolean;
+  hasTasks: boolean;
+  isSelectedDue: boolean;
   visible: CalendarDayItem[];
   overflow: number;
   overlapIds: ReadonlySet<string>;
@@ -36,14 +45,29 @@ export interface MonthCellView {
   templateUrl: './calendar-month-view.component.html',
   styleUrl: './calendar-month-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [FormsModule, TranslatePipe],
 })
 export class CalendarMonthViewComponent {
   private readonly _dt = inject(DateTimeFormatService);
   private readonly _translate = inject(TranslateService);
   private readonly _schedule = inject(CalendarScheduleService);
   private readonly _tasks = inject(TaskService);
+  private readonly _store = inject(Store);
+  private readonly _date = inject(DateService);
+  readonly dropStay = inject(DropStayService);
+  private readonly _entities = this._store.selectSignal(selectTaskEntities);
   readonly selectedTaskId = this._tasks.selectedTaskId;
+  readonly selectedDueDay = computed(() => {
+    const id = this.selectedTaskId();
+    const task = id ? this._entities()[id] : undefined;
+    if (!task) {
+      return '';
+    }
+    if (typeof task.dueWithTime === 'number' && task.dueWithTime > 0) {
+      return this._date.todayStr(task.dueWithTime);
+    }
+    return task.dueDay ?? '';
+  });
   private readonly _host = inject(ElementRef<HTMLElement>);
   private readonly _drag = new CalendarPeriodDrag(this._host, (item, from, to) =>
     this._schedule.moveItemToDay(
@@ -64,6 +88,8 @@ export class CalendarMonthViewComponent {
   readonly openDay = output<string>();
 
   readonly drag = this._drag.state;
+  readonly composerDay = signal<string | null>(null);
+  readonly composerTitle = signal('');
 
   readonly weekdayLabels = computed(() => {
     const first = this.days()[0]?.day;
@@ -99,6 +125,8 @@ export class CalendarMonthViewComponent {
           dayNum: String(Number(view.day.slice(8))),
           isToday: view.day === today,
           isOutside: !isSameMonth(view.day, monthDay),
+          hasTasks: items.length > 0,
+          isSelectedDue: view.day === this.selectedDueDay(),
           visible: items.slice(0, MONTH_VISIBLE_ITEMS),
           overflow,
           overlapIds: markOverlappingIds(view.timed),
@@ -156,6 +184,35 @@ export class CalendarMonthViewComponent {
       return;
     }
     this.openDay.emit(day);
+  }
+
+  onEmptyDayClick(ev: MouseEvent, day: string): void {
+    if (this.drag()?.active) {
+      return;
+    }
+    const target = ev.target as Element | null;
+    if (target?.closest('.month-task, .month-day-num, input, button, a')) {
+      return;
+    }
+    this.composerDay.set(day);
+    this.composerTitle.set('');
+  }
+
+  commitComposer(): void {
+    const day = this.composerDay();
+    const title = this.composerTitle().trim();
+    if (!day || !title) {
+      this.composerDay.set(null);
+      return;
+    }
+    this._tasks.add(title, false, { dueDay: day, projectId: INBOX_PROJECT.id });
+    this.composerDay.set(null);
+    this.composerTitle.set('');
+  }
+
+  cancelComposer(): void {
+    this.composerDay.set(null);
+    this.composerTitle.set('');
   }
 
   onItemBlur(): void {

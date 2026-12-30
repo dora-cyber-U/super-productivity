@@ -74,6 +74,7 @@ describe('CalendarWeekViewComponent', () => {
           useValue: {
             selectedTaskId: () => null,
             setSelectedId: jasmine.createSpy('setSelectedId'),
+            add: jasmine.createSpy('add'),
           },
         },
         {
@@ -98,6 +99,26 @@ describe('CalendarWeekViewComponent', () => {
     expect(bang).toBeTruthy();
     expect(bang.getAttribute('role')).toBe('img');
     expect(fixture.nativeElement.querySelector('.week-day.is-today')).toBeTruthy();
+  });
+
+  it('opens the composer on an empty day click and creates an Inbox task', () => {
+    const cmp = render();
+    const day = fixture.nativeElement.querySelector(
+      '[data-cal-day="2026-11-20"]',
+    ) as HTMLElement;
+    day.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector(
+      '.day-composer input',
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    cmp.composerTitle.set('Week slot');
+    cmp.commitComposer();
+    const add = TestBed.inject(TaskService).add as jasmine.Spy;
+    expect(add).toHaveBeenCalledWith('Week slot', false, {
+      dueDay: '2026-11-20',
+      projectId: 'INBOX_PROJECT',
+    });
   });
 
   it('emits openDay when the day header is clicked', () => {

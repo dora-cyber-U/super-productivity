@@ -87,7 +87,7 @@ describe('TaskTitleComponent', () => {
         value: document.createElement('span'),
         enumerable: true,
       });
-      component.onClick(clickEvent);
+      component.onDblClick(clickEvent);
       expect(component.isEditing()).toBe(true);
 
       fixture.componentRef.setInput('readonly', true);
@@ -96,8 +96,23 @@ describe('TaskTitleComponent', () => {
       expect(component.isEditing()).toBe(false);
     });
 
-    it('should allow editing when readonly is false', () => {
+    it('should allow editing on double-click when readonly is false', () => {
       fixture.componentRef.setInput('readonly', false);
+      component.tmpValue.set('Test task');
+      fixture.detectChanges();
+
+      const clickEvent = new MouseEvent('dblclick', { bubbles: true });
+      Object.defineProperty(clickEvent, 'target', {
+        value: document.createElement('span'),
+        enumerable: true,
+      });
+
+      component.onDblClick(clickEvent);
+
+      expect(component.isEditing()).toBe(true);
+    });
+
+    it('should not enter edit mode on a single click', () => {
       component.tmpValue.set('Test task');
       fixture.detectChanges();
 
@@ -106,10 +121,11 @@ describe('TaskTitleComponent', () => {
         value: document.createElement('span'),
         enumerable: true,
       });
-
+      const stopPropagationSpy = spyOn(clickEvent, 'stopPropagation');
       component.onClick(clickEvent);
 
-      expect(component.isEditing()).toBe(true);
+      expect(component.isEditing()).toBe(false);
+      expect(stopPropagationSpy).not.toHaveBeenCalled();
     });
 
     it('should not stop click propagation in readonly mode', () => {
@@ -129,19 +145,22 @@ describe('TaskTitleComponent', () => {
       expect(stopPropagationSpy).not.toHaveBeenCalled();
     });
 
-    it('should stop click propagation when entering edit mode', () => {
+    it('should stop double-click propagation when entering edit mode', () => {
       fixture.componentRef.setInput('readonly', false);
       component.tmpValue.set('Test task');
       fixture.detectChanges();
 
-      const clickEvent = new MouseEvent('click', { bubbles: true });
+      const clickEvent = new MouseEvent('dblclick', {
+        bubbles: true,
+        cancelable: true,
+      });
       Object.defineProperty(clickEvent, 'target', {
         value: document.createElement('span'),
         enumerable: true,
       });
 
       const stopPropagationSpy = spyOn(clickEvent, 'stopPropagation');
-      component.onClick(clickEvent);
+      component.onDblClick(clickEvent);
 
       expect(stopPropagationSpy).toHaveBeenCalled();
       expect(component.isEditing()).toBe(true);
@@ -191,7 +210,28 @@ describe('TaskTitleComponent', () => {
       expect(stopPropagationSpy).toHaveBeenCalled();
     });
 
-    it('should enter edit mode and stop click propagation when clicking on non-link text', () => {
+    it('should enter edit mode on double-click of non-link text', () => {
+      component.tmpValue.set('Just plain text task');
+      fixture.detectChanges();
+
+      const span = document.createElement('span');
+      span.textContent = 'plain text';
+
+      const clickEvent = new MouseEvent('dblclick', { bubbles: true, cancelable: true });
+      Object.defineProperty(clickEvent, 'target', {
+        value: span,
+        enumerable: true,
+      });
+      spyOn(span, 'closest').and.returnValue(null);
+
+      const stopPropagationSpy = spyOn(clickEvent, 'stopPropagation');
+      component.onDblClick(clickEvent);
+
+      expect(stopPropagationSpy).toHaveBeenCalled();
+      expect(component.isEditing()).toBe(true);
+    });
+
+    it('should leave a single click on non-link text for row selection', () => {
       component.tmpValue.set('Just plain text task');
       fixture.detectChanges();
 
@@ -208,8 +248,8 @@ describe('TaskTitleComponent', () => {
       const stopPropagationSpy = spyOn(clickEvent, 'stopPropagation');
       component.onClick(clickEvent);
 
-      expect(stopPropagationSpy).toHaveBeenCalled();
-      expect(component.isEditing()).toBe(true);
+      expect(stopPropagationSpy).not.toHaveBeenCalled();
+      expect(component.isEditing()).toBe(false);
     });
   });
 

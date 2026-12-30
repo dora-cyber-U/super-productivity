@@ -43,8 +43,7 @@ const openTaskDetailPanel = async (
   await workViewPage.waitForTaskList();
   await workViewPage.addTask(title);
   const task = taskPage.getTaskByText(title);
-  await task.hover();
-  await page.getByRole('button', { name: 'Show/hide task panel' }).click();
+  await task.click();
   return task;
 };
 
@@ -79,11 +78,13 @@ test.describe('Task detail iOS focus zoom', () => {
       'zoom threshold task',
     );
 
-    // Tag field — the control all three issues named.
-    await page.locator('tag-edit input').waitFor({ state: 'visible' });
-    expect(await getFontSizePx(page, 'tag-edit input')).toBeGreaterThanOrEqual(
-      IOS_ZOOM_THRESHOLD_PX,
-    );
+    // Поле нотатки в тілі задачі — те, що лишилось на місці старої панелі.
+    await page.locator('task-body-window textarea, textarea').first().waitFor({
+      state: 'visible',
+    });
+    expect(
+      await getFontSizePx(page, 'task-body-window textarea, textarea'),
+    ).toBeGreaterThanOrEqual(IOS_ZOOM_THRESHOLD_PX);
 
     // Add-subtask field — same panel, same gesture, same defect.
     await openSubTaskDraft(page, task);
@@ -111,8 +112,7 @@ test.describe('Task detail iOS focus zoom', () => {
   }) => {
     await openTaskDetailPanel(page, workViewPage, taskPage, 'touch zoom task');
 
-    // The live editor is lazily chunked (@defer), so wait for it to mount.
-    await page.locator('inline-markdown .cm-content').first().waitFor();
+    await page.locator('task-body-window textarea.notes-editor').waitFor();
     // isIOSWebKit as well as isTouchPrimary: the task title keeps the 14px base
     // on engines that do not zoom, so its 16px rule is gated on the iOS class.
     // That class exists to be forceable here — the sibling `@supports
@@ -136,7 +136,7 @@ test.describe('Task detail iOS focus zoom', () => {
     // counterpart to stand in for it. Raised by the `::ng-deep .cm-content`
     // rule in live-markdown-editor.component.scss.
     await expect
-      .poll(() => getFontSizePx(page, 'inline-markdown .cm-content'))
+      .poll(() => getFontSizePx(page, 'task-body-window textarea.notes-editor'))
       .toBeGreaterThanOrEqual(IOS_ZOOM_THRESHOLD_PX);
 
     // Task title in a list row — the most frequent inline edit on mobile.

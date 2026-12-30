@@ -738,7 +738,7 @@ describe('PlannerTaskComponent', () => {
       expect(matDialogMock.open).toHaveBeenCalledWith(
         jasmine.anything(),
         jasmine.objectContaining({
-          data: jasmine.objectContaining({ isFocusConfirm: true }),
+          data: jasmine.objectContaining({ isFocusCancel: true }),
         }),
       );
     });

@@ -276,6 +276,7 @@
     },
     "CALENDAR_PANEL": {
       "ADD_AT_TIME": "Нова задача на {{time}}",
+      "ADD_ON_DAY": "Нова задача на {{day}}",
       "ALL_DAY": "Весь день",
       "COLLAPSE": "Згорнути календар",
       "CURRENT_TIME": "Поточний час",
@@ -1017,6 +1018,15 @@
         "L_THEME_COLOR": "Колір теми",
         "TITLE": "Тема"
       },
+      "FINISH": {
+        "TITLE": "Завершити проєкт „{{title}}“?",
+        "MSG": "Проєкт і всі його задачі ({{count}}) перейдуть в архів.",
+        "UNFINISHED": "Із них не виконано: {{count}}. Вони теж підуть в архів зі своїм статусом.",
+        "OK": "Завершити й архівувати",
+        "SNACK": "Проєкт „{{title}}“ перенесено в архів",
+        "RESTORE": "Повернути",
+        "ARCHIVE_SECTION": "Архів"
+      },
       "S": {
         "ARCHIVED": "Проект архівовано",
         "CREATED": "Створено проект <strong>{{title}}</strong>. Ви можете вибрати його з меню зверху зліва.",
@@ -1032,7 +1042,8 @@
         "EMPTY": "Немає врх проектів.",
         "LINK_LABEL": "Архівні проекти",
         "SEARCH": "Пошук архівованих проектів",
-        "UNARCHIVE": "Відновити проєкт"
+        "UNARCHIVE": "Відновити проєкт",
+        "RESTORE": "Повернути з архіву"
       }
     },
     "PROJECT_FOLDER": {
@@ -1764,6 +1775,62 @@
       "ADD_SUBFOLDER": "Додати підпапку",
       "ADD_TAG": "Додати тег"
     },
+    "TASK_TABLE": {
+      "COL_TITLE": "Найменування",
+      "COL_DUE": "Строк",
+      "COL_COMMENT": "Коментар",
+      "COL_ASSIGNEE": "Виконавець",
+      "COL_STATUS": "Статус",
+      "SELECT_ALL": "Виділити всі задачі",
+      "DESELECT_ALL": "Зняти виділення",
+      "DELETE_CONFIRM": "Видалити задачу «{{title}}» і {{count}} підзадач?",
+      "DELETE_CONFIRM_MANY": "Видалити вибрані задачі ({{count}}) і їхні підзадачі?",
+      "IN_PROGRESS": "В роботі",
+      "HAS_COMMENT": "Є коментар",
+      "PROGRESS_OVERDUE": "Прострочено",
+      "PROGRESS_AT_RISK": "Строк менш ніж за 24 години, задачу ще не розпочато",
+      "COLLAPSED_SUBTASKS": "Приховано підзадач: {{nr}}",
+      "ADD": "Додати",
+      "TOGGLE_FILTERS": "Показати або сховати фільтри",
+      "SEARCH_TITLE": "Пошук за найменуванням",
+      "COMING_SOON": "З’явиться в наступному оновленні",
+      "FILTER_FUNNEL": "Воронка фільтрів",
+      "FILTER_ALL": "Всі задачі",
+      "FILTER_ACTIVE": "Активні",
+      "FILTER_COMPLETED": "Виконані",
+      "FILTER_RESET": "Скинути фільтри",
+      "FILTER_ASSIGNED_TO_ME": "Доручено мені",
+      "FILTER_ASSIGNED_BY_ME": "Доручено мною",
+      "FILTER_OBSERVING": "Спостерігаю",
+      "FILTER_PROJECT": "Проєкт",
+      "FILTER_CATEGORY": "Категорія",
+      "FILTER_CONTACT": "Контакт",
+      "FILTER_DATE": "Дата",
+      "FILTER_TAG": "Ярлик",
+      "FILTER_MARKER": "Маркер",
+      "FILTER_STATUS": "Статус виконання",
+      "STATUS_INCOMPLETE": "Невиконані",
+      "STATUS_IN_PROGRESS": "В роботі",
+      "LT_STATUS": {
+        "not_started": "Не почато",
+        "in_progress": "В роботі",
+        "postponed": "Відкладено",
+        "canceled": "Скасовано",
+        "done": "Завершено",
+        "note": "Замітка"
+      },
+      "DATE_TODAY": "Сьогодні",
+      "DATE_TOMORROW": "Завтра",
+      "DATE_YESTERDAY": "Вчора",
+      "DATE_PLUS_THREE": "+3 дні",
+      "DATE_MONDAY": "Пн",
+      "DATE_TIME": "Час",
+      "DATE_CLEAR": "Очистити",
+      "DATE_CLEAR_HINT": "Прибрати строк",
+      "DATE_OVERDUE": "Прострочені",
+      "DATE_UPCOMING": "Майбутні",
+      "DATE_NONE": "Без строку"
+    },
     "TASK": {
       "ADD_TASK_BAR": {
         "ADD_EXISTING_TASK": "Додати існуюче завдання \"{{taskTitle}}\"",
@@ -1834,6 +1901,20 @@
         "DEADLINES_TODAY": "{{count}} завдань(я) з дедлайном сьогодні ще не заплановано",
         "ESTIMATE_EXCEEDED": "Перевищено оцінку часу для \"{{title}}\""
       },
+      "BODY_WINDOW": {
+        "CLEAR_SCHEDULE": "Прибрати строк",
+        "CLOSE": "Закрити тіло задачі",
+        "COLLAPSE": "Згорнути тіло задачі",
+        "DELETE": "Видалити задачу",
+        "EXPAND": "Розгорнути тіло задачі",
+        "MARK_DONE": "Позначити виконаною",
+        "MARK_UNDONE": "Позначити невиконаною",
+        "NEAREST_SUBTASK": "Найближча підзадача",
+        "NO_PROJECT": "Без проєкту",
+        "NOTES_PLACEHOLDER": "Напишіть нотатки до задачі…",
+        "PROJECT": "Проєкт",
+        "RESIZE": "Змінити висоту тіла задачі"
+      },
       "CMP": {
         "ADD_SUB_TASK_PLACEHOLDER": "Додати підзавдання...",
         "ADD_SUB_TASK": "Додати підзавдання",
@@ -1879,7 +1960,12 @@
         "UPDATE_ISSUE_DATA": "Оновити дані завдання"
       },
       "D_CONFIRM_DELETE": {
-        "MSG": "Ви впевнені, що хочете видалити завдання \"{{title}}\"?",
+        "TITLE": "Видалити задачу?",
+        "MSG": "„{{title}}“",
+        "MSG_WITH_SUBS_ONE": "„{{title}}“\nРазом із нею буде видалено {{count}} підзадачу.",
+        "MSG_WITH_SUBS_FEW": "„{{title}}“\nРазом із нею буде видалено {{count}} підзадачі.",
+        "MSG_WITH_SUBS_MANY": "„{{title}}“\nРазом із нею буде видалено {{count}} підзадач.",
+        "MSG_PLAINSPACE": "Видалити завдання \"{{title}}\"? Його також буде видалено в Plainspace для всіх у Space.",
         "OK": "Видалити"
       },
       "D_CONFIRM_SHORT_SYNTAX_NEW_TAG": {
@@ -2054,6 +2140,17 @@
         "DEADLINE_REMOVED": "Дедлайн видалено",
         "DEADLINE_SET": "Дедлайн встановлено на {{date}}",
         "DELETED": "Видалено завдання \"{{title}}\"",
+        "DELETED_SHORT": "Задачу видалено",
+        "RESTORE_MOVE": "Повернути",
+        "PROJECT_ADDED_TO_TASK": "Проєкт „{{projectTitle}}“ додано до „{{taskTitle}}“",
+        "PROJECT_ADDED_TO_REPEAT": "Проєкт „{{projectTitle}}“ додано до „{{taskTitle}}“ і наступних повторів",
+        "DUE_SET_FOR_TASK": "Строк „{{taskTitle}}“: {{date}}",
+        "TREE_MOVED": "Задачу переміщено",
+        "DELETED_WITH_SUBS": "Видалено задачу і {{count}} підзадач",
+        "DELETED_WITH_SUBS_ONE": "Видалено задачу і {{count}} підзадачу",
+        "DELETED_WITH_SUBS_FEW": "Видалено задачу і {{count}} підзадачі",
+        "DELETED_WITH_SUBS_MANY": "Видалено задачу і {{count}} підзадач",
+        "RESTORE": "Повернути",
         "EMPTY_TITLE_VIA_APP_URI": "Назва завдання була порожньою, завдання не додано",
         "FOUND_MOVE_FROM_BACKLOG": "Переміщено завдання <strong>{{title}}</strong> з беклогу до Сьогодні",
         "FOUND_MOVE_FROM_OTHER_LIST": "Додано завдання <strong>{{title}}</strong> з <strong>{{contextTitle}}</strong> до поточного списку",
